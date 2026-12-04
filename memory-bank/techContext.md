@@ -3,7 +3,7 @@
 ## Стек (проверено)
 
 - Android, Kotlin 2.2.10, Compose BOM 2026.02.01, Material 3.
-- AGP 9.5.1, Gradle 9.6.0, Java 11.
+- AGP 9.5.1, Gradle 9.6.0; Java source/target 11, Gradle daemon JDK 25.
 - compileSdk/targetSdk 37, minSdk 24; namespace/applicationId `com.example.myapplication`.
 - Один модуль `:app`; версии — `gradle/libs.versions.toml`.
 - Configuration cache включён (`gradle.properties`); foojay resolver в `settings.gradle.kts`.
@@ -62,10 +62,11 @@ com.example.myapplication
   синхронизацию и аналитику без пересмотра решения. Разрешения `INTERNET` нет.
 - `app/src/main/start.kts` — черновик Room-модели в пакете `com.example.workout.data`.
   Лежит вне `java/`, не компилируется; зависимостей Room в `app/build.gradle.kts` нет.
-  Служит источником модели, но не копируется как есть: схема v1 отличается (ADR-005/006/009).
+  Служит источником модели, но не копируется как есть: схема v1 отличается (ADR-005/006/009),
+  в ней `session.workout_name` (R-15) и нет `session_set.rir` (R-16).
 - `app/src/main/AndroidManifest.xml`: сейчас `allowBackup="true"` и стандартные
-  `backup_rules`/`data_extraction_rules`. Отключение облачного backup (ADR-012) отложено
-  в дальнейшие доработки; вернуться на этапе 4/5.
+  `backup_rules`/`data_extraction_rules`. Отключение облачного backup (ADR-012) запланировано
+  на этап 4 (R-18).
 - Release включает R8 (`optimization.enable = true`) с `packageScope` для androidx/kotlin/kotlinx.
 - Keep-правила — в `app/src/main/keepRules/*.keep`, не в `proguard-rules.pro`.
   Для kotlinx.serialization и Room при необходимости добавить правила и проверить release.

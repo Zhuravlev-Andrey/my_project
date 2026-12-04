@@ -4,9 +4,11 @@
 
 ## Источники правды
 
+- Требования, архитектура и UX — `docs/`; правила заполнения — `docs/README.md`.
 - Поведение системы — `openspec/specs/` (см. `openspec/specs/<cap>/spec.md`).
 - Работа в процессе — `openspec/changes/`.
 - Схема OpenSpec — `spec-driven`: proposal → specs → design → tasks.
+- `memory-bank/` хранит статус, контекст и краткие решения, не дублирует `docs/` и спеки.
 
 ## Файлы
 

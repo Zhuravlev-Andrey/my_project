@@ -1,6 +1,7 @@
 # my_project
 
-Android-приложение на Kotlin и Jetpack Compose (стартовый шаблон Empty Activity).
+Android-приложение на Kotlin и Jetpack Compose; сейчас стартовый шаблон Empty Activity,
+продуктовый код ещё не реализован.
 
 ## Стек
 
@@ -12,7 +13,14 @@ Android-приложение на Kotlin и Jetpack Compose (стартовый 
 
 - `app/src/main/java/com/example/myapplication/` — код приложения (`MainActivity.kt`, `ui/theme/`)
 - `app/src/main/res/` — ресурсы: строки, темы, иконки
-- `openspec/` — спецификации и запланированные изменения (OpenSpec)
+- `docs/README.md` — правила заполнения и обновления документации
+- `docs/business/` — видение, границы, глоссарий
+- `docs/requirements/` — US, FR, бизнес-правила, use cases, качество, данные, трассировка
+- `docs/architecture/` — обзор, модель данных, ADR (`adr/README.md`)
+- `docs/ux/` — потоки, дизайн-система, wireframes
+- `docs/diagrams/` — контекст, ER, сценарии, карта экранов
+- `memory-bank/` — операционная память и статус этапов
+- `openspec/` — спецификации поведения и запланированные изменения
 
 ## Команды
 
@@ -31,7 +39,10 @@ Android-приложение на Kotlin и Jetpack Compose (стартовый 
 
 ## Memory Bank
 
-Память проекта — `memory-bank/`; поведение системы — в `openspec/specs/` (не дублировать).
+Память проекта — `memory-bank/`; требования и архитектура — в `docs/`; поведение системы —
+в `openspec/specs/` (не дублировать). Источник истины по требованиям — `docs/`, по поведению —
+`openspec/specs/`; `memory-bank/` хранит только статус, контекст и краткие решения. Правила
+заполнения `docs/` — в `docs/README.md`.
 
 1. В начале каждой сессии читай по порядку: `memory-bank/activeContext.md` → `progress.md`
    → `projectbrief.md` → `roadmap.md`; остальные файлы — по необходимости задачи.
