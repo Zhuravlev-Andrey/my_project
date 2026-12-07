@@ -11,17 +11,26 @@
 | [ADR-007](ADR-007-single-module-mvvm-udf.md) | Один модуль, MVVM + UDF | Принято |
 | [ADR-008](ADR-008-manual-di.md) | Ручное DI | Принято |
 | [ADR-009](ADR-009-session-set-fk.md) | FK `session_set` на `session_exercise` | Принято |
-| [ADR-010](ADR-010-json-backup-saf.md) | JSON-бэкап через SAF | Принято |
+| [ADR-010](ADR-010-json-backup-saf.md) | JSON-бэкап через SAF | Принято; реализация после MVP (R-44) |
 | [ADR-011](ADR-011-room-versioning-migrations.md) | Версионирование Room и миграции | Принято |
 | [ADR-012](ADR-012-disable-cloud-backup.md) | Отключение облачного backup | Отложено до этапа 4 |
-| [ADR-013](ADR-013-set-kind-progression.md) | Роль подхода `SetKind` и прогрессия | Принято |
+| [ADR-013](ADR-013-set-kind-progression.md) | Роль подхода `SetKind` и прогрессия | Принято; заменён ADR-023 в части `EXTRA` и ADR-028 в части `WARMUP` |
 | [ADR-014](ADR-014-history-snapshots.md) | Исторические снимки вместо жёстких ссылок | Принято |
 | [ADR-015](ADR-015-current-workout-id.md) | Текущая тренировка в `plan.current_workout_id` | Принято |
 | [ADR-016](ADR-016-session-local-date.md) | Локальная дата сессии | Принято |
 | [ADR-017](ADR-017-remove-unused-fields.md) | Удаление неиспользуемых полей | Принято |
-| [ADR-018](ADR-018-cascade-delete-program-history.md) | Каскадное удаление программы с историей | Предложено |
+| [ADR-018](ADR-018-cascade-delete-program-history.md) | Каскадное удаление программы с историей | Отклонено (заменено ADR-024) |
 | [ADR-019](ADR-019-immutable-finished-sessions.md) | Завершённые сессии неизменяемы | Предложено |
 | [ADR-020](ADR-020-workout-name-snapshot.md) | Снимок названия тренировки в сессии | Предложено |
+| [ADR-021](ADR-021-unified-docs-openspec.md) | Единая папка `docs/` и поведение в OpenSpec | Принято |
+| [ADR-022](ADR-022-recompute-recommendations.md) | Рекомендации по весу не хранятся, пересчитываются | Предложено |
+| [ADR-023](ADR-023-progression-reps-max.md) | Повышение по `reps_max` во всех рабочих подходах | Предложено |
+| [ADR-024](ADR-024-program-delete-restrict.md) | Удаление программы без `CASCADE` на `session` | Предложено |
+| [ADR-025](ADR-025-skip-replace-exercise.md) | Пропуск и замена упражнения в сессии | Предложено |
+| [ADR-026](ADR-026-layer-boundaries-domain.md) | Границы слоёв: `domain` без Android и Room | Предложено |
+| [ADR-027](ADR-027-reusable-progression-rules.md) | Переиспользуемые правила прогрессии | Предложено |
+| [ADR-028](ADR-028-remove-warmup.md) | Удаление роли `WARMUP` | Предложено |
 
 Новые ADR получают статус «предложено» до реализации и проверки. После реализации статус
-меняется на «принято»; отложенные решения остаются «отложено» с указанием этапа.
+меняется на «принято»; отложенные решения остаются «отложено» с указанием этапа. Заменённые ADR
+получают статус «отклонено (заменено ADR-NNN)» либо пометку «заменён ADR-NNN в части …».

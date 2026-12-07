@@ -1,8 +1,7 @@
 # Технический контекст
 
-Стек, зависимости, сборка и ограничения. Перенесено из `memory-bank/techContext.md` и
-`memory-bank/systemPatterns.md` (2026-12-03). Команды также продублированы в `AGENTS.md` как
-краткая шпаргалка для агента.
+Стек, зависимости, сборка и ограничения. Перенесено из прежнего memory bank (история в git)
+2026-12-03. Команды также продублированы в `AGENTS.md` как краткая шпаргалка для агента.
 
 ## Стек (проверено)
 
@@ -35,7 +34,7 @@
 Не добавлять: сеть (Retrofit/OkHttp), аккаунты, аналитику, crash-reporting, DI-фреймворки
 (Hilt/Koin) — решение ADR-008.
 
-Источник: `memory-bank/techContext.md`.
+Источник: прежний memory bank (история в git).
 
 ## Структура пакетов (план, ADR-007)
 
@@ -46,14 +45,14 @@ com.example.myapplication
 ├── di/AppContainer.kt        # ручной DI
 ├── data/local/               # entity/, dao/, AppDatabase, DatabaseMigrations
 ├── data/repository/          # интерфейсы и реализации
-├── data/backup/              # JSON-экспорт/импорт, DTO
+├── data/backup/              # после MVP: JSON-экспорт/импорт, DTO
 ├── domain/                   # calc/, validation/, model/ (без Android)
 └── ui/                       # navigation/, components/, screens/<feature>/, theme/
 ```
 
-Целевая группировка по фичам и правило зависимостей (интерфейсы репозиториев в `domain`,
-реализации в `data`) — `[ПРЕДЛОЖЕНИЕ]`; см. `docs/architecture/overview.md`. Текущий код содержит
-только `MainActivity.kt` и `ui/theme/`.
+Правило зависимостей (интерфейсы репозиториев в `domain`, реализации в `data`) принято
+(R-41, ADR-026). Группировка по фичам — `[ПРЕДЛОЖЕНИЕ]`. См. `docs/architecture/overview.md`.
+Текущий код содержит только `MainActivity.kt` и `ui/theme/`.
 
 ## Room и схемы
 
@@ -62,8 +61,8 @@ com.example.myapplication
   задаётся KSP-аргументом `room.schemaLocation`).
 - Миграции — явные `Migration(n, n+1)` в `DatabaseMigrations`; destructive fallback запрещён
   (ADR-011). Каждый шаг покрывается `MigrationTestHelper` в `androidTest`.
-- Экспорт/импорт — JSON через SAF (ADR-010); формат и версия — в
-  `docs/requirements/data-requirements.md`.
+- Экспорт/импорт — после MVP (R-44): JSON через SAF (ADR-010); формат и версия — в
+  `docs/architecture/data-model.md`.
 - Сейчас Room не подключён; `app/src/main/start.kts` — черновик модели вне `java/`, не
   компилируется.
 
@@ -94,7 +93,7 @@ com.example.myapplication
 - `staging` как отдельное окружение не используется: сервера нет. При необходимости —
   internal-трек Google Play на этапе 8.
 
-Источник: `memory-bank/systemPatterns.md`.
+Источник: прежний memory bank (история в git).
 
 ## Ограничения и грабли
 
@@ -110,16 +109,16 @@ com.example.myapplication
 - Нет CI, отдельного конфига линтера и продуктовых тестов; тесты в `app/src/test` и
   `app/src/androidTest` — шаблонные.
 - `local.properties`, `.gradle/`, `build/` не коммитить; `*.jks`/`*.keystore` игнорируются.
-- Шаблон темы поддерживает динамические цвета и `darkColorScheme`. Системная тёмная тема
-  остаётся в MVP (R-21); ручной выбор темы — после MVP. Статус динамического цвета не решён.
+- Шаблон темы поддерживает динамические цвета и `darkColorScheme`, но тёмная тема вне MVP
+  (R-42): ни системного, ни ручного переключения нет. Статус динамического цвета не решён.
 
-Источник: `memory-bank/techContext.md`, `AndroidManifest.xml`, `app/src/main/start.kts`,
+Источник: прежний memory bank (история в git), `AndroidManifest.xml`, `app/src/main/start.kts`,
 `app/src/main/java/com/example/myapplication/ui/theme/Theme.kt`.
 
 ## Связанные документы
 
 - Архитектура: `docs/architecture/overview.md`
 - Модель данных: `docs/architecture/data-model.md`
-- Качество: `docs/requirements/quality-attributes.md`
+- Качество: OpenSpec `06-add-app-quality`
 - ADR: `docs/architecture/adr/`
-- Открытые вопросы: `docs/requirements/open-questions.md`
+- Открытые вопросы: `docs/state/open-questions.md`
