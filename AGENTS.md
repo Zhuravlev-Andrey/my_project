@@ -1,6 +1,7 @@
 # my_project
 
-Android-приложение на Kotlin и Jetpack Compose (стартовый шаблон Empty Activity).
+Android-приложение на Kotlin и Jetpack Compose; сейчас стартовый шаблон Empty Activity,
+продуктовый код ещё не реализован.
 
 ## Стек
 
@@ -12,7 +13,13 @@ Android-приложение на Kotlin и Jetpack Compose (стартовый 
 
 - `app/src/main/java/com/example/myapplication/` — код приложения (`MainActivity.kt`, `ui/theme/`)
 - `app/src/main/res/` — ресурсы: строки, темы, иконки
-- `openspec/` — спецификации и запланированные изменения (OpenSpec)
+- `docs/README.md` — правила заполнения и обновления документации
+- `docs/product/` — видение, US, глоссарий, решения владельца
+- `docs/architecture/` — обзор, модель данных, ADR (`docs/architecture/adr/README.md`)
+- `docs/ux/` — потоки, дизайн-система, экраны, карта use cases
+- `docs/state/` — текущий этап, статусы, roadmap, вопросы
+- `openspec/changes/` — запланированные изменения (`<NN>-add-<area>`)
+- `openspec/specs/` — поведение реализованных функций
 
 ## Команды
 
@@ -22,24 +29,29 @@ Android-приложение на Kotlin и Jetpack Compose (стартовый 
 - Юнит-тесты: `./gradlew test`
 - Инструментальные тесты: `./gradlew connectedAndroidTest`
 - Линт: `./gradlew lint`
+- Проверка change: `openspec validate <change> --strict --no-interactive`
 
 ## Правила
 
 - Артефакты OpenSpec и тексты интерфейса — на русском.
-- Изменения планировать через OpenSpec: `openspec propose`, затем `openspec apply`.
+- Источник истины по требованиям — `docs/`, по поведению — `openspec/`, по статусам —
+  `docs/state/`.
+- Изменения планировать через OpenSpec: `openspec propose`, затем `openspec apply`; после
+  реализации — `openspec archive`.
 - Не коммитить `local.properties`, `.gradle/` и `build/`.
 
-## Memory Bank
+## Источники истины и порядок чтения
 
-Память проекта — `memory-bank/`; поведение системы — в `openspec/specs/` (не дублировать).
-
-1. В начале каждой сессии читай по порядку: `memory-bank/activeContext.md` → `progress.md`
-   → `projectbrief.md` → `roadmap.md`; остальные файлы — по необходимости задачи.
-   Работай строго в рамках текущего этапа и его Exit-критерия; статусы обновляй только
-   в таблице `roadmap.md` и в `activeContext.md`.
-2. Перед созданием proposal/design/tasks сверяйся с `memory-bank/systemPatterns.md` и
-   `memory-bank/techContext.md`.
-3. После завершения change (перед `openspec archive`) обнови `activeContext.md` и `progress.md`.
-4. По команде «update memory bank» просмотри ВСЕ файлы `memory-bank/` и актуализируй их.
-5. При архитектурном решении добавь запись в `systemPatterns.md` (что решили, почему, дата).
-6. Не храни в memory-bank секреты, токены и персональные данные.
+1. В начале каждой сессии читай по порядку: `docs/state/current.md` → `docs/state/roadmap.md` →
+   `docs/product/vision.md` → `docs/product/decisions.md`; остальные файлы — по необходимости.
+2. Работай строго в рамках текущего этапа в `docs/state/` и его Exit-критерия; статусы обновляй
+   только в таблице `docs/state/roadmap.md` и в `docs/state/current.md`.
+3. Перед созданием proposal/design/tasks сверяйся с `docs/architecture/overview.md`,
+   `docs/architecture/tech-context.md` и `docs/architecture/data-model.md`.
+4. Поведение реализованной системы — в `openspec/specs/`; запланированное — в
+   `openspec/changes/`. Не дублируй поведение в `docs/`.
+5. После завершения change (перед `openspec archive`) обнови `docs/state/current.md`.
+6. При архитектурном решении добавь ADR в `docs/architecture/adr/` и запись в
+   `docs/product/decisions.md`.
+7. По команде «update memory bank» обнови `docs/state/current.md` и `docs/state/roadmap.md`.
+8. Не храни секреты, токены и персональные данные в `docs/` и OpenSpec.
