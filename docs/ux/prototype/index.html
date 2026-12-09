@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Треня — кликабельный прототип</title>
+<style>
+  :root {
+    --primary: #6650a4;
+    --on-primary: #ffffff;
+    --primary-container: #eaddff;
+    --on-primary-container: #21005d;
+    --secondary: #625b71;
+    --tertiary: #7d5260;
+    --background: #fffbfe;
+    --surface: #fffbfe;
+    --surface-variant: #e7e0ec;
+    --on-surface: #1d1b20;
+    --on-surface-variant: #49454f;
+    --outline: #79747e;
+    --error: #b3261e;
+    --error-container: #f9dedc;
+    --on-error-container: #410e0b;
+    --success: #2e6b3e;
+    --success-container: #d7f0db;
+    --on-success-container: #0b3b16;
+    --warning-container: #ffe8c2;
+    --on-warning-container: #4d3200;
+    --radius: 16px;
+    --radius-sm: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: #d9d2e3;
+    color: var(--on-surface);
+    font-family: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .phone {
+    position: relative;
+    width: min(430px, 100%);
+    height: min(880px, calc(100vh - 48px));
+    background: var(--background);
+    border-radius: 32px;
+    box-shadow: 0 24px 70px rgba(33, 0, 93, .28);
+    overflow: hidden;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  @media (max-width: 520px) {
+    body { padding: 0; }
+    .phone { width: 100%; height: 100vh; border-radius: 0; }
+  }
+  .topbar {
+    height: calc(64px + env(safe-area-inset-top));
+    flex: 0 0 calc(64px + env(safe-area-inset-top));
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: env(safe-area-inset-top) 8px 0 12px;
+    background: var(--surface);
+    border-bottom: 1px solid rgba(121, 116, 126, .16);
+    z-index: 3;
+  }
+  .topbar h1 {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+    flex: 1;
+    letter-spacing: .1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .icon-btn {
+    width: 48px; height: 48px;
+    border: 0; border-radius: 50%;
+    background: transparent;
+    font-size: 24px;
+    display: grid; place-items: center;
+    color: var(--on-surface);
+  }
+  .icon-btn svg { width: 24px; height: 24px; display: block; }
+  .icon-btn:hover { background: var(--surface-variant); }
+  .icon-btn[hidden] { display: none; }
+  main {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    padding: 16px 16px calc(120px + env(safe-area-inset-bottom));
+    scroll-behavior: smooth;
+  }
+  main.with-timer { padding-bottom: calc(230px + env(safe-area-inset-bottom)); }
+  .title { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: var(--on-surface-variant); font-size: 14px; margin: 0; }
+  .section { margin-top: 24px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .section-head h2 { font-size: 16px; font-weight: 600; margin: 0; }
+  .card {
+    min-width: 0;
+    background: #fff;
+    border: 1px solid rgba(121, 116, 126, .2);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .hero { background: var(--primary-container); border: 0; color: var(--on-primary-container); }
+  .hero .label { font-size: 12px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; opacity: .75; }
+  .hero h2 { font-size: 22px; margin: 6px 0 4px; }
+  .hero p { margin: 0 0 16px; font-size: 14px; opacity: .8; }
+  .btn {
+    min-height: 48px;
+    border-radius: 999px;
+    border: 0;
+    padding: 0 20px;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-weight: 600;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn:hover { filter: brightness(1.06); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.block { width: 100%; }
+  .btn.tonal { background: var(--surface-variant); color: var(--on-surface); }
+  .btn.ghost { background: transparent; color: var(--primary); }
+  .btn.danger { background: var(--error); color: #fff; }
+  .btn.small { min-height: 48px; padding: 0 14px; font-size: 13px; }
+  .btn.outline { background: transparent; color: var(--primary); border: 1px solid var(--outline); }
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .row {
+    width: 100%;
+    text-align: left;
+    background: #fff;
+    border: 1px solid rgba(121, 116, 126, .2);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+  }
+  .row:hover { background: #faf7ff; }
+  .row .grow { flex: 1; min-width: 0; }
+  .row .name { font-weight: 500; font-size: 15px; }
+  .row .meta { color: var(--on-surface-variant); font-size: 13px; margin-top: 2px; }
+  .row .chev { color: var(--outline); font-size: 20px; flex: 0 0 auto; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--surface-variant);
+    white-space: nowrap;
+  }
+  .badge.below { background: var(--error-container); color: var(--on-error-container); }
+  .badge.above { background: var(--success-container); color: var(--on-success-container); }
+  .badge.current { background: var(--primary-container); color: var(--on-primary-container); }
+  .fake-field, .field {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--outline);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    min-height: 48px;
+    background: #fff;
+    margin-top: 6px;
+  }  label { display: block; margin-top: 14px; font-size: 13px; color: var(--on-surface-variant); }
+  .form-note { font-size: 12px; color: var(--on-surface-variant); margin-top: 6px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: 44px 1fr 1fr; gap: 8px; align-items: center; }
+  .set-row {
+    display: grid;
+    grid-template-columns: 28px 1fr 1fr 48px;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(121, 116, 126, .16);
+  }
+  .set-row:last-child { border-bottom: 0; }
+  .set-row .num { color: var(--on-surface-variant); font-size: 13px; text-align: center; }
+  .set-plus { width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--primary); color: #fff; font-size: 24px; line-height: 1; display: grid; place-items: center; }
+  .set-plus:disabled { opacity: .45; }
+  .mini { font-size: 12px; color: var(--on-surface-variant); }
+  .input {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--outline);
+    border-radius: 10px;
+    padding: 10px;
+    min-height: 48px;
+    background: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+  .input:disabled { background: #f2eef4; color: var(--on-surface-variant); }
+  .timer-panel {
+    position: absolute;
+    left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom));
+    background: var(--on-primary-container);
+    color: #fff;
+    border-radius: 18px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 12px 30px rgba(33, 0, 93, .34);
+    z-index: 4;
+  }
+  .timer-panel[hidden] { display: none; }
+  .timer-panel .time { font-size: 30px; font-weight: 500; font-variant-numeric: tabular-nums; flex: 1; }
+  .timer-panel .label { font-size: 12px; opacity: .8; display: block; }
+  .timer-panel button { color: #fff; border: 1px solid rgba(255,255,255,.4); background: transparent; border-radius: 999px; min-height: 48px; padding: 0 12px; }
+  .bottom-nav {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: calc(80px + env(safe-area-inset-bottom));
+    background: #fff;
+    border-top: 1px solid rgba(121, 116, 126, .2);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    z-index: 5;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .bottom-nav button {
+    border: 0; background: transparent;
+    color: var(--on-surface-variant);
+    font-size: 12px;
+    font-weight: 500;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 2px;
+  }
+  .bottom-nav button.active { color: var(--primary); font-weight: 700; }
+  .bottom-nav .dot { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; background: transparent; }
+  .bottom-nav .dot svg { width: 24px; height: 24px; display: block; }
+  .bottom-nav button.active .dot { background: var(--primary-container); }
+  .program-slider { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; }
+  .program-slider::-webkit-scrollbar { display: none; }
+  .program-pill { flex: 0 0 auto; min-height: 48px; border: 1px solid var(--outline); border-radius: 999px; background: #fff; padding: 0 16px; font-size: 13px; font-weight: 600; color: var(--on-surface-variant); }
+  .program-pill.active { background: var(--primary-container); border-color: transparent; color: var(--on-primary-container); }
+  .program-add { flex: 0 0 48px; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--primary); color: #fff; font-size: 24px; line-height: 1; }
+  .workout-card { margin: 0; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .workout-card.done { opacity: .48; background: #f4f1f7; }
+  .workout-card.done .name { text-decoration: line-through; }
+  .workout-card.current { background: var(--primary-container); border: 0; color: var(--on-primary-container); }
+  .workout-card.current .meta { color: var(--on-primary-container); opacity: .75; }
+  .workout-card.current h2 { font-size: 21px; margin: 6px 0 4px; }
+  .workout-card.current p { margin: 0 0 14px; font-size: 14px; opacity: .8; }
+  .workout-card.dragging { position: relative; z-index: 12; opacity: .96; box-shadow: 0 14px 34px rgba(33, 0, 93, .28); transition: none; cursor: grabbing; }
+  .workout-card.drag-target { outline: 2px dashed var(--primary); outline-offset: 2px; }
+  .history-date { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; font-weight: 600; font-size: 13px; }
+  .history-set { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; font-size: 13px; border-top: 1px solid rgba(121, 116, 126, .12); }
+  .chart { width: 100%; height: 190px; display: block; }
+  .chart text { font-size: 11px; fill: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+  .chart .grid-line { stroke: #e7e0ec; stroke-width: 1; }
+  .chart .line { fill: none; stroke: var(--primary); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .point { fill: var(--primary); }
+  .chart .rec { fill: var(--success); }
+  .chart .rec-line { stroke: var(--success); stroke-dasharray: 5 4; stroke-width: 2; }
+  .empty { text-align: center; padding: 28px 16px; color: var(--on-surface-variant); }
+  .empty .big { display: flex; justify-content: center; margin-bottom: 8px; color: var(--outline); }
+  .empty .big svg { width: 48px; height: 48px; display: block; }
+  .modal-backdrop {
+    position: absolute; inset: 0; background: rgba(0,0,0,.42);
+    display: grid; place-items: center; padding: 24px; z-index: 20;
+  }
+  .modal-backdrop[hidden] { display: none; }
+  .modal {
+    width: 100%; max-width: 340px; background: #fff; border-radius: 28px; padding: 24px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.3);
+  }
+  .modal h3 { margin: 0 0 10px; font-size: 19px; }
+  .modal p { margin: 0 0 18px; color: var(--on-surface-variant); font-size: 14px; line-height: 1.45; }
+  .modal .actions { display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+  .toast {
+    position: absolute; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: #322f35; color: #fff; border-radius: 10px; padding: 10px 16px;
+    font-size: 13px; z-index: 30; max-width: 88%; text-align: center;
+    opacity: 0; pointer-events: none; transition: opacity .18s;
+  }
+  .toast.show { opacity: 1; }
+  .divider { height: 1px; background: rgba(121,116,126,.16); margin: 8px 0; }
+  .stat { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 14px; }
+  .stat + .stat { border-top: 1px solid rgba(121,116,126,.12); }
+  .stat b { font-variant-numeric: tabular-nums; }
+  .muted { color: var(--on-surface-variant); }
+  .linkish { border: 0; background: transparent; color: var(--primary); padding: 8px 0; min-height: 48px; font-weight: 600; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--outline); background: #fff; border-radius: 999px; padding: 8px 14px; min-height: 48px; }
+  .chip.active { background: var(--primary-container); border-color: transparent; color: var(--on-primary-container); font-weight: 600; }
+
+  :where(button, input, select, textarea, [data-act]):focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    main { scroll-behavior: auto; }
+    .toast { transition: none; }
+    .workout-card.dragging { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header class="topbar">
+    <button class="icon-btn" id="backBtn" data-act="back" aria-label="Назад" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+    <h1 id="screenTitle">Тренировки</h1>
+    <button class="icon-btn" id="topAction" data-act="top-action" aria-label="Дополнительные действия" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></button>
+  </header>
+  <main id="main"></main>
+  <div class="timer-panel" id="timerPanel" hidden>
+    <div style="flex:1">
+      <span class="label">Отдых · Жим лёжа</span>
+      <span class="time" id="timerTime">01:32</span>
+    </div>
+    <button data-act="timer-reset" aria-label="Сбросить таймер">Сбросить</button>
+    <button data-act="timer-hide" aria-label="Скрыть таймер">Скрыть</button>
+  </div>
+  <nav class="bottom-nav" aria-label="Основная навигация">
+    <button data-act="nav" data-screen="today"><span class="dot"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V8h16v13z"/></svg></span>Тренировки</button>
+    <button data-act="nav" data-screen="exercises"><span class="dot"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg></span>Упражнения</button>
+    <button data-act="nav" data-screen="machines"><span class="dot"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 9h2v6H4V9z M7 9h2v6H7V9z M10 11h4v2h-4v-2z M15 9h2v6h-2V9z M18 9h2v6h-2V9z"/></svg></span>Тренажёры</button>
+    <button data-act="nav" data-screen="rules"><span class="dot"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></span>Правила</button>
+    <button data-act="overflow" data-nav-more><span class="dot"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></span>Ещё</button>
+  </nav>
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle"></h3>
+      <p id="modalBody"></p>
+      <label for="modalInput" id="modalInputLabel" hidden></label>
+      <input class="input" id="modalInput" inputmode="decimal" hidden>
+      <div class="actions" id="modalActions"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+const state = {
+  stack: ['today'],
+  programs: ['Мой сплит', 'Сила'],
+  programIndex: 0,
+  current: 62.5,
+  workoutsByProgram: {
+    'Мой сплит': [
+      { name: 'C · Ноги', exercises: ['Приседания', 'Румынская тяга', 'Разгибания', 'Сгибания'], status: 'done', date: '5 дек' },
+      { name: 'A · Фулбади', exercises: ['Жим лёжа', 'Тяга блока', 'Приседания', 'Разгибания'], status: 'current' },
+      { name: 'B · Верх тела', exercises: ['Жим лёжа', 'Тяга блока', 'Разгибания'], status: 'next' }
+    ],
+    'Сила': [
+      { name: 'A · Сила', exercises: ['Приседания', 'Жим лёжа', 'Тяга блока'], status: 'current' },
+      { name: 'B · Объём', exercises: ['Жим лёжа', 'Тяга блока', 'Разгибания', 'Сгибания'], status: 'next' }
+    ]
+  },
+  openWorkoutIndex: 1,
+  finished: false,
+  unfinished: true,
+  unfinishedFinished: false,
+  exerciseFinished: false,
+  setSaved: false,
+  savedRows: [true, true, false, false],
+  extraSet: false,
+  editExerciseName: null,
+  exerciseHistory: [
+    { date: '7 дек', status: 'above', sets: [
+      { weight: 60, reps: 8, status: 'normal' },
+      { weight: 62.5, reps: 6, status: 'normal' },
+      { weight: 62.5, reps: 5, status: 'below' }
+    ] },
+    { date: '3 дек', status: 'normal', sets: [
+      { weight: 60, reps: 8, status: 'normal' },
+      { weight: 60, reps: 8, status: 'normal' },
+      { weight: 60, reps: 7, status: 'below' }
+    ] },
+    { date: '28 ноя', status: 'normal', sets: [
+      { weight: 57.5, reps: 9, status: 'normal' },
+      { weight: 57.5, reps: 8, status: 'below' }
+    ] }
+  ],
+  bodyWeights: [{ date: '5 дек', value: 78.9 }],
+  recommendation: { status: 'pending', value: 65, from: 62.5, successes: 2 },
+  gridSteps: [20, 22, 25],
+  ruleName: 'Базовое',
+  ruleSuccesses: 2,
+  ruleRows: [],
+  selectedRule: 'Базовое',
+  returnTo: 'exercises',
+  rules: {
+    'Базовое': {
+      successes: 2,
+      rows: [
+        { percent: 70, reps: '8–10', role: 'required' },
+        { percent: 80, reps: '6–8', role: 'required' },
+        { percent: 90, reps: '4–6', role: 'calc' }
+      ]
+    },
+    'Лёгкое': {
+      successes: 3,
+      rows: [
+        { percent: 60, reps: '10–12', role: 'required' },
+        { percent: 70, reps: '8–10', role: 'calc' }
+      ]
+    }
+  },
+  timer: { left: 92, total: 120, visible: false, finished: false, id: null },
+  dialog: null
+};
+state.ruleRows = state.rules['Базовое'].rows.map(r => ({ ...r }));
+
+const iconMore = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>';
+
+const titles = {
+  today: 'Тренировки', workout: 'Тренировка',
+  session: 'Тренировка A', exercise: 'Жим лёжа', details: 'Детали тренировки',
+  progress: 'Прогресс', rules: 'Правила',
+  rule: 'Правило', more: 'Ещё', machines: 'Тренажёры', machine: 'Тренажёр',
+  exercises: 'Упражнения', exerciseform: 'Упражнение', picker: 'Выбрать упражнение', data: 'Данные'
+};
+
+const navParent = {
+  today: 'today', session: 'today', exercise: 'today',
+  workout: 'today', picker: 'today',
+  machines: 'machines', machine: 'machines',
+  exercises: 'exercises', exerciseform: 'exercises',
+  rules: 'rules', rule: 'rules',
+  more: 'more', details: 'today',
+  progress: 'more', data: 'more'
+};
+
+function mmss(seconds) {
+  const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+  const s = (seconds % 60).toString().padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function fmt(n) { return Number.isInteger(n) ? String(n) : String(n).replace('.', ','); }
+
+function chip(status) {
+  if (status === 'below') return '<span class="badge below">▼ Ниже цели</span>';
+  if (status === 'above') return '<span class="badge above">▲ Выше цели</span>';
+  if (status === 'skipped') return '<span class="badge">— Пропущено</span>';
+  return '<span class="badge">● В цели</span>';
+}
+
+function ruleSummaryHTML(name) {
+  if (!name || name === 'Без прогрессии') {
+    return '<div class="muted" style="font-size:13px">Без правила: вес не прогрессирует.</div>';
+  }
+  const rule = state.rules[name];
+  if (!rule) return '';
+  const rows = rule.rows.map(r =>
+    `${r.percent}% × ${r.reps}${r.role === 'calc' ? ' · расчётный' : ''}`
+  ).join(' · ');
+  return `
+    <div style="font-weight:600">${name}</div>
+    <div class="mini" style="margin-top:2px">${rule.rows.length} подхода · ${rule.successes} успеха</div>
+    <div class="mini" style="margin-top:4px">${rows}</div>`;
+}
+
+function programWorkouts() {
+  return state.workoutsByProgram[state.programs[state.programIndex]] || [];
+}
+
+function currentWorkout() {
+  return programWorkouts().find(w => w.status === 'current') || null;
+}
+
+function todayScreen() {
+  const workouts = programWorkouts();
+  const pills = state.programs.map((name, i) =>
+    `<button class="program-pill ${i === state.programIndex ? 'active' : ''}" data-act="switch-program" data-index="${i}" data-hold-program="${i}">${name}</button>`
+  ).join('');
+  const rows = workouts.map((w, i) => {
+    const meta = `${w.exercises.length} упражнения`;
+    const dragAttrs = `data-workout-index="${i}" data-hold-workout="${i}"`;
+    if (w.status === 'done') {
+      return `<button class="row workout-card done" ${dragAttrs} data-act="open-details">
+        <div class="grow"><div class="name">${w.name}</div><div class="meta">${meta} · завершена ${w.date || ''}</div></div>
+        <span class="badge">Завершена</span><span class="chev">›</span>
+      </button>`;
+    }
+    if (w.status === 'current') {
+      const actions = state.unfinished
+        ? `<button class="btn" data-act="start-session">Продолжить</button><button class="btn tonal" data-act="finish-unfinished">Завершить</button>`
+        : `<button class="btn" data-act="start-session">Начать тренировку</button>`;
+      return `<div class="card workout-card current" ${dragAttrs} data-act="open-workout" data-index="${i}">
+        <div class="label">${state.unfinished ? 'Незавершённая тренировка' : 'Текущая тренировка'}</div>
+        <div style="display:flex;align-items:flex-start;gap:8px">
+          <div style="flex:1;min-width:0">
+            <h2>${w.name}</h2>
+            <p>${state.unfinished ? `Начата 6 декабря в 19:10 · 2 из ${w.exercises.length} упражнений` : `${meta} · по программе`}</p>
+          </div>
+          <span class="chev" aria-hidden="true">›</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${actions}</div>
+      </div>`;
+    }
+    return `<button class="row workout-card" ${dragAttrs} data-act="open-workout" data-index="${i}">
+      <div class="grow"><div class="name">${w.name}</div><div class="meta">${meta}</div></div>
+      <span class="chev">›</span>
+    </button>`;
+  }).join('');
+  return `
+    <p class="sub">7 декабря, воскресенье</p>
+    <div class="section" style="margin-top:12px">
+      <div class="program-slider">${pills}<button class="program-add" data-act="add-program" aria-label="Добавить программу">+</button></div>
+    </div>
+    <div class="section">
+      <div class="section-head"><h2>Тренировки</h2><span class="mini">Зажмите и перетащите</span></div>
+      <div class="list">${rows}</div>
+      <button class="btn tonal block" style="margin-top:12px" data-act="toast" data-msg="Форма добавления тренировки">Добавить тренировку</button>
+    </div>`;
+}
+
+function workoutScreen() {
+  const w = programWorkouts()[state.openWorkoutIndex] || currentWorkout();
+  if (!w) return `<div class="empty">
+    <div class="big"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 9h2v6H4V9z M7 9h2v6H7V9z M10 11h4v2h-4v-2z M15 9h2v6h-2V9z M18 9h2v6h-2V9z"/></svg></div>
+    <div>В программе пока нет тренировок</div>
+    <button class="btn tonal" style="margin-top:16px" data-act="toast" data-msg="Форма добавления тренировки">Добавить тренировку</button>
+  </div>`;
+  return `
+    <p class="sub">${w.exercises.length} упражнения · ${w.status === 'current' ? 'текущая тренировка' : 'шаблон'}</p>
+    <div class="section list">
+      ${w.exercises.map((n, i) => `
+        <div class="row">
+          <div class="grow">
+            <div class="name">${i + 1}. ${n}</div>
+            <div class="meta">Базовое</div>
+          </div>
+          <button class="icon-btn" data-act="exercise-menu" data-name="${n}" aria-label="Действия с упражнением ${n}" style="flex:0 0 48px;width:48px;height:48px">${iconMore}</button>
+        </div>`).join('')}
+    </div>
+    <div class="section"><button class="btn tonal block" data-act="go-picker">Добавить упражнение</button></div>`;
+}
+
+function pickerScreen() {
+  return `
+    <p class="sub">Из справочника или сразу создать новое</p>
+    <div class="section list">
+      ${['Жим лёжа', 'Тяга блока', 'Приседания', 'Разгибания'].map(n => `
+        <button class="row" data-act="add-exercise">
+          <div class="grow"><div class="name">${n}</div></div><span class="chev">+</span>
+        </button>`).join('')}
+    </div>
+    <div class="section"><button class="btn block" data-act="create-exercise">Создать новое упражнение</button></div>`;
+}
+
+function sessionScreen() {
+  const w = currentWorkout() || { name: 'Тренировка', exercises: ['Жим лёжа', 'Тяга блока', 'Приседания'] };
+  const total = w.exercises.length;
+  const finishedCount = Math.min(2, total);
+  const rows = w.exercises.map((name, i) => {
+    const done = i < finishedCount;
+    const active = i === finishedCount;
+    return `<button class="row" data-act="open-exercise">
+      <span style="font-size:18px;color:${done ? 'var(--success)' : active ? 'var(--primary)' : 'var(--outline)'}">${done ? '✓' : active ? '▸' : '○'}</span>
+      <div class="grow"><div class="name">${name}</div><div class="meta">${done ? '3/3 подхода' : active ? '1/3 подхода' : '0/3 подхода'} · Базовое</div></div>
+      <span class="chev">›</span>
+    </button>`;
+  }).join('');
+  return `
+    <div class="card" style="background:var(--primary-container);border:0;color:var(--on-primary-container)">
+      <div class="label" style="font-size:12px;text-transform:uppercase;letter-spacing:.4px;opacity:.75">Начата 18:05</div>
+      <h2 style="margin:6px 0 2px">${w.name}</h2>
+      <p style="margin:0;font-size:14px;opacity:.8">${state.finished ? total + ' из ' + total : '2 из ' + total} упражнений</p>
+    </div>
+    <div class="section list">${rows}</div>
+    <div class="section"><button class="btn block" data-act="finish-session" ${state.finished ? 'disabled' : ''}>${state.finished ? 'Тренировка завершена' : 'Завершить тренировку'}</button></div>`;
+}
+
+function recommendationHTML() {
+  const r = state.recommendation;
+  if (state.setSaved || state.exerciseFinished) return '';
+  if (r.status === 'pending') {
+    return `
+    <div class="section card" style="border-left:4px solid var(--primary)">
+      <div class="mini" style="text-transform:uppercase;letter-spacing:.4px;color:var(--primary);font-weight:600">Рекомендация веса</div>
+      <div class="stat"><span>Следующий максимальный вес</span><b>${fmt(r.value)} кг</b></div>
+      <div class="mini">Успехов подряд: ${r.successes} · было ${fmt(r.from)} кг</div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn ghost small" data-act="reject-recommendation">Отклонить</button>
+        <button class="btn small" data-act="apply-recommendation">Применить</button>
+      </div>
+    </div>`;
+  }
+  const applied = r.status === 'applied';
+  return `<div class="section card"><div class="mini">${applied ? 'Рекомендация применена, максимальный вес: ' + fmt(r.value) : 'Рекомендация отклонена, максимальный вес: ' + fmt(r.from)} кг</div></div>`;
+}
+
+function exerciseHistoryHTML() {
+  const entries = state.exerciseHistory || [];
+  if (!entries.length) return '<div class="muted" style="font-size:13px">Ещё нет выполненных подходов.</div>';
+  return entries.map(entry => `
+    <div class="history-date"><span>${entry.date}</span>${chip(entry.status)}</div>
+    ${entry.sets.map(set => `
+      <div class="history-set">
+        <span>${fmt(set.weight)} кг × ${set.reps}</span>
+        ${chip(set.status)}
+      </div>`).join('')}
+  `).join('');
+}
+
+function exerciseScreen() {
+  const goal = (i) => state.savedRows[i]
+    ? `<span style="text-align:center;color:var(--success)">✓</span>`
+    : `<button class="set-plus" data-act="save-set" data-index="${i}" aria-label="Сохранить подход ${i + 1}" ${state.exerciseFinished ? 'disabled' : ''}>+</button>`;
+  const result = state.exerciseFinished
+    ? `<div class="section card" style="display:flex;gap:10px;align-items:center;justify-content:space-between">
+         <div><div style="font-weight:600">Упражнение завершено</div><div class="meta muted">Статус</div></div>
+         ${chip('above')}
+       </div>`
+    : '';
+  return `
+    <div class="card" style="padding:14px">
+      <div class="mini">Правило «Базовое» · 3 подхода · 2 успеха</div>
+      <div class="mini" style="margin-top:4px">Расчётный подход: 90% × 4–6</div>
+    </div>
+    ${recommendationHTML()}
+    <div class="section card">
+      <div class="set-row mini" style="font-weight:600"><span>№</span><span>Вес, кг</span><span>Повторы</span><span>Цель</span></div>
+      <div class="set-row">
+        <span class="num">1</span>
+        <input class="input" value="60" disabled aria-label="Вес подхода 1">
+        <input class="input" value="8" disabled aria-label="Повторы подхода 1">
+        ${goal(0)}
+      </div>
+      <div class="set-row">
+        <span class="num">2</span>
+        <input class="input" value="62,5" disabled aria-label="Вес подхода 2">
+        <input class="input" value="6" disabled aria-label="Повторы подхода 2">
+        ${goal(1)}
+      </div>
+      <div class="set-row">
+        <span class="num">3</span>
+        <input class="input" value="62,5" ${state.savedRows[2] ? 'disabled' : ''} aria-label="Вес подхода 3">
+        <input class="input" value="5" ${state.savedRows[2] ? 'disabled' : ''} aria-label="Повторы подхода 3">
+        ${goal(2)}
+      </div>
+      ${state.extraSet ? `<div class="set-row">
+        <span class="num">4</span>
+        <input class="input" value="62,5" ${state.savedRows[3] ? 'disabled' : ''} aria-label="Вес подхода 4">
+        <input class="input" value="4" ${state.savedRows[3] ? 'disabled' : ''} aria-label="Повторы подхода 4">
+        ${goal(3)}
+      </div>` : ''}
+    </div>
+    <div class="section"><button class="btn tonal block" data-act="add-set" ${state.exerciseFinished ? 'disabled' : ''}>Добавить подход</button></div>
+    ${result}
+    <div class="section">
+      <label for="desc">Описание</label>
+      <textarea class="field" id="desc" rows="2"></textarea>
+    </div>
+    <div class="section" style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn tonal block" data-act="finish-exercise" ${state.exerciseFinished ? 'disabled' : ''}>${state.exerciseFinished ? 'Упражнение завершено' : 'Завершить упражнение'}</button>
+      <button class="btn ghost block" data-act="next-exercise" ${state.exerciseFinished ? '' : 'disabled'}>Перейти к следующему упражнению</button>
+    </div>
+    <div class="section">
+      <div class="section-head"><h2>История подходов</h2></div>
+      <div class="card">${exerciseHistoryHTML()}</div>
+    </div>`;
+}
+
+function detailsScreen() {
+  return `
+    <h2 class="title">Тренировка A · 7 дек</h2>
+    <p class="sub">Только чтение · снимки на момент завершения</p>
+    <div class="section list">
+      <div class="row">
+        <div class="grow"><div class="name">Жим лёжа</div><div class="meta">60 × 8 · 62,5 × 6 · 62,5 × 5</div><div class="meta">Комфортно</div></div>${chip('above')}
+      </div>
+      <div class="row">
+        <div class="grow"><div class="name">Тяга блока</div><div class="meta">45 × 10 · 45 × 10</div></div>${chip('normal')}
+      </div>
+      <div class="row" style="opacity:.7">
+        <div class="grow"><div class="name">Разгибания</div><div class="meta">Подходов нет</div></div>${chip('skipped')}
+      </div>
+    </div>`;
+}
+
+function chartSVG() {
+  return `<svg class="chart" viewBox="0 0 320 190" role="img" aria-label="График фактического максимума: 57,5, 60 и 62,5 кг">
+    <line class="grid-line" x1="38" y1="30" x2="310" y2="30"></line>
+    <line class="grid-line" x1="38" y1="70" x2="310" y2="70"></line>
+    <line class="grid-line" x1="38" y1="110" x2="310" y2="110"></line>
+    <line class="grid-line" x1="38" y1="150" x2="310" y2="150"></line>
+    <text x="4" y="34">70</text><text x="4" y="74">65</text><text x="4" y="114">60</text><text x="4" y="154">55</text>
+    <path class="line" d="M60 130 L150 110 L250 90"></path>
+    <circle class="point" cx="60" cy="130" r="4"></circle>
+    <circle class="point" cx="150" cy="110" r="4"></circle>
+    <circle class="point" cx="250" cy="90" r="4"></circle>
+    <text x="48" y="176">28 ноя</text><text x="138" y="176">3 дек</text><text x="232" y="176">7 дек</text>
+  </svg>`;
+}
+
+function progressScreen() {
+  return `
+    <label for="exerciseSelect">Упражнение</label>
+    <select class="field" id="exerciseSelect">
+      <option>Жим лёжа</option><option>Тяга блока</option><option>Приседания</option>
+    </select>
+    <div class="section card">${chartSVG()}</div>
+    <div class="section card">
+      <div class="stat"><span class="muted">Текущий максимум</span><b>${fmt(state.current)} кг</b></div>
+      <div class="stat"><span class="muted">Правило</span><b>Базовое</b></div>
+    </div>
+    <div class="section card">
+      <div class="section-head" style="margin-bottom:0"><h2>Вес тела</h2><span class="mini">после тренировки</span></div>
+      <div class="stat"><span class="muted">Последний</span><b>${fmt(state.bodyWeights[0].value)} кг</b></div>
+      ${state.bodyWeights.map(w => `<div class="stat"><span class="muted">${w.date}</span><b>${fmt(w.value)} кг</b></div>`).join('')}
+    </div>
+    <div class="section list">
+      <button class="row" data-act="toast" data-msg="История максимумов — в следующей итерации">
+        <div class="grow"><div class="name">История максимумов</div><div class="meta">12 значений</div></div><span class="chev">›</span>
+      </button>
+    </div>`;
+}
+
+function rulesScreen() {
+  return `
+    <p class="sub">Правило задаёт подходы, проценты, повторы и число успехов</p>
+    <div class="section list">
+      ${Object.keys(state.rules).map(name => {
+        const r = state.rules[name];
+        const calc = r.rows.find(x => x.role === 'calc');
+        return `<button class="row" data-act="open-rule" data-rule="${name}">
+          <div class="grow"><div class="name">${name}</div><div class="meta">${r.rows.length} подхода · ${r.successes} успеха · расчётный ${calc ? calc.percent + '%' : '—'}</div></div>
+          <span class="chev">›</span>
+        </button>`;
+      }).join('')}
+    </div>
+    <div class="section"><button class="btn block" data-act="open-rule">Создать правило</button></div>`;
+}
+
+function ruleRowsHTML() {
+  return state.ruleRows.map((row, i) => `
+    <div class="card rule-row" data-index="${i}" style="margin-bottom:8px;padding:12px">
+      <div class="grid3">
+        <span class="muted">${i + 1}</span>
+        <div><div class="mini">Процент</div><input class="input" data-field="percent" value="${row.percent}" inputmode="decimal" aria-label="Процент подхода ${i + 1}"></div>
+        <div><div class="mini">Повторы</div><input class="input" data-field="reps" value="${row.reps}" aria-label="Повторы подхода ${i + 1}"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+        <select class="input" data-field="role" aria-label="Роль подхода ${i + 1}" style="flex:1">
+          <option value="required" ${row.role === 'required' ? 'selected' : ''}>Обязательный</option>
+          <option value="calc" ${row.role === 'calc' ? 'selected' : ''}>Расчётный</option>
+        </select>
+        <button class="btn ghost small" data-act="remove-rule-row" data-index="${i}">Удалить</button>
+      </div>
+    </div>`).join('');
+}
+
+function ruleScreen() {
+  return `
+    <label for="ruleName">Название</label>
+    <input class="input" id="ruleName" value="${state.ruleName}">
+    <label for="ruleOk">Успехов подряд</label>
+    <input class="input" id="ruleOk" value="${state.ruleSuccesses}" inputmode="numeric">
+    <div class="mini" style="margin-top:6px">Успех — все повторы расчётного подхода. После выполнения всех повторов указанного количества успехов шаг будет увеличиваться.</div>
+    <div class="section">
+      <div class="section-head"><h2>Подходы правила</h2><button class="btn tonal small" data-act="add-rule-row">Добавить</button></div>
+      ${ruleRowsHTML()}
+      <div class="mini" style="margin-top:6px">Базовый (обязательный) подход задаёт рабочий объём и должен быть выполнен. Расчётный — один на правило: по нему определяется успех и следующий максимальный вес; обычно это самый тяжёлый подход.</div>
+    </div>
+    <div class="section card">
+      <div class="muted" style="font-size:13px">Шаги вверх и вниз берутся из сетки весов тренажёра. При провале обязательного подхода вес снижается на одну ступень.</div>
+    </div>
+    <div class="section" style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn block" data-act="save-rule">Сохранить правило</button>
+      <button class="btn ghost block" data-act="delete-rule" style="color:var(--error)">Удалить правило</button>
+    </div>`;
+}
+
+function moreScreen() {
+  return `
+    <p class="sub">Прогресс и данные</p>
+    <div class="section list">
+      <button class="row" data-act="nav" data-screen="progress"><div class="grow"><div class="name">Прогресс</div><div class="meta">Максимумы, вес тела и график</div></div><span class="chev">›</span></button>
+      <button class="row" data-act="nav" data-screen="data"><div class="grow"><div class="name">Данные</div><div class="meta">Локальное хранение</div></div><span class="chev">›</span></button>
+    </div>`;
+}
+
+function machinesScreen() {
+  return `
+    <p class="sub">Сетка весов задаёт расчёт нагрузки</p>
+    <div class="section list">
+      <button class="row" data-act="open-machine"><div class="grow"><div class="name">Жим Смита</div><div class="meta">база 7 кг · 3 ступени</div></div><span class="chev">›</span></button>
+      <button class="row" data-act="open-machine"><div class="grow"><div class="name">Блочный тяга</div><div class="meta">база 0 кг · 12 ступеней</div></div><span class="chev">›</span></button>
+      <button class="row" data-act="open-machine"><div class="grow"><div class="name">Разгибания</div><div class="meta">база 0 кг · 8 ступеней</div></div><span class="chev">›</span></button>
+    </div>
+    <div class="section"><button class="btn block" data-act="toast" data-msg="Форма нового тренажёра">Добавить тренажёр</button></div>`;
+}
+
+function machineScreen() {
+  return `
+    <h2 class="title">Жим Смита</h2>
+    <label for="mName">Название</label><input class="input" id="mName" value="Жим Смита">
+    <label for="mBase">Базовый вес, кг</label><input class="input" id="mBase" value="7" inputmode="decimal">
+    <label for="mNote">Заметка</label><input class="input" id="mNote" value="Гриф 7 кг">
+    <div class="section">
+      <div class="section-head"><h2>Сетка весов</h2><button class="btn tonal small" data-act="add-step">Добавить</button></div>
+      <div class="card">
+        ${state.gridSteps.map((w, i) => `
+          <div class="stat" style="align-items:center">
+            <span>${i + 1}</span>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input class="input" data-step="${i}" value="${fmt(w)}" inputmode="decimal" aria-label="Вес ступени ${i + 1}" style="width:100px;text-align:right">
+              <span class="muted">кг</span>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="section" style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn block" data-act="save-machine">Сохранить тренажёр</button>
+      <button class="btn ghost block" data-act="delete-machine" style="color:var(--error)">Удалить тренажёр</button>
+    </div>`;
+}
+
+function exercisesScreen() {
+  return `
+    <p class="sub">Упражнение ссылается на тренажёр и правило</p>
+    <div class="section list">
+      <button class="row" data-act="open-exerciseform"><div class="grow"><div class="name">Жим лёжа</div><div class="meta">Жим Смита · отдых 120 с · Базовое</div></div><span class="chev">›</span></button>
+      <button class="row" data-act="open-exerciseform"><div class="grow"><div class="name">Тяга блока</div><div class="meta">Блочный тяга · отдых 90 с · Лёгкое</div></div><span class="chev">›</span></button>
+      <button class="row" data-act="open-exerciseform"><div class="grow"><div class="name">Приседания</div><div class="meta">Жим Смита · отдых 180 с · Базовое</div></div><span class="chev">›</span></button>
+    </div>
+    <div class="section"><button class="btn block" data-act="toast" data-msg="Форма нового упражнения">Добавить упражнение</button></div>`;
+}
+
+function exerciseFormScreen() {
+  const name = state.editExerciseName || 'Жим лёжа';
+  return `
+    <h2 class="title">${name}</h2>
+    <label for="eName">Название</label><input class="input" id="eName" value="${name}">
+    <label for="eMachine">Тренажёр</label><select class="field" id="eMachine"><option>Жим Смита</option><option>Блочный тяга</option></select>
+    <label for="eRest">Отдых, секунд</label><input class="input" id="eRest" value="120" inputmode="numeric">
+    <label for="eRule">Правило прогрессии</label>
+    <select class="field" id="eRule">
+      ${Object.keys(state.rules).map(name => `<option ${name === state.selectedRule ? 'selected' : ''}>${name}</option>`).join('')}
+      <option>Без прогрессии</option>
+    </select>
+    <div class="section card" id="ruleSummary">${ruleSummaryHTML(state.selectedRule)}</div>
+    <div class="section" style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn block" data-act="save-exercise">Сохранить упражнение</button>
+      <button class="btn ghost block" data-act="delete-exercise" style="color:var(--error)">Удалить упражнение</button>
+    </div>`;
+}
+
+function dataScreen() {
+  return `
+    <div class="section card">
+      <div style="font-weight:600;margin-bottom:6px">Всё хранится на устройстве</div>
+      <div class="muted" style="font-size:14px">Приложение работает офлайн. Резервное копирование в облако отключено.</div>
+      <div class="divider"></div>
+      <div class="muted" style="font-size:13px">Экспорт и импорт появятся после MVP.</div>
+    </div>
+    <div class="section"><button class="btn tonal block" disabled>Экспорт после MVP</button></div>`;
+}
+
+function screenHTML() {
+  const current = state.stack[state.stack.length - 1];
+  switch (current) {
+    case 'today': return todayScreen();
+    case 'workout': return workoutScreen();
+    case 'picker': return pickerScreen();
+    case 'session': return sessionScreen();
+    case 'exercise': return exerciseScreen();
+    case 'details': return detailsScreen();
+    case 'progress': return progressScreen();
+    case 'rules': return rulesScreen();
+    case 'rule': return ruleScreen();
+    case 'more': return moreScreen();
+    case 'machines': return machinesScreen();
+    case 'machine': return machineScreen();
+    case 'exercises': return exercisesScreen();
+    case 'exerciseform': return exerciseFormScreen();
+    case 'data': return dataScreen();
+    default: return todayScreen();
+  }
+}
+
+function render() {
+  const current = state.stack[state.stack.length - 1];
+  const pageTitle = current === 'session' ? (currentWorkout()?.name || titles.session) : titles[current];
+  document.getElementById('screenTitle').textContent = pageTitle || 'Треня';
+  document.getElementById('backBtn').hidden = state.stack.length <= 1;
+  const topAction = document.getElementById('topAction');
+  const action = current === 'exercise'
+    ? { act: 'top-action', icon: iconMore, aria: 'Действия с упражнением' }
+    : null;
+  topAction.hidden = !action;
+  if (action) {
+    topAction.dataset.act = action.act;
+    topAction.innerHTML = action.icon;
+    topAction.setAttribute('aria-label', action.aria);
+  }
+  const main = document.getElementById('main');
+  main.innerHTML = screenHTML();
+  main.querySelectorAll('.chev').forEach(el => el.setAttribute('aria-hidden', 'true'));
+  main.classList.toggle('with-timer', state.timer.visible);
+  document.querySelectorAll('.bottom-nav button').forEach(btn => {
+    const moreActive = btn.hasAttribute('data-nav-more') && ['progress', 'data'].includes(current);
+    const isActive = moreActive || btn.dataset.screen === navParent[current];
+    btn.classList.toggle('active', isActive);
+    if (isActive) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  });
+  paintTimer();
+  paintModal();
+  try { history.replaceState(null, '', '#' + current); } catch (e) {}
+}
+
+function resetExerciseState() {
+  state.setSaved = false;
+  state.savedRows = [true, true, false, false];
+  state.exerciseFinished = false;
+  state.extraSet = false;
+  state.recommendation.status = 'pending';
+}
+
+function completeCurrentWorkout() {
+  const list = programWorkouts();
+  const i = list.findIndex(w => w.status === 'current');
+  if (i >= 0) {
+    list[i].status = 'done';
+    list[i].date = '7 дек';
+    const next = list.slice(i + 1).find(w => w.status === 'next') || list.find(w => w.status === 'next');
+    if (next) next.status = 'current';
+  }
+  state.finished = true;
+  state.unfinished = false;
+  state.unfinishedFinished = true;
+}
+
+function go(screen) {
+  state.stack.push(screen);
+  render();
+}
+function back() {
+  if (state.stack.length > 1) state.stack.pop();
+  render();
+}
+function nav(screen) {
+  state.stack = [screen];
+  render();
+}
+
+function paintTimer() {
+  const panel = document.getElementById('timerPanel');
+  panel.hidden = !state.timer.visible;
+  const t = document.getElementById('timerTime');
+  if (t) t.textContent = state.timer.finished ? 'Отдых закончен' : mmss(state.timer.left);
+}
+
+function startTimer() {
+  state.timer.left = state.timer.total;
+  state.timer.visible = true;
+  state.timer.finished = false;
+  if (state.timer.id) clearInterval(state.timer.id);
+  state.timer.id = setInterval(() => {
+    if (state.timer.left > 0) {
+      state.timer.left -= 1;
+    } else {
+      state.timer.finished = true;
+      clearInterval(state.timer.id);
+      state.timer.id = null;
+    }
+    paintTimer();
+  }, 1000);
+  render();
+}
+
+function showToast(message) {
+  const el = document.getElementById('toast');
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(showToast.id);
+  showToast.id = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function showModal(title, body, actions, input = null) {
+  state.dialog = { title, body, actions, input };
+  paintModal();
+}
+function showBodyWeightModal(error = '') {
+  showModal('Вес тела', error || 'Введите вес тела после тренировки. Он будет показан в прогрессе отдельно.', [
+    { label: 'Пропустить', cls: 'ghost', act: 'skip-body-weight' },
+    { label: 'Сохранить', cls: '', act: 'save-body-weight' }
+  ], { label: 'Вес тела, кг', placeholder: '78,4' });
+}
+function closeModal() {
+  state.dialog = null;
+  paintModal();
+}
+function paintModal() {
+  const backdrop = document.getElementById('modalBackdrop');
+  if (!state.dialog) { backdrop.hidden = true; return; }
+  backdrop.hidden = false;
+  document.getElementById('modalTitle').textContent = state.dialog.title;
+  document.getElementById('modalBody').textContent = state.dialog.body;
+  const inputLabel = document.getElementById('modalInputLabel');
+  const input = document.getElementById('modalInput');
+  if (state.dialog.input) {
+    inputLabel.hidden = false;
+    inputLabel.textContent = state.dialog.input.label;
+    input.hidden = false;
+    input.placeholder = state.dialog.input.placeholder || '';
+    input.value = state.dialog.input.value || '';
+  } else {
+    inputLabel.hidden = true;
+    input.hidden = true;
+    input.value = '';
+  }
+  document.getElementById('modalActions').innerHTML = state.dialog.actions.map(a =>
+    `<button class="btn ${a.cls || 'ghost'}" data-modal-act="${a.act || 'close'}">${a.label}</button>`
+  ).join('');
+}
+
+function collectRuleRows() {
+  const rows = [];
+  document.querySelectorAll('.rule-row').forEach(row => {
+    rows.push({
+      percent: Number(row.querySelector('[data-field="percent"]').value.replace(',', '.')) || 0,
+      reps: row.querySelector('[data-field="reps"]').value.trim() || '—',
+      role: row.querySelector('[data-field="role"]').value
+    });
+  });
+  return rows;
+}
+
+function startWorkoutDrag(el) {
+  const items = [...document.querySelectorAll('[data-workout-index]')];
+  if (items.length < 2) return;
+  dragState = {
+    el,
+    items,
+    rects: items.map(node => node.getBoundingClientRect()),
+    startY: holdStartY,
+    index: Number(el.dataset.workoutIndex),
+    target: Number(el.dataset.workoutIndex)
+  };
+  el.classList.add('dragging');
+  showToast('Перетащите тренировку, чтобы изменить порядок');
+}
+
+function updateWorkoutDrag(event) {
+  if (!dragState) return;
+  const dy = event.clientY - dragState.startY;
+  dragState.el.style.transform = `translateY(${dy}px)`;
+  let nearest = dragState.index;
+  let best = Infinity;
+  dragState.rects.forEach((rect, i) => {
+    const distance = Math.abs(event.clientY - (rect.top + rect.height / 2));
+    if (distance < best) { best = distance; nearest = i; }
+  });
+  dragState.target = nearest;
+  dragState.items.forEach((node, i) => {
+    node.classList.toggle('drag-target', i === nearest && i !== dragState.index);
+  });
+}
+
+function finishWorkoutDrag() {
+  if (!dragState) return;
+  const { el, index, target, items } = dragState;
+  el.style.transform = '';
+  el.classList.remove('dragging');
+  items.forEach(node => node.classList.remove('drag-target'));
+  dragState = null;
+  holdOpenedAt = Date.now();
+  if (index !== target) {
+    const list = programWorkouts();
+    const [item] = list.splice(index, 1);
+    list.splice(target, 0, item);
+    render();
+    showToast('Порядок тренировок изменён');
+  } else {
+    render();
+  }
+}
+
+function cancelWorkoutDrag() {
+  if (!dragState) return;
+  dragState.el.style.transform = '';
+  dragState.el.classList.remove('dragging');
+  dragState.items.forEach(node => node.classList.remove('drag-target'));
+  dragState = null;
+}
+
+function handleModal(action) {
+  const inputValue = document.getElementById('modalInput')?.value || '';
+  closeModal();
+  if (action === 'confirm-finish') {
+    completeCurrentWorkout();
+    state.timer.visible = false;
+    if (state.timer.id) clearInterval(state.timer.id);
+    state.timer.id = null;
+    state.stack = ['today'];
+    render();
+    showBodyWeightModal();
+    return;
+  }
+  if (action === 'save-body-weight') {
+    const weight = Number(inputValue.replace(',', '.'));
+    if (!weight || weight <= 0) {
+      showBodyWeightModal('Введите вес больше 0.');
+      return;
+    }
+    state.bodyWeights.unshift({ date: '7 дек', value: weight });
+    state.stack = ['today'];
+    render();
+    showToast('Вес тела сохранён');
+    return;
+  }
+  if (action === 'skip-body-weight') {
+    state.stack = ['today'];
+    render();
+    showToast('Тренировка завершена');
+    return;
+  }
+  if (action === 'edit-workout-exercise') {
+    state.returnTo = 'workout';
+    go('exerciseform');
+    return;
+  }
+  if (action === 'nav-progress') { nav('progress'); return; }
+  if (action === 'nav-data') { nav('data'); return; }
+  if (action === 'confirm-finish-unfinished') {
+    completeCurrentWorkout();
+    state.stack = ['today'];
+    render();
+    showBodyWeightModal();
+    return;
+  }
+  if (action === 'confirm-skip') {
+    showToast('Упражнение пропущено');
+    back();
+  }
+  if (action === 'confirm-replace') {
+    showToast('Упражнение заменено: Тяга в наклоне');
+    back();
+  }
+  if (action === 'confirm-delete-program') {
+    if (state.programs.length <= 1) {
+      showToast('Нельзя удалить единственную программу');
+      return;
+    }
+    const [removed] = state.programs.splice(state.programIndex, 1);
+    delete state.workoutsByProgram[removed];
+    state.programIndex = 0;
+    render();
+    showToast('Программа удалена');
+  }
+  if (action === 'delete-program') {
+    showModal('Удалить программу?', `«${state.programs[state.programIndex]}» и её шаблоны будут удалены. История тренировок останется.`, [
+      { label: 'Отмена', cls: 'ghost', act: 'close' },
+      { label: 'Удалить', cls: 'danger', act: 'confirm-delete-program' }
+    ]);
+  }
+  if (action === 'rename-program') {
+    const oldName = state.programs[state.programIndex];
+    const name = prompt('Название программы', oldName);
+    if (name && name.trim()) {
+      state.programs[state.programIndex] = name.trim();
+      if (oldName !== name.trim()) {
+        state.workoutsByProgram[name.trim()] = state.workoutsByProgram[oldName] || [];
+        delete state.workoutsByProgram[oldName];
+      }
+      render();
+      showToast('Название программы изменено');
+    }
+  }
+}
+
+let holdTimer = null;
+let holdOpenedAt = 0;
+let holdStartX = 0;
+let holdStartY = 0;
+let dragState = null;
+
+function clearHold() {
+  if (holdTimer) clearTimeout(holdTimer);
+  holdTimer = null;
+}
+
+document.addEventListener('pointerdown', (event) => {
+  if (event.button !== undefined && event.button !== 0) return;
+  const program = event.target.closest('[data-hold-program]');
+  const workout = event.target.closest('[data-hold-workout]');
+  if (!program && !workout) return;
+  if (workout && workout.tagName === 'DIV' && event.target.closest('.workout-card.current button')) return;
+  holdStartX = event.clientX;
+  holdStartY = event.clientY;
+  holdTimer = setTimeout(() => {
+    holdTimer = null;
+    holdOpenedAt = Date.now();
+    if (program) {
+      state.programIndex = Number(program.dataset.holdProgram || 0);
+      showModal(state.programs[state.programIndex], 'Действия с программой. Зажмите чип, чтобы открыть это меню.', [
+        { label: 'Отмена', cls: 'ghost', act: 'close' },
+        { label: 'Переименовать', cls: 'tonal', act: 'rename-program' },
+        { label: 'Удалить', cls: 'danger', act: 'delete-program' }
+      ]);
+    } else if (workout) {
+      startWorkoutDrag(workout);
+    }
+  }, 450);
+});
+
+document.addEventListener('pointermove', (event) => {
+  if (dragState) {
+    event.preventDefault();
+    updateWorkoutDrag(event);
+    return;
+  }
+  if (!holdTimer) return;
+  if (Math.abs(event.clientX - holdStartX) > 10 || Math.abs(event.clientY - holdStartY) > 10) clearHold();
+});
+
+document.addEventListener('pointerup', () => { finishWorkoutDrag(); clearHold(); });
+document.addEventListener('pointercancel', () => { cancelWorkoutDrag(); clearHold(); });
+document.addEventListener('touchmove', (event) => {
+  if (dragState) event.preventDefault();
+}, { passive: false });
+document.addEventListener('contextmenu', (event) => {
+  if (event.target.closest('[data-hold-workout]')) event.preventDefault();
+});
+
+document.addEventListener('click', (event) => {
+  const modalBtn = event.target.closest('[data-modal-act]');
+  if (modalBtn) { handleModal(modalBtn.dataset.modalAct); return; }
+  if (Date.now() - holdOpenedAt < 700) return;
+  const el = event.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act;
+  switch (act) {
+    case 'back': back(); break;
+    case 'nav': nav(el.dataset.screen); break;
+    case 'start-session':
+      state.openWorkoutIndex = Math.max(0, programWorkouts().findIndex(w => w.status === 'current'));
+      resetExerciseState();
+      go('session');
+      break;
+    case 'open-workout':
+      state.openWorkoutIndex = Number(el.dataset.index || 0);
+      go('workout');
+      break;
+    case 'go-picker': go('picker'); break;
+    case 'add-exercise': back(); showToast('Упражнение добавлено в тренировку'); break;
+    case 'create-exercise': state.returnTo = 'workout'; go('exerciseform'); break;
+    case 'open-exercise': resetExerciseState(); go('exercise'); break;
+    case 'open-details': go('details'); break;
+    case 'open-rule':
+      if (el.dataset.rule) {
+        state.ruleName = el.dataset.rule;
+        state.ruleSuccesses = state.rules[el.dataset.rule].successes;
+        state.ruleRows = state.rules[el.dataset.rule].rows.map(r => ({ ...r }));
+      } else {
+        state.ruleName = 'Новое правило';
+        state.ruleSuccesses = 2;
+        state.ruleRows = [
+          { percent: 70, reps: '8–10', role: 'required' },
+          { percent: 90, reps: '4–6', role: 'calc' }
+        ];
+      }
+      go('rule');
+      break;
+    case 'add-rule-row':
+      state.ruleRows = collectRuleRows();
+      state.ruleRows.push({ percent: 70, reps: '8–10', role: 'required' });
+      render();
+      break;
+    case 'remove-rule-row':
+      state.ruleRows = collectRuleRows();
+      state.ruleRows.splice(Number(el.dataset.index), 1);
+      render();
+      break;
+    case 'open-machine': go('machine'); break;
+    case 'open-exerciseform': state.editExerciseName = null; state.returnTo = 'exercises'; go('exerciseform'); break;
+    case 'exercise-menu':
+      state.editExerciseName = el.dataset.name;
+      showModal(el.dataset.name, 'Действия с упражнением в тренировке.', [
+        { label: 'Отмена', cls: 'ghost', act: 'close' },
+        { label: 'Редактировать', cls: 'tonal', act: 'edit-workout-exercise' }
+      ]);
+      break;
+    case 'overflow':
+      showModal('Ещё', 'Прогресс и данные.', [
+        { label: 'Отмена', cls: 'ghost', act: 'close' },
+        { label: 'Прогресс', cls: 'ghost', act: 'nav-progress' },
+        { label: 'Данные', cls: 'ghost', act: 'nav-data' }
+      ]);
+      break;
+    case 'add-set':
+      state.extraSet = true;
+      state.savedRows[3] = false;
+      render();
+      showToast('Подход добавлен');
+      break;
+    case 'next-exercise':
+      resetExerciseState();
+      go('session');
+      showToast('Переход к следующему упражнению');
+      break;
+    case 'apply-recommendation':
+      state.recommendation.status = 'applied';
+      render();
+      showToast(`Рекомендация применена, максимальный вес: ${fmt(state.recommendation.value)} кг`);
+      break;
+    case 'reject-recommendation':
+      state.recommendation.status = 'rejected';
+      render();
+      showToast(`Рекомендация отклонена, максимальный вес: ${fmt(state.recommendation.from)} кг`);
+      break;
+    case 'save-set': {
+      const i = Number(el.dataset.index || 2);
+      state.savedRows[i] = true;
+      state.setSaved = true;
+      startTimer();
+      showToast('Подход сохранён, отдых 120 с');
+      break;
+    }
+    case 'finish-exercise':
+      state.exerciseFinished = true;
+      state.timer.visible = false;
+      if (state.timer.id) clearInterval(state.timer.id);
+      state.timer.id = null;
+      render();
+      showToast('Упражнение завершено: выше цели');
+      break;
+    case 'finish-unfinished':
+      showModal('Завершить незавершённую тренировку?', 'Сессия от 6 декабря будет завершена и попадёт в историю. После этого её нельзя изменить.', [
+        { label: 'Отмена', cls: 'ghost', act: 'close' },
+        { label: 'Завершить', cls: 'danger', act: 'confirm-finish-unfinished' }
+      ]);
+      break;
+    case 'finish-session':
+      showModal('Завершить тренировку?', 'Выполнено 3 из 4 упражнений. Пропущено: Разгибания. После завершения сессию нельзя изменить.', [
+        { label: 'Отмена', cls: 'ghost', act: 'close' },
+        { label: 'Завершить', cls: 'danger', act: 'confirm-finish' }
+      ]);
+      break;
+    case 'top-action':
+      showModal('Действия с упражнением', 'Пропустить упражнение или заменить его на другое из справочника. Подходы берутся из правила заменяемого упражнения; максимум и история — у заменяющего.', [
+        { label: 'Отмена', cls: 'ghost', act: 'close' },
+        { label: 'Пропустить', cls: 'tonal', act: 'confirm-skip' },
+        { label: 'Заменить', cls: 'tonal', act: 'confirm-replace' }
+      ]);
+      break;
+    case 'timer-reset':
+      state.timer.left = state.timer.total;
+      state.timer.finished = false;
+      paintTimer();
+      break;
+    case 'timer-hide':
+      state.timer.visible = false;
+      render();
+      break;
+    case 'save-rule': {
+      const name = document.getElementById('ruleName')?.value.trim() || 'Новое правило';
+      const successes = Number(document.getElementById('ruleOk')?.value) || 1;
+      const rows = collectRuleRows();
+      if (rows.filter(r => r.role === 'calc').length !== 1) {
+        showToast('Отметьте ровно один расчётный подход');
+        break;
+      }
+      state.rules[name] = { successes, rows };
+      state.ruleName = name;
+      showToast('Правило сохранено');
+      back();
+      break;
+    }
+    case 'delete-rule':
+      showModal('Нельзя удалить правило', 'Правило назначено упражнению «Жим лёжа». Сначала назначьте другое правило или «Без прогрессии».', [
+        { label: 'Понятно', cls: 'tonal', act: 'ok' }
+      ]);
+      break;
+    case 'save-machine':
+      state.gridSteps = [...document.querySelectorAll('[data-step]')].map(input => Number(input.value.replace(',', '.')) || 0);
+      showToast('Тренажёр сохранён');
+      back();
+      break;
+    case 'add-step':
+      state.gridSteps = [...document.querySelectorAll('[data-step]')].map(input => Number(input.value.replace(',', '.')) || 0);
+      state.gridSteps.push(state.gridSteps[state.gridSteps.length - 1] + 2.5);
+      render();
+      showToast('Ступень добавлена');
+      break;
+    case 'delete-machine':
+      showModal('Нельзя удалить тренажёр', 'Тренажёр используется в упражнениях. Удаление недоступно, пока на него ссылаются.', [
+        { label: 'Понятно', cls: 'tonal', act: 'ok' }
+      ]);
+      break;
+    case 'save-exercise':
+      showToast('Упражнение сохранено');
+      nav(state.returnTo || 'exercises');
+      break;
+    case 'delete-exercise':
+      showModal('Нельзя удалить упражнение', 'Упражнение используется в программе или истории. Удаление недоступно.', [
+        { label: 'Понятно', cls: 'tonal', act: 'ok' }
+      ]);
+      break;
+    case 'program-menu':
+      showModal(state.programs[state.programIndex], 'Действия с программой. Зажмите чип, чтобы открыть это меню.', [
+        { label: 'Отмена', cls: 'ghost', act: 'close' },
+        { label: 'Переименовать', cls: 'tonal', act: 'rename-program' },
+        { label: 'Удалить', cls: 'danger', act: 'delete-program' }
+      ]);
+      break;
+    case 'switch-program':
+      state.programIndex = Number(el.dataset.index || 0);
+      render();
+      break;
+    case 'add-program': {
+      const name = prompt('Название новой программы', `Программа ${state.programs.length + 1}`);
+      if (name && name.trim()) {
+        state.programs.push(name.trim());
+        state.workoutsByProgram[name.trim()] = [{ name: 'A · Новая тренировка', exercises: ['Упражнение'], status: 'current' }];
+        state.programIndex = state.programs.length - 1;
+        state.openWorkoutIndex = 0;
+        render();
+        showToast('Программа создана');
+      }
+      break;
+    }
+    case 'toast':
+      showToast(el.dataset.msg || 'Готово');
+      break;
+  }
+});
+
+document.addEventListener('change', (event) => {
+  if (event.target.id === 'eRule') {
+    state.selectedRule = event.target.value;
+    const summary = document.getElementById('ruleSummary');
+    if (summary) summary.innerHTML = ruleSummaryHTML(state.selectedRule);
+  }
+  if (event.target.matches('[data-field="role"]')) {
+    if (event.target.value === 'calc') {
+      event.target.closest('.rule-row').parentElement
+        .querySelectorAll('[data-field="role"]')
+        .forEach(select => { if (select !== event.target) select.value = 'required'; });
+    }
+  }
+});
+
+document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+  if (e.target.id === 'modalBackdrop') closeModal();
+});
+
+const initial = location.hash.replace('#', '');
+if (titles[initial]) state.stack = [initial];
+render();
+
+</script>
+</body>
+</html>
