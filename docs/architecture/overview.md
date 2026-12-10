@@ -8,15 +8,21 @@
 ## Текущее состояние кода
 
 - Один Gradle-модуль `:app`.
-- В коде только шаблон Empty Activity: `MainActivity → MyApplicationTheme → Scaffold → Greeting`
-  и `MyApplication` с обработчиком необработанных исключений.
-- `AppContainer`, пакеты `domain/`, `data/`, навигация и Room ещё не созданы.
-- `app/src/main/start.kts` — черновик модели вне сборки; Room не подключён.
+- Room подключён через KSP; `AppDatabase` версии 1 со всеми 13 таблицами схемы v1, схема
+  экспортируется в `app/schemas/` (ADR-011).
+- Есть слои `domain/catalog`, `data/local` + `data/catalog`, `ui/catalog` и ручной DI
+  `AppContainer` в `MyApplication`.
+- Сквозной срез (walking skeleton): `MainActivity → AppNavHost → MachineListScreen` →
+  `MachineListViewModel` → `MachineRepository` (`domain`) → `MachineRepositoryImpl` → `MachineDao`
+  → Room. Список тренажёров и добавление тренажёра работают, данные переживают перезапуск.
+- Навигация пока — заглушка `AppNavHost` с одним экраном; нижняя навигация R-81 — этап 6.
+- Остальные экраны и фичи MVP ещё не реализованы. `app/src/main/start.kts` больше не нужен как
+  источник модели: схема v1 перенесена в `data/local/entity`.
 - Приложение полностью офлайн (ADR-004), сетевых разрешений нет; системный backup отключён
   (ADR-012).
 
 Источник: `app/src/main/java/com/example/myapplication/MainActivity.kt`,
-`app/build.gradle.kts`.
+`app/build.gradle.kts`, `app/schemas/`.
 
 ## Текущая архитектура (этап 2)
 
@@ -39,8 +45,8 @@ UI (Compose)  →  ViewModel  →  Repository  →  DAO / Room
 - `data/repository/` — интерфейсы и реализации, отдают `Flow` для чтения и `suspend` для записи.
 - `data/backup/` — JSON-экспорт/импорт и DTO бэкапа.
 - `di/` — ручной DI: `AppContainer` в `MyApplication`.
-- `MainActivity` — единственная Activity, `setContent { AppNavHost() }`, edge-to-edge. Это план;
-  фактический код пока содержит `Greeting`.
+- `MainActivity` — единственная Activity, `setContent { AppNavHost() }`, edge-to-edge. Реализовано
+  на этапе 5: `AppNavHost` показывает `MachineListScreen` (без библиотеки навигации).
 
 Источник: ADR-007, ADR-008.
 

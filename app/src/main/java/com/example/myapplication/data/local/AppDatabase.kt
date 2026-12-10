@@ -1,0 +1,43 @@
+package com.example.myapplication.data.local
+
+import androidx.room.Database
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
+import com.example.myapplication.data.local.dao.MachineDao
+import com.example.myapplication.data.local.entity.BodyWeightEntity
+import com.example.myapplication.data.local.entity.ExerciseEntity
+import com.example.myapplication.data.local.entity.ExerciseMaxEntity
+import com.example.myapplication.data.local.entity.MachineEntity
+import com.example.myapplication.data.local.entity.PlanEntity
+import com.example.myapplication.data.local.entity.ProgressionRuleEntity
+import com.example.myapplication.data.local.entity.ProgressionRuleRowEntity
+import com.example.myapplication.data.local.entity.SessionEntity
+import com.example.myapplication.data.local.entity.SessionExerciseEntity
+import com.example.myapplication.data.local.entity.SessionSetEntity
+import com.example.myapplication.data.local.entity.WeightOptionEntity
+import com.example.myapplication.data.local.entity.WorkoutEntity
+import com.example.myapplication.data.local.entity.WorkoutExerciseEntity
+
+@Database(
+    entities = [
+        MachineEntity::class,
+        WeightOptionEntity::class,
+        ExerciseEntity::class,
+        PlanEntity::class,
+        WorkoutEntity::class,
+        WorkoutExerciseEntity::class,
+        ProgressionRuleEntity::class,
+        ProgressionRuleRowEntity::class,
+        ExerciseMaxEntity::class,
+        SessionEntity::class,
+        SessionExerciseEntity::class,
+        SessionSetEntity::class,
+        BodyWeightEntity::class,
+    ],
+    version = 1,
+    exportSchema = true,
+)
+@TypeConverters(Converters::class)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun machineDao(): MachineDao
+}

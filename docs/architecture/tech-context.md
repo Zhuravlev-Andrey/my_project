@@ -18,23 +18,22 @@
 Источник: `gradle/libs.versions.toml`, `app/build.gradle.kts`, `gradle.properties`,
 `settings.gradle.kts`, `gradle/gradle-daemon-jvm.properties`.
 
-## Планируемые зависимости (подключить на этапе 5)
+## Подключённые зависимости (этап 5)
 
-Версии фиксируются в `gradle/libs.versions.toml` при подключении, не в этом файле.
+Версии зафиксированы в `gradle/libs.versions.toml`.
 
-- Room: `androidx.room:room-runtime`, `room-ktx`, компилятор через KSP
-  (`androidx.room:room-compiler`); плагин KSP версии, совместимой с Kotlin 2.2.10.
-- Lifecycle: `lifecycle-viewmodel-compose`, `lifecycle-runtime-compose`.
-- Navigation: `androidx.navigation:navigation-compose`.
-- Корутины: `kotlinx-coroutines-android`.
-- Сериализация: `kotlinx-serialization-json` + плагин `kotlin-serialization` (бэкап и
-  типизированные маршруты).
-- Тесты Room: `androidx.room:room-testing` (миграции, `MigrationTestHelper`).
+- Room 2.8.5: `androidx.room:room-runtime`, `room-ktx`, компилятор через KSP
+  (`androidx.room:room-compiler`, KSP `2.2.10-2.0.2`).
+- Lifecycle 2.9.4: `lifecycle-viewmodel-compose`, `lifecycle-runtime-compose`.
+- Корутины `kotlinx-coroutines-android` (и `kotlinx-coroutines-test` для JVM-тестов).
+- Тесты Room: `androidx.room:room-testing`.
+- В `gradle.properties` включено `android.disallowKotlinSourceSets=false`: AGP 9 с встроенным
+  Kotlin требует, чтобы KSP регистрировал сгенерированные исходники, иначе конфигурация падает.
 
-Не добавлять: сеть (Retrofit/OkHttp), аккаунты, аналитику, crash-reporting, DI-фреймворки
-(Hilt/Koin) — решение ADR-008.
+Ещё не подключено (этап 6): `navigation-compose`, `kotlinx-serialization-json`. Не добавлять: сеть
+(Retrofit/OkHttp), аккаунты, аналитику, crash-reporting, DI-фреймворки (Hilt/Koin) — ADR-008.
 
-Источник: прежний memory bank (история в git).
+Источник: `gradle/libs.versions.toml`, `app/build.gradle.kts`, `gradle.properties`.
 
 ## Структура пакетов (план, ADR-007)
 
@@ -52,19 +51,21 @@ com.example.myapplication
 
 Правило зависимостей (интерфейсы репозиториев в `domain`, реализации в `data`) принято
 (R-41, ADR-026). Группировка по фичам — `[ПРЕДЛОЖЕНИЕ]`. См. `docs/architecture/overview.md`.
-Текущий код содержит только `MainActivity.kt` и `ui/theme/`.
+На этапе 5 реализованы `domain/catalog`, `data/local`, `data/catalog`, `di`, `ui/catalog`,
+`ui/navigation`; остальные фичи — этап 6.
 
 ## Room и схемы
 
-- `AppDatabase` — `version = 1`, `exportSchema = true`.
+- `AppDatabase` — `version = 1`, `exportSchema = true`; 13 таблиц схемы v1.
 - Схемы коммитятся в `app/schemas/com.example.myapplication.data.local.AppDatabase/` (каталог
-  задаётся KSP-аргументом `room.schemaLocation`).
+  задаётся KSP-аргументом `room.schemaLocation`); текущая — `1.json`.
 - Миграции — явные `Migration(n, n+1)` в `DatabaseMigrations`; destructive fallback запрещён
   (ADR-011). Каждый шаг покрывается `MigrationTestHelper` в `androidTest`.
 - Экспорт/импорт — после MVP (R-44): JSON через SAF (ADR-010); формат и версия — в
   `docs/architecture/data-model.md`.
-- Сейчас Room не подключён; `app/src/main/start.kts` — черновик модели вне `java/`, не
-  компилируется.
+- Сущности — в `data/local/entity`, enum-ы `SetKind`/`ExerciseStatus` хранятся стабильным
+  текстовым кодом через `Converters`. `app/src/main/start.kts` остаётся историческим черновиком и
+  не подключён к сборке (схема v1 отличается).
 
 ## Сборка и release
 
@@ -100,8 +101,8 @@ com.example.myapplication
 - Приложение полностью офлайн (ADR-004): не добавлять сеть, серверные API, аккаунты,
   синхронизацию и аналитику без пересмотра решения. Разрешения `INTERNET` нет.
 - `app/src/main/start.kts` — черновик Room-модели в пакете `com.example.workout.data`. Лежит вне
-  `java/`, не компилируется; зависимостей Room в `app/build.gradle.kts` нет. Служит источником
-  модели, но не копируется как есть: схема v1 отличается (ADR-005/006/009/013…017).
+  `java/`, не компилируется. Схема v1 перенесена в `data/local/entity`; файл оставлен как
+  исторический черновик и не используется сборкой.
 - `minSdk 24`: `java.time` недоступен без core library desugaring — используем `Long`-таймстемпы.
 - `AndroidManifest.xml`: `allowBackup="false"`, `fullBackupContent="false"`;
   `res/xml/data_extraction_rules.xml` исключает все домены для cloud-backup и device-transfer
@@ -111,8 +112,8 @@ com.example.myapplication
 - Границы слоёв проверяются JVM-тестом `ArchitectureBoundaryTest` (ADR-026).
 - pre-commit хук — `.githooks/pre-commit` (включается `git config core.hooksPath .githooks`);
   блокирует служебные/секретные файлы и возможные секреты.
-- Тесты в `app/src/test` и `app/src/androidTest` — шаблонные, кроме архитектурного теста;
-  продуктовых тестов пока нет.
+- Тесты: JVM — конвертеры, валидация, репозиторий и ViewModel; instrumented — DAO, схема/FK и
+  Compose-экран списка тренажёров. Все проходят локально на эмуляторе API 37.
 - `local.properties`, `.gradle/`, `build/` не коммитить; `*.jks`/`*.keystore` игнорируются.
 - Шаблон темы поддерживает динамические цвета и `darkColorScheme`, но тёмная тема вне MVP
   (R-42): ни системного, ни ручного переключения нет. Статус динамического цвета не решён.
