@@ -8,10 +8,12 @@
 ## Текущее состояние кода
 
 - Один Gradle-модуль `:app`.
-- В коде только шаблон Empty Activity: `MainActivity → MyApplicationTheme → Scaffold → Greeting`.
-- `MyApplication`, `AppContainer`, пакеты `domain/` и `data/`, навигация и Room ещё не созданы.
+- В коде только шаблон Empty Activity: `MainActivity → MyApplicationTheme → Scaffold → Greeting`
+  и `MyApplication` с обработчиком необработанных исключений.
+- `AppContainer`, пакеты `domain/`, `data/`, навигация и Room ещё не созданы.
 - `app/src/main/start.kts` — черновик модели вне сборки; Room не подключён.
-- Приложение полностью офлайн (ADR-004), сетевых разрешений нет.
+- Приложение полностью офлайн (ADR-004), сетевых разрешений нет; системный backup отключён
+  (ADR-012).
 
 Источник: `app/src/main/java/com/example/myapplication/MainActivity.kt`,
 `app/build.gradle.kts`.
