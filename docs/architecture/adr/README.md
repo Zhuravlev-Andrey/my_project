@@ -14,7 +14,7 @@
 | [ADR-010](ADR-010-json-backup-saf.md) | JSON-бэкап через SAF | Принято; реализация после MVP (R-44) |
 | [ADR-011](ADR-011-room-versioning-migrations.md) | Версионирование Room и миграции | Принято |
 | [ADR-012](ADR-012-disable-cloud-backup.md) | Отключение облачного backup | Принято |
-| [ADR-013](ADR-013-set-kind-progression.md) | Роль подхода `SetKind` и прогрессия | Принято; заменён ADR-023 в части `EXTRA` и ADR-028 в части `WARMUP` |
+| [ADR-013](ADR-013-set-kind-progression.md) | Роль подхода `SetKind` и прогрессия | Принято; заменён ADR-023 в части `EXTRA`, ADR-028 в части `WARMUP`, ADR-029 в части ролей |
 | [ADR-014](ADR-014-history-snapshots.md) | Исторические снимки вместо жёстких ссылок | Принято |
 | [ADR-015](ADR-015-current-workout-id.md) | Текущая тренировка в `plan.current_workout_id` | Принято |
 | [ADR-016](ADR-016-session-local-date.md) | Локальная дата сессии | Принято |
@@ -24,12 +24,16 @@
 | [ADR-020](ADR-020-workout-name-snapshot.md) | Снимок названия тренировки в сессии | Предложено |
 | [ADR-021](ADR-021-unified-docs-openspec.md) | Единая папка `docs/` и поведение в OpenSpec | Принято |
 | [ADR-022](ADR-022-recompute-recommendations.md) | Рекомендации по весу не хранятся, пересчитываются | Предложено |
-| [ADR-023](ADR-023-progression-reps-max.md) | Повышение по `reps_max` во всех рабочих подходах | Предложено |
+| [ADR-023](ADR-023-progression-reps-max.md) | Повышение по `reps_max` во всех рабочих подходах | Заменён ADR-029 (успех по расчётному подходу) |
 | [ADR-024](ADR-024-program-delete-restrict.md) | Удаление программы без `CASCADE` на `session` | Предложено |
 | [ADR-025](ADR-025-skip-replace-exercise.md) | Пропуск и замена упражнения в сессии | Предложено |
 | [ADR-026](ADR-026-layer-boundaries-domain.md) | Границы слоёв: `domain` без Android и Room | Принято |
 | [ADR-027](ADR-027-reusable-progression-rules.md) | Переиспользуемые правила прогрессии | Предложено |
 | [ADR-028](ADR-028-remove-warmup.md) | Удаление роли `WARMUP` | Предложено |
+| [ADR-029](ADR-029-rule-owned-scheme.md) | Схема подходов принадлежит правилу прогрессии | Принято |
+| [ADR-030](ADR-030-body-weight-table.md) | Вес тела отдельной append-only таблицей | Принято |
+| [ADR-031](ADR-031-multiple-programs.md) | Поддержка нескольких программ | Принято |
+| [ADR-032](ADR-032-remove-machine-type.md) | Убрать тип тренажёра | Принято |
 
 Новые ADR получают статус «предложено» до реализации и проверки. После реализации статус
 меняется на «принято»; отложенные решения остаются «отложено» с указанием этапа. Заменённые ADR
