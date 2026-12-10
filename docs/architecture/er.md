@@ -1,7 +1,7 @@
 # ER-диаграмма v1
 
 Уровень детализации: таблицы, ключи и связи; полные поля — в
-`docs/architecture/data-model.md`.
+`docs/architecture/data-model.md`. Синхронизировано с R-65…R-81 2026-12-10.
 
 ```mermaid
 erDiagram
@@ -11,21 +11,21 @@ erDiagram
     plan |o--o| workout : current
     workout ||--o{ workout_exercise : includes
     exercise ||--o{ workout_exercise : used_in
-    set_scheme ||--o{ set_scheme_row : has
-    set_scheme ||--o{ workout_exercise : schema
-    exercise ||--o{ exercise_max : has
     progression_rule |o--o{ exercise : applies_to
+    progression_rule ||--o{ progression_rule_row : has
+    exercise ||--o{ exercise_max : has
     workout ||--o{ session : produces
     session ||--o{ session_exercise : has
     exercise ||--o{ session_exercise : used_in
     session_exercise ||--o{ session_set : has
-    set_scheme_row |o--o{ session_set : snapshot_of
+    progression_rule_row |o--o{ session_set : snapshot_of
+    session |o--o{ body_weight : records
 
     machine {
         int id PK
         string name
-        string type
         real base_weight_kg
+        string note
     }
     weight_option {
         int id PK
@@ -51,25 +51,25 @@ erDiagram
         string name
         int position
     }
-    set_scheme {
+    workout_exercise {
+        int id PK
+        int workout_id FK
+        int exercise_id FK
+        int position
+    }
+    progression_rule {
         int id PK
         string name
+        int successes_required
     }
-    set_scheme_row {
+    progression_rule_row {
         int id PK
-        int set_scheme_id FK
+        int rule_id FK
         int set_number
         real percent
         int reps_min
         int reps_max
         string kind
-    }
-    workout_exercise {
-        int id PK
-        int workout_id FK
-        int exercise_id FK
-        int set_scheme_id FK
-        int position
     }
     exercise_max {
         int id PK
@@ -77,14 +77,6 @@ erDiagram
         real weight_kg
         int grid_position
         long set_on
-    }
-    progression_rule {
-        int id PK
-        string name
-        int increase_after_successes
-        int step_up_positions
-        int step_down_positions
-        boolean decrease_on_required_failure
     }
     session {
         int id PK
@@ -106,7 +98,7 @@ erDiagram
     session_set {
         int id PK
         int session_exercise_id FK
-        int set_scheme_row_id FK
+        int progression_rule_row_id FK
         int set_number
         string kind
         int target_reps_min
@@ -116,9 +108,20 @@ erDiagram
         real weight_kg
         int reps
     }
+    body_weight {
+        int id PK
+        int session_id FK
+        real weight_kg
+        date local_date
+    }
 ```
 
 - `session.workout_id` — `RESTRICT`; `CASCADE` не используется, сессии программы удаляются явно
   (ADR-024, R-35).
 - `session.workout_name` — снимок названия (ADR-020).
 - `session_set.rir` в MVP отсутствует (R-16).
+- У `machine` нет типа (R-69); `weight_option.value_kg` редактируется (R-69).
+- Строки подходов принадлежат `progression_rule` (ADR-029); ровно одна строка `CALCULATED`
+  на правило.
+- `body_weight` — отдельная append-only таблица (R-73, ADR-030).
+- Программ может быть несколько (R-67, ADR-031).
