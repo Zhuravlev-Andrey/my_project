@@ -34,6 +34,11 @@ android {
     buildFeatures {
         compose = true
     }
+    lint {
+        abortOnError = true
+        checkDependencies = true
+        warningsAsErrors = false
+    }
 }
 
 dependencies {

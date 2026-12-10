@@ -102,12 +102,17 @@ com.example.myapplication
 - `app/src/main/start.kts` — черновик Room-модели в пакете `com.example.workout.data`. Лежит вне
   `java/`, не компилируется; зависимостей Room в `app/build.gradle.kts` нет. Служит источником
   модели, но не копируется как есть: схема v1 отличается (ADR-005/006/009/013…017).
-- `AndroidManifest.xml`: сейчас `allowBackup="true"` и стандартные
-  `backup_rules`/`data_extraction_rules`. Отключение облачного backup (ADR-012) запланировано на
-  этап 4 (R-18).
 - `minSdk 24`: `java.time` недоступен без core library desugaring — используем `Long`-таймстемпы.
-- Нет CI, отдельного конфига линтера и продуктовых тестов; тесты в `app/src/test` и
-  `app/src/androidTest` — шаблонные.
+- `AndroidManifest.xml`: `allowBackup="false"`, `fullBackupContent="false"`;
+  `res/xml/data_extraction_rules.xml` исключает все домены для cloud-backup и device-transfer
+  (ADR-012, R-18). `backup_rules.xml` удалён.
+- CI: `.github/workflows/ci.yml` запускает `./gradlew build lintDebug --no-daemon` на push/PR.
+  Линтер — Android Lint (`abortOnError = true`, `checkDependencies = true`).
+- Границы слоёв проверяются JVM-тестом `ArchitectureBoundaryTest` (ADR-026).
+- pre-commit хук — `.githooks/pre-commit` (включается `git config core.hooksPath .githooks`);
+  блокирует служебные/секретные файлы и возможные секреты.
+- Тесты в `app/src/test` и `app/src/androidTest` — шаблонные, кроме архитектурного теста;
+  продуктовых тестов пока нет.
 - `local.properties`, `.gradle/`, `build/` не коммитить; `*.jks`/`*.keystore` игнорируются.
 - Шаблон темы поддерживает динамические цвета и `darkColorScheme`, но тёмная тема вне MVP
   (R-42): ни системного, ни ручного переключения нет. Статус динамического цвета не решён.
