@@ -3,10 +3,12 @@ package com.example.myapplication
 import com.example.myapplication.data.catalog.MachineRepositoryImpl
 import com.example.myapplication.data.local.dao.MachineDao
 import com.example.myapplication.data.local.entity.MachineEntity
+import com.example.myapplication.data.local.entity.WeightOptionEntity
 import com.example.myapplication.domain.catalog.Machine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -43,19 +45,181 @@ class MachineRepositoryImplTest {
         assertTrue(result.isFailure)
         assertEquals(0, dao.count())
     }
+
+    @Test
+    fun updateMachineKeepsNoteWhenChanged() = runTest {
+        val id = repository.addMachine("Жим", 7.0, "заметка").getOrThrow()
+
+        val result = repository.updateMachine(id, "Жим Смита", 9.0, "заметка")
+
+        assertTrue(result.isSuccess)
+        val saved = dao.getById(id)!!
+        assertEquals("Жим Смита", saved.name)
+        assertEquals(9.0, saved.baseWeightKg, 0.0)
+        assertEquals("заметка", saved.note)
+    }
+
+    @Test
+    fun deleteUsedMachineIsRejected() = runTest {
+        val id = repository.addMachine("Жим", 7.0, null).getOrThrow()
+        dao.exercisesUsingMachine = 1
+
+        val result = repository.deleteMachine(id)
+
+        assertTrue(result.isFailure)
+        assertEquals(1, dao.count())
+    }
+
+    @Test
+    fun deleteUnusedMachineRemovesGrid() = runTest {
+        val id = repository.addMachine("Жим", 7.0, null).getOrThrow()
+        repository.addWeightOption(id, 20.0).getOrThrow()
+
+        val result = repository.deleteMachine(id)
+
+        assertTrue(result.isSuccess)
+        assertEquals(0, dao.count())
+        assertEquals(0, dao.getWeightOptions(id).size)
+    }
+
+    @Test
+    fun newStepsAreSortedByWeightUntilManualReorder() = runTest {
+        val machineId = repository.addMachine("Жим", 7.0, null).getOrThrow()
+
+        repository.addWeightOption(machineId, 25.0).getOrThrow()
+        repository.addWeightOption(machineId, 20.0).getOrThrow()
+        repository.addWeightOption(machineId, 22.0).getOrThrow()
+
+        val options = repository.observeWeightOptions(machineId).first()
+        assertEquals(listOf(20.0, 22.0, 25.0), options.map { it.valueKg })
+        assertEquals(listOf(1, 2, 3), options.map { it.position })
+    }
+
+    @Test
+    fun duplicateStepIsRejected() = runTest {
+        val machineId = repository.addMachine("Жим", 7.0, null).getOrThrow()
+        repository.addWeightOption(machineId, 20.0).getOrThrow()
+
+        val result = repository.addWeightOption(machineId, 20.0)
+
+        assertTrue(result.isFailure)
+        assertEquals(1, dao.getWeightOptions(machineId).size)
+    }
+
+    @Test
+    fun afterManualReorderNewStepIsAppended() = runTest {
+        val machineId = repository.addMachine("Жим", 7.0, null).getOrThrow()
+        repository.addWeightOption(machineId, 20.0).getOrThrow()
+        repository.addWeightOption(machineId, 22.0).getOrThrow()
+        val id25 = repository.addWeightOption(machineId, 25.0).getOrThrow()
+
+        repository.moveWeightOption(machineId, id25, -1).getOrThrow()
+        repository.addWeightOption(machineId, 30.0).getOrThrow()
+
+        val options = repository.observeWeightOptions(machineId).first()
+        assertEquals(listOf(20.0, 25.0, 22.0, 30.0), options.map { it.valueKg })
+        assertEquals(4, options.last().position)
+    }
+
+    @Test
+    fun duplicateStepValueOnUpdateIsRejected() = runTest {
+        val machineId = repository.addMachine("Жим", 7.0, null).getOrThrow()
+        repository.addWeightOption(machineId, 20.0).getOrThrow()
+        val id22 = repository.addWeightOption(machineId, 22.0).getOrThrow()
+
+        val result = repository.updateWeightOption(machineId, id22, 20.0)
+
+        assertTrue(result.isFailure)
+        assertEquals(22.0, dao.getWeightOptions(machineId).first { it.id == id22 }.valueKg, 0.0)
+    }
 }
 
-private class FakeMachineDao : MachineDao {
-    private val state = MutableStateFlow<List<MachineEntity>>(emptyList())
-    private var nextId = 1L
+private class FakeMachineDao : MachineDao() {
+    private val machines = MutableStateFlow<List<MachineEntity>>(emptyList())
+    private val options = MutableStateFlow<List<WeightOptionEntity>>(emptyList())
+    private var nextMachineId = 1L
+    private var nextOptionId = 1L
+    var exercisesUsingMachine: Int = 0
 
-    override fun observeAll(): Flow<List<MachineEntity>> = state
+    override fun observeAll(): Flow<List<MachineEntity>> = machines
+
+    override fun observeById(id: Long): Flow<MachineEntity?> =
+        machines.map { list -> list.firstOrNull { it.id == id } }
+
+    override suspend fun getById(id: Long): MachineEntity? = machines.value.firstOrNull { it.id == id }
 
     override suspend fun insert(machine: MachineEntity): Long {
-        val id = nextId++
-        state.value = state.value + machine.copy(id = id)
+        val id = nextMachineId++
+        machines.value = machines.value + machine.copy(id = id)
         return id
     }
 
-    override suspend fun count(): Int = state.value.size
+    override suspend fun update(machine: MachineEntity) {
+        machines.value = machines.value.map { if (it.id == machine.id) machine else it }
+    }
+
+    override suspend fun deleteById(id: Long) {
+        machines.value = machines.value.filterNot { it.id == id }
+        options.value = options.value.filterNot { it.machineId == id }
+    }
+
+    override suspend fun count(): Int = machines.value.size
+
+    override suspend fun countExercises(machineId: Long): Int = exercisesUsingMachine
+
+    override fun observeWeightOptions(machineId: Long): Flow<List<WeightOptionEntity>> =
+        options.map { list -> list.filter { it.machineId == machineId }.sortedBy { it.position } }
+
+    override suspend fun getWeightOptions(machineId: Long): List<WeightOptionEntity> =
+        options.value.filter { it.machineId == machineId }.sortedBy { it.position }
+
+    override suspend fun maxPosition(machineId: Long): Int =
+        options.value.filter { it.machineId == machineId }.maxOfOrNull { it.position } ?: 0
+
+    override suspend fun valueExists(machineId: Long, valueKg: Double, excludeId: Long): Boolean =
+        options.value.any {
+            it.machineId == machineId && it.valueKg == valueKg && it.id != excludeId
+        }
+
+    override suspend fun insertWeightOption(option: WeightOptionEntity): Long {
+        val id = nextOptionId++
+        options.value = options.value + option.copy(id = id)
+        return id
+    }
+
+    override suspend fun updateWeightOptionValue(optionId: Long, valueKg: Double) {
+        options.value = options.value.map {
+            if (it.id == optionId) it.copy(valueKg = valueKg) else it
+        }
+    }
+
+    override suspend fun updateWeightOptionPosition(optionId: Long, position: Int) {
+        options.value = options.value.map {
+            if (it.id == optionId) it.copy(position = position) else it
+        }
+    }
+
+    override suspend fun deleteWeightOption(optionId: Long, machineId: Long) {
+        options.value = options.value.filterNot { it.id == optionId && it.machineId == machineId }
+    }
+
+    override suspend fun negatePositionsFrom(machineId: Long, fromPosition: Int) {
+        options.value = options.value.map {
+            if (it.machineId == machineId && it.position >= fromPosition) {
+                it.copy(position = -it.position)
+            } else {
+                it
+            }
+        }
+    }
+
+    override suspend fun restoreNegatedPositionsFrom(machineId: Long, fromPosition: Int) {
+        options.value = options.value.map {
+            if (it.machineId == machineId && it.position <= -fromPosition) {
+                it.copy(position = -it.position + 1)
+            } else {
+                it
+            }
+        }
+    }
 }

@@ -3,7 +3,9 @@ package com.example.myapplication.data.local
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.example.myapplication.data.local.dao.ExerciseDao
 import com.example.myapplication.data.local.dao.MachineDao
+import com.example.myapplication.data.local.dao.ProgressionRuleDao
 import com.example.myapplication.data.local.entity.BodyWeightEntity
 import com.example.myapplication.data.local.entity.ExerciseEntity
 import com.example.myapplication.data.local.entity.ExerciseMaxEntity
@@ -40,4 +42,6 @@ import com.example.myapplication.data.local.entity.WorkoutExerciseEntity
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun machineDao(): MachineDao
+    abstract fun exerciseDao(): ExerciseDao
+    abstract fun progressionRuleDao(): ProgressionRuleDao
 }
