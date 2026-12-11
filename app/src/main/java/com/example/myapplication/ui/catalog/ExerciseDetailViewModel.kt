@@ -36,6 +36,7 @@ data class ExerciseFormState(
 
 sealed interface ExerciseDetailEvent {
     data object Deleted : ExerciseDetailEvent
+    data class Saved(val exerciseId: Long) : ExerciseDetailEvent
 }
 
 class ExerciseDetailViewModel(
@@ -120,6 +121,7 @@ class ExerciseDetailViewModel(
                         _isNew.value = false
                         _form.update { it.copy(isSaving = false) }
                         _message.value = "Упражнение создано"
+                        _events.tryEmit(ExerciseDetailEvent.Saved(newId))
                     }
                     .onFailure { error ->
                         _form.update {

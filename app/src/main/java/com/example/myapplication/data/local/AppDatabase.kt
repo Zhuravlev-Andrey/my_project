@@ -5,6 +5,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.example.myapplication.data.local.dao.ExerciseDao
 import com.example.myapplication.data.local.dao.MachineDao
+import com.example.myapplication.data.local.dao.ProgramDao
 import com.example.myapplication.data.local.dao.ProgressionRuleDao
 import com.example.myapplication.data.local.entity.BodyWeightEntity
 import com.example.myapplication.data.local.entity.ExerciseEntity
@@ -44,4 +45,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun machineDao(): MachineDao
     abstract fun exerciseDao(): ExerciseDao
     abstract fun progressionRuleDao(): ProgressionRuleDao
+    abstract fun programDao(): ProgramDao
 }

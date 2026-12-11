@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,8 +33,23 @@ import com.example.myapplication.ui.catalog.exerciseDetailViewModelFactory
 import com.example.myapplication.ui.catalog.exerciseListViewModelFactory
 import com.example.myapplication.ui.catalog.machineDetailViewModelFactory
 import com.example.myapplication.ui.catalog.machineListViewModelFactory
+import com.example.myapplication.ui.program.ExercisePickerEvent
+import com.example.myapplication.ui.program.ExercisePickerScreen
+import com.example.myapplication.ui.program.ExercisePickerViewModel
+import com.example.myapplication.ui.program.WorkoutDetailEvent
+import com.example.myapplication.ui.program.WorkoutDetailScreen
+import com.example.myapplication.ui.program.WorkoutDetailViewModel
+import com.example.myapplication.ui.program.WorkoutListScreen
+import com.example.myapplication.ui.program.WorkoutListViewModel
+import com.example.myapplication.ui.program.exercisePickerViewModelFactory
+import com.example.myapplication.ui.program.workoutDetailViewModelFactory
+import com.example.myapplication.ui.program.workoutListViewModelFactory
+import kotlinx.coroutines.launch
 
-private enum class CatalogScreen {
+private enum class AppScreen {
+    WORKOUTS,
+    WORKOUT_DETAIL,
+    EXERCISE_PICKER,
     MACHINES,
     MACHINE_DETAIL,
     EXERCISES,
@@ -42,30 +58,50 @@ private enum class CatalogScreen {
 
 @Composable
 fun AppNavHost(container: AppContainer) {
-    var screen by rememberSaveable { mutableStateOf(CatalogScreen.MACHINES) }
+    var screen by rememberSaveable { mutableStateOf(AppScreen.WORKOUTS) }
     var selectedId by rememberSaveable { mutableStateOf(0L) }
+    var selectedWorkoutId by rememberSaveable { mutableStateOf(0L) }
+    var exerciseDetailReturn by rememberSaveable { mutableStateOf(AppScreen.EXERCISES) }
+    var pendingWorkoutId by rememberSaveable { mutableStateOf(0L) }
+    var exerciseFormToken by rememberSaveable { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
 
-    BackHandler(enabled = screen == CatalogScreen.MACHINE_DETAIL) {
-        screen = CatalogScreen.MACHINES
+    BackHandler(enabled = screen == AppScreen.MACHINE_DETAIL) {
+        screen = AppScreen.MACHINES
     }
-    BackHandler(enabled = screen == CatalogScreen.EXERCISE_DETAIL) {
-        screen = CatalogScreen.EXERCISES
+    BackHandler(enabled = screen == AppScreen.EXERCISE_DETAIL) {
+        pendingWorkoutId = 0L
+        screen = exerciseDetailReturn
+    }
+    BackHandler(enabled = screen == AppScreen.WORKOUT_DETAIL) {
+        screen = AppScreen.WORKOUTS
+    }
+    BackHandler(enabled = screen == AppScreen.EXERCISE_PICKER) {
+        screen = AppScreen.WORKOUT_DETAIL
     }
 
     Scaffold(
         bottomBar = {
             NavigationBar {
                 NavigationBarItem(
-                    selected = screen == CatalogScreen.MACHINES ||
-                        screen == CatalogScreen.MACHINE_DETAIL,
-                    onClick = { screen = CatalogScreen.MACHINES },
+                    selected = screen == AppScreen.WORKOUTS ||
+                        screen == AppScreen.WORKOUT_DETAIL ||
+                        screen == AppScreen.EXERCISE_PICKER,
+                    onClick = { screen = AppScreen.WORKOUTS },
                     icon = { Text("Т") },
+                    label = { Text("Тренировки") },
+                )
+                NavigationBarItem(
+                    selected = screen == AppScreen.MACHINES ||
+                        screen == AppScreen.MACHINE_DETAIL,
+                    onClick = { screen = AppScreen.MACHINES },
+                    icon = { Text("С") },
                     label = { Text("Тренажёры") },
                 )
                 NavigationBarItem(
-                    selected = screen == CatalogScreen.EXERCISES ||
-                        screen == CatalogScreen.EXERCISE_DETAIL,
-                    onClick = { screen = CatalogScreen.EXERCISES },
+                    selected = screen == AppScreen.EXERCISES ||
+                        screen == AppScreen.EXERCISE_DETAIL,
+                    onClick = { screen = AppScreen.EXERCISES },
                     icon = { Text("У") },
                     label = { Text("Упражнения") },
                 )
@@ -74,44 +110,201 @@ fun AppNavHost(container: AppContainer) {
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             when (screen) {
-                CatalogScreen.MACHINES -> MachineListRoute(
+                AppScreen.WORKOUTS -> WorkoutListRoute(
+                    container = container,
+                    onWorkoutClick = { id ->
+                        selectedWorkoutId = id
+                        screen = AppScreen.WORKOUT_DETAIL
+                    },
+                )
+
+                AppScreen.WORKOUT_DETAIL -> WorkoutDetailRoute(
+                    container = container,
+                    workoutId = selectedWorkoutId,
+                    onBack = { screen = AppScreen.WORKOUTS },
+                    onAddExercise = { screen = AppScreen.EXERCISE_PICKER },
+                    onEditExercise = { exerciseId ->
+                        selectedId = exerciseId
+                        exerciseDetailReturn = AppScreen.WORKOUT_DETAIL
+                        pendingWorkoutId = 0L
+                        exerciseFormToken += 1
+                        screen = AppScreen.EXERCISE_DETAIL
+                    },
+                )
+
+                AppScreen.EXERCISE_PICKER -> ExercisePickerRoute(
+                    container = container,
+                    workoutId = selectedWorkoutId,
+                    onBack = { screen = AppScreen.WORKOUT_DETAIL },
+                    onCreateNew = {
+                        selectedId = 0L
+                        exerciseDetailReturn = AppScreen.EXERCISE_PICKER
+                        pendingWorkoutId = selectedWorkoutId
+                        exerciseFormToken += 1
+                        screen = AppScreen.EXERCISE_DETAIL
+                    },
+                    onAdded = { screen = AppScreen.WORKOUT_DETAIL },
+                )
+
+                AppScreen.MACHINES -> MachineListRoute(
                     container = container,
                     onMachineClick = { id ->
                         selectedId = id
-                        screen = CatalogScreen.MACHINE_DETAIL
+                        screen = AppScreen.MACHINE_DETAIL
                     },
                     onAddClick = {
                         selectedId = 0L
-                        screen = CatalogScreen.MACHINE_DETAIL
+                        screen = AppScreen.MACHINE_DETAIL
                     },
                 )
 
-                CatalogScreen.MACHINE_DETAIL -> MachineDetailRoute(
+                AppScreen.MACHINE_DETAIL -> MachineDetailRoute(
                     container = container,
                     machineId = selectedId,
-                    onBack = { screen = CatalogScreen.MACHINES },
+                    onBack = { screen = AppScreen.MACHINES },
                 )
 
-                CatalogScreen.EXERCISES -> ExerciseListRoute(
+                AppScreen.EXERCISES -> ExerciseListRoute(
                     container = container,
                     onExerciseClick = { id ->
                         selectedId = id
-                        screen = CatalogScreen.EXERCISE_DETAIL
+                        exerciseDetailReturn = AppScreen.EXERCISES
+                        pendingWorkoutId = 0L
+                        exerciseFormToken += 1
+                        screen = AppScreen.EXERCISE_DETAIL
                     },
                     onAddClick = {
                         selectedId = 0L
-                        screen = CatalogScreen.EXERCISE_DETAIL
+                        exerciseDetailReturn = AppScreen.EXERCISES
+                        pendingWorkoutId = 0L
+                        exerciseFormToken += 1
+                        screen = AppScreen.EXERCISE_DETAIL
                     },
                 )
 
-                CatalogScreen.EXERCISE_DETAIL -> ExerciseDetailRoute(
+                AppScreen.EXERCISE_DETAIL -> ExerciseDetailRoute(
                     container = container,
                     exerciseId = selectedId,
-                    onBack = { screen = CatalogScreen.EXERCISES },
+                    formToken = exerciseFormToken,
+                    onBack = {
+                        pendingWorkoutId = 0L
+                        screen = exerciseDetailReturn
+                    },
+                    onSaved = { exerciseId ->
+                        val workoutId = pendingWorkoutId
+                        if (workoutId != 0L) {
+                            pendingWorkoutId = 0L
+                            scope.launch {
+                                container.programRepository.addExercise(workoutId, exerciseId)
+                                screen = AppScreen.WORKOUT_DETAIL
+                            }
+                        }
+                    },
                 )
             }
         }
     }
+}
+
+@Composable
+private fun WorkoutListRoute(
+    container: AppContainer,
+    onWorkoutClick: (Long) -> Unit,
+) {
+    val viewModel: WorkoutListViewModel = viewModel(
+        factory = workoutListViewModelFactory(container.programRepository),
+    )
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
+
+    WorkoutListScreen(
+        uiState = uiState,
+        message = message,
+        onMessageShown = viewModel::clearMessage,
+        onSelectProgram = viewModel::selectProgram,
+        onCreateProgram = viewModel::createProgram,
+        onRenameProgram = viewModel::renameProgram,
+        onDeleteProgram = viewModel::deleteProgram,
+        onCreateWorkout = viewModel::createWorkout,
+        onWorkoutClick = onWorkoutClick,
+        onRenameWorkout = viewModel::renameWorkout,
+        onDeleteWorkout = viewModel::deleteWorkout,
+        onMoveWorkout = viewModel::moveWorkout,
+        onSetCurrentWorkout = viewModel::setCurrentWorkout,
+    )
+}
+
+@Composable
+private fun WorkoutDetailRoute(
+    container: AppContainer,
+    workoutId: Long,
+    onBack: () -> Unit,
+    onAddExercise: () -> Unit,
+    onEditExercise: (Long) -> Unit,
+) {
+    val viewModel: WorkoutDetailViewModel = viewModel(
+        key = "workout-$workoutId",
+        factory = workoutDetailViewModelFactory(workoutId, container.programRepository),
+    )
+    val workout by viewModel.workout.collectAsStateWithLifecycle()
+    val form by viewModel.form.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            if (event is WorkoutDetailEvent.Deleted) onBack()
+        }
+    }
+
+    WorkoutDetailScreen(
+        workout = workout,
+        form = form,
+        message = message,
+        onMessageShown = viewModel::clearMessage,
+        onBack = onBack,
+        onNameChange = viewModel::onNameChange,
+        onSaveName = viewModel::saveName,
+        onAddExercise = onAddExercise,
+        onEditExercise = onEditExercise,
+        onRemoveExercise = viewModel::removeExercise,
+        onMoveExercise = viewModel::moveExercise,
+        onDeleteWorkout = viewModel::deleteWorkout,
+    )
+}
+
+@Composable
+private fun ExercisePickerRoute(
+    container: AppContainer,
+    workoutId: Long,
+    onBack: () -> Unit,
+    onCreateNew: () -> Unit,
+    onAdded: () -> Unit,
+) {
+    val viewModel: ExercisePickerViewModel = viewModel(
+        key = "picker-$workoutId",
+        factory = exercisePickerViewModelFactory(
+            workoutId = workoutId,
+            programRepository = container.programRepository,
+            exerciseRepository = container.exerciseRepository,
+        ),
+    )
+    val exercises by viewModel.exercises.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            if (event is ExercisePickerEvent.Added) onAdded()
+        }
+    }
+
+    ExercisePickerScreen(
+        exercises = exercises,
+        message = message,
+        onMessageShown = viewModel::clearMessage,
+        onBack = onBack,
+        onExerciseClick = viewModel::addExercise,
+        onCreateNew = onCreateNew,
+    )
 }
 
 @Composable
@@ -207,10 +400,12 @@ private fun ExerciseListRoute(
 private fun ExerciseDetailRoute(
     container: AppContainer,
     exerciseId: Long,
+    formToken: Int,
     onBack: () -> Unit,
+    onSaved: (Long) -> Unit,
 ) {
     val viewModel: ExerciseDetailViewModel = viewModel(
-        key = "exercise-$exerciseId",
+        key = "exercise-$exerciseId-$formToken",
         factory = exerciseDetailViewModelFactory(
             exerciseId = exerciseId,
             exerciseRepository = container.exerciseRepository,
@@ -226,7 +421,10 @@ private fun ExerciseDetailRoute(
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
-            if (event is ExerciseDetailEvent.Deleted) onBack()
+            when (event) {
+                is ExerciseDetailEvent.Deleted -> onBack()
+                is ExerciseDetailEvent.Saved -> onSaved(event.exerciseId)
+            }
         }
     }
 
