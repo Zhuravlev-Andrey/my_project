@@ -17,14 +17,11 @@ class MachineListScreenTest {
             MyApplicationTheme {
                 MachineListScreen(
                     uiState = uiState,
-                    formState = MachineFormState(),
-                    showForm = false,
+                    message = null,
+                    onMessageShown = {},
+                    onMachineClick = {},
                     onAddClick = {},
-                    onDismissForm = {},
-                    onNameChange = {},
-                    onBaseWeightChange = {},
-                    onNoteChange = {},
-                    onSave = {},
+                    onDeleteMachine = {},
                 )
             }
         }

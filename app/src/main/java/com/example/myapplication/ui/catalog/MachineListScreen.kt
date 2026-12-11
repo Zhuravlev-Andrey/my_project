@@ -1,5 +1,6 @@
 package com.example.myapplication.ui.catalog
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,17 +17,21 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.catalog.Machine
 
@@ -34,19 +39,27 @@ import com.example.myapplication.domain.catalog.Machine
 @Composable
 fun MachineListScreen(
     uiState: MachineListUiState,
-    formState: MachineFormState,
-    showForm: Boolean,
+    message: String?,
+    onMessageShown: () -> Unit,
+    onMachineClick: (Long) -> Unit,
     onAddClick: () -> Unit,
-    onDismissForm: () -> Unit,
-    onNameChange: (String) -> Unit,
-    onBaseWeightChange: (String) -> Unit,
-    onNoteChange: (String) -> Unit,
-    onSave: () -> Unit,
+    onDeleteMachine: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    var pendingDelete by remember { mutableStateOf<Machine?>(null) }
+
+    LaunchedEffect(message) {
+        if (message != null) {
+            snackbarHostState.showSnackbar(message)
+            onMessageShown()
+        }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = { TopAppBar(title = { Text("Тренажёры") }) },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = onAddClick) {
                 Text("Добавить")
@@ -88,28 +101,52 @@ fun MachineListScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(uiState.machines, key = { it.id }) { machine ->
-                        MachineRow(machine)
+                        MachineRow(
+                            machine = machine,
+                            onClick = { onMachineClick(machine.id) },
+                            onDelete = { pendingDelete = machine },
+                        )
                     }
                 }
             }
         }
     }
 
-    if (showForm) {
-        MachineFormDialog(
-            formState = formState,
-            onNameChange = onNameChange,
-            onBaseWeightChange = onBaseWeightChange,
-            onNoteChange = onNoteChange,
-            onSave = onSave,
-            onDismiss = onDismissForm,
+    pendingDelete?.let { machine ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Удалить тренажёр?") },
+            text = {
+                Text("«${machine.name}» будет удалён вместе с сеткой весов. Действие нельзя отменить.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeleteMachine(machine.id)
+                        pendingDelete = null
+                    },
+                ) {
+                    Text("Удалить")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("Отмена") }
+            },
         )
     }
 }
 
 @Composable
-private fun MachineRow(machine: Machine) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+private fun MachineRow(
+    machine: Machine,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -127,68 +164,9 @@ private fun MachineRow(machine: Machine) {
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
-        HorizontalDivider(modifier = Modifier.padding(top = 12.dp))
+        TextButton(onClick = onDelete) { Text("Удалить") }
+        HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
     }
-}
-
-@Composable
-private fun MachineFormDialog(
-    formState: MachineFormState,
-    onNameChange: (String) -> Unit,
-    onBaseWeightChange: (String) -> Unit,
-    onNoteChange: (String) -> Unit,
-    onSave: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Новый тренажёр") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = formState.name,
-                    onValueChange = onNameChange,
-                    label = { Text("Название") },
-                    singleLine = true,
-                    enabled = !formState.isSaving,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = formState.baseWeight,
-                    onValueChange = onBaseWeightChange,
-                    label = { Text("Базовый вес, кг") },
-                    singleLine = true,
-                    enabled = !formState.isSaving,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = formState.note,
-                    onValueChange = onNoteChange,
-                    label = { Text("Заметка") },
-                    enabled = !formState.isSaving,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                formState.error?.let { error ->
-                    Text(
-                        text = error,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onSave, enabled = !formState.isSaving) {
-                Text(if (formState.isSaving) "Сохраняем…" else "Сохранить")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !formState.isSaving) {
-                Text("Отмена")
-            }
-        },
-    )
 }
 
 private fun formatWeight(value: Double): String {

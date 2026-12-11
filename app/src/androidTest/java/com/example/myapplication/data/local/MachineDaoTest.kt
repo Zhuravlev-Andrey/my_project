@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.myapplication.data.local.entity.ExerciseEntity
 import com.example.myapplication.data.local.entity.MachineEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -41,5 +42,66 @@ class MachineDaoTest {
         assertEquals(id, machines.single().id)
         assertEquals("Жим Смита", machines.single().name)
         assertTrue(database.machineDao().count() == 1)
+    }
+
+    @Test
+    fun newStepsAreSortedByWeight() = runBlocking {
+        val dao = database.machineDao()
+        val machineId = dao.insert(MachineEntity(name = "Жим", baseWeightKg = 7.0))
+
+        dao.addWeightOptionOrdered(machineId, 25.0).getOrThrow()
+        dao.addWeightOptionOrdered(machineId, 20.0).getOrThrow()
+        dao.addWeightOptionOrdered(machineId, 22.0).getOrThrow()
+
+        val options = dao.getWeightOptions(machineId)
+        assertEquals(listOf(20.0, 22.0, 25.0), options.map { it.valueKg })
+        assertEquals(listOf(1, 2, 3), options.map { it.position })
+    }
+
+    @Test
+    fun duplicateStepIsRejected() = runBlocking {
+        val dao = database.machineDao()
+        val machineId = dao.insert(MachineEntity(name = "Жим", baseWeightKg = 7.0))
+        dao.addWeightOptionOrdered(machineId, 20.0).getOrThrow()
+
+        val result = dao.addWeightOptionOrdered(machineId, 20.0)
+
+        assertTrue(result.isFailure)
+        assertEquals(1, dao.getWeightOptions(machineId).size)
+    }
+
+    @Test
+    fun manualReorderSwapsAdjacentSteps() = runBlocking {
+        val dao = database.machineDao()
+        val machineId = dao.insert(MachineEntity(name = "Жим", baseWeightKg = 7.0))
+        dao.addWeightOptionOrdered(machineId, 20.0).getOrThrow()
+        val id25 = dao.addWeightOptionOrdered(machineId, 25.0).getOrThrow()
+
+        dao.moveWeightOptionOrdered(machineId, id25, -1).getOrThrow()
+
+        assertEquals(listOf(25.0, 20.0), dao.getWeightOptions(machineId).map { it.valueKg })
+    }
+
+    @Test
+    fun deletingMachineCascadesWeightOptions() = runBlocking {
+        val dao = database.machineDao()
+        val machineId = dao.insert(MachineEntity(name = "Жим", baseWeightKg = 7.0))
+        dao.addWeightOptionOrdered(machineId, 20.0).getOrThrow()
+        dao.addWeightOptionOrdered(machineId, 22.0).getOrThrow()
+
+        dao.deleteById(machineId)
+
+        assertEquals(0, dao.getWeightOptions(machineId).size)
+    }
+
+    @Test
+    fun countExercisesShowsMachineUsage() = runBlocking {
+        val dao = database.machineDao()
+        val machineId = dao.insert(MachineEntity(name = "Жим", baseWeightKg = 7.0))
+        database.exerciseDao().insert(
+            ExerciseEntity(machineId = machineId, name = "Жим лёжа", restSeconds = 60),
+        )
+
+        assertEquals(1, dao.countExercises(machineId))
     }
 }

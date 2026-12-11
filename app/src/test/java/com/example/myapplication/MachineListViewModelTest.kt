@@ -3,6 +3,7 @@ package com.example.myapplication
 import androidx.lifecycle.viewModelScope
 import com.example.myapplication.domain.catalog.Machine
 import com.example.myapplication.domain.catalog.MachineRepository
+import com.example.myapplication.domain.catalog.WeightOption
 import com.example.myapplication.ui.catalog.MachineListUiState
 import com.example.myapplication.ui.catalog.MachineListViewModel
 import kotlinx.coroutines.Dispatchers
@@ -49,24 +50,6 @@ class MachineListViewModelTest {
     }
 
     @Test
-    fun saveAddsMachineAndUpdatesState() = runTest(dispatcher.scheduler) {
-        val repository = FakeMachineRepository()
-        val viewModel = MachineListViewModel(repository)
-        val job = launch { viewModel.uiState.collect { } }
-        viewModel.onNameChange("Жим Смита")
-        viewModel.onBaseWeightChange("7")
-        viewModel.save()
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertTrue(state is MachineListUiState.Content)
-        assertEquals("Жим Смита", (state as MachineListUiState.Content).machines.single().name)
-        assertEquals("", viewModel.formState.value.name)
-        job.cancel()
-        viewModel.viewModelScope.cancel()
-    }
-
-    @Test
     fun failedLoadProducesErrorState() = runTest(dispatcher.scheduler) {
         val viewModel = MachineListViewModel(FailingMachineRepository())
         val job = launch { viewModel.uiState.collect { } }
@@ -78,28 +61,54 @@ class MachineListViewModelTest {
     }
 
     @Test
-    fun invalidWeightShowsFormError() = runTest(dispatcher.scheduler) {
-        val viewModel = MachineListViewModel(FakeMachineRepository())
-        viewModel.onNameChange("Жим")
-        viewModel.onBaseWeightChange("abc")
-        viewModel.save()
+    fun deleteFailureExposesMessage() = runTest(dispatcher.scheduler) {
+        val viewModel = MachineListViewModel(FailingMachineRepository())
+        viewModel.deleteMachine(1)
+        advanceUntilIdle()
 
-        assertEquals("Введите базовый вес числом", viewModel.formState.value.error)
+        assertEquals("Нельзя удалить", viewModel.message.value)
         viewModel.viewModelScope.cancel()
     }
 }
 
 private class FakeMachineRepository : MachineRepository {
     private val state = MutableStateFlow<List<Machine>>(emptyList())
-    private var nextId = 1L
 
     override fun observeMachines(): Flow<List<Machine>> = state
 
-    override suspend fun addMachine(name: String, baseWeightKg: Double, note: String?): Result<Long> {
-        val id = nextId++
-        state.value = state.value + Machine(id, name.trim(), baseWeightKg, note)
-        return Result.success(id)
-    }
+    override fun observeMachine(id: Long): Flow<Machine?> = flow { emit(null) }
+
+    override fun observeWeightOptions(machineId: Long): Flow<List<WeightOption>> = flow { emit(emptyList()) }
+
+    override suspend fun addMachine(name: String, baseWeightKg: Double, note: String?): Result<Long> =
+        Result.success(1)
+
+    override suspend fun updateMachine(
+        id: Long,
+        name: String,
+        baseWeightKg: Double,
+        note: String?,
+    ): Result<Unit> = Result.success(Unit)
+
+    override suspend fun deleteMachine(id: Long): Result<Unit> = Result.success(Unit)
+
+    override suspend fun addWeightOption(machineId: Long, valueKg: Double): Result<Long> =
+        Result.success(1)
+
+    override suspend fun updateWeightOption(
+        machineId: Long,
+        optionId: Long,
+        valueKg: Double,
+    ): Result<Unit> = Result.success(Unit)
+
+    override suspend fun deleteWeightOption(machineId: Long, optionId: Long): Result<Unit> =
+        Result.success(Unit)
+
+    override suspend fun moveWeightOption(
+        machineId: Long,
+        optionId: Long,
+        offset: Int,
+    ): Result<Unit> = Result.success(Unit)
 }
 
 private class FailingMachineRepository : MachineRepository {
@@ -107,6 +116,40 @@ private class FailingMachineRepository : MachineRepository {
         throw IllegalStateException("boom")
     }
 
+    override fun observeMachine(id: Long): Flow<Machine?> = flow { throw IllegalStateException("boom") }
+
+    override fun observeWeightOptions(machineId: Long): Flow<List<WeightOption>> = flow {
+        throw IllegalStateException("boom")
+    }
+
     override suspend fun addMachine(name: String, baseWeightKg: Double, note: String?): Result<Long> =
         Result.failure(IllegalStateException("boom"))
+
+    override suspend fun updateMachine(
+        id: Long,
+        name: String,
+        baseWeightKg: Double,
+        note: String?,
+    ): Result<Unit> = Result.failure(IllegalStateException("boom"))
+
+    override suspend fun deleteMachine(id: Long): Result<Unit> =
+        Result.failure(IllegalStateException("Нельзя удалить"))
+
+    override suspend fun addWeightOption(machineId: Long, valueKg: Double): Result<Long> =
+        Result.failure(IllegalStateException("boom"))
+
+    override suspend fun updateWeightOption(
+        machineId: Long,
+        optionId: Long,
+        valueKg: Double,
+    ): Result<Unit> = Result.failure(IllegalStateException("boom"))
+
+    override suspend fun deleteWeightOption(machineId: Long, optionId: Long): Result<Unit> =
+        Result.failure(IllegalStateException("boom"))
+
+    override suspend fun moveWeightOption(
+        machineId: Long,
+        optionId: Long,
+        offset: Int,
+    ): Result<Unit> = Result.failure(IllegalStateException("boom"))
 }
