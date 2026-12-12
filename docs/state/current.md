@@ -8,9 +8,9 @@
 `01-add-catalog` реализован и заархивирован (справочники тренажёров, сеток весов и упражнений),
 спека `catalog` добавлена в `openspec/specs/`. Второй change `02-add-program` реализован и
 заархивирован 2026-12-11 (программы, тренировки-шаблоны, состав и порядок, текущая тренировка;
-спека `program`). Третий change `03-add-workout` реализован 2026-12-12 (`in progress` до проверки
-владельцем и архивации): проведение тренировки, подходы, таймер, завершение с весом тела,
-пропуск и замена; спека `workout` пока в `openspec/changes/`. Этап 5 «Walking skeleton» закрыт
+спека `program`). Третий change `03-add-workout` реализован, проверен владельцем и заархивирован
+2026-12-12: проведение тренировки, подходы, таймер, завершение с весом тела, пропуск и замена;
+спека `workout` добавлена в `openspec/specs/`. Этап 5 «Walking skeleton» закрыт
 2026-12-10: скелет работает на эмуляторе, сборка воспроизводима, новые экраны добавляются по
 шаблону. Этап 4 «Настройка проекта и инфраструктуры» закрыт 2026-12-10, этап 3 «UX и дизайн» —
 2026-12-09, этап 2 — 2026-12-03. Документационная миграция завершена 2026-12-07. Продуктовые
@@ -21,9 +21,9 @@
 `00-add-walking-skeleton` заархивирован 2026-12-10, `01-add-catalog` — 2026-12-11
 (`openspec/changes/archive/2026-12-11-01-add-catalog/`, спека `openspec/specs/catalog/`),
 `02-add-program` — 2026-12-11 (`openspec/changes/archive/2026-12-11-02-add-program/`, спека
-`openspec/specs/program/`). `03-add-workout` реализован 2026-12-12, но ещё не заархивирован
-(ожидает проверки владельцем и прогона connected-тестов). Активны `03-add-workout`,
-`04-add-history`, `05-add-progression`, `06-add-app-quality`; все валидны.
+`openspec/specs/program/`), `03-add-workout` — 2026-12-12
+(`openspec/changes/archive/2026-12-12-03-add-workout/`, спека `openspec/specs/workout/`).
+Активны `04-add-history`, `05-add-progression`, `06-add-app-quality`; все валидны.
 `add-backup` вынесен за MVP.
 
 ## Фокус
@@ -31,7 +31,7 @@
 Этап 6 идёт. `01-add-catalog` и `02-add-program` доведены до конца: справочники, программы,
 тренировки-шаблоны, состав и порядок упражнений, текущая тренировка, удаление программы с
 историей; changes заархивированы. `03-add-workout` реализован (старт сессии, подходы, таймер,
-завершение с весом тела, пропуск/замена) и ждёт проверки. Дальше — `04-add-history`.
+завершение с весом тела, пропуск/замена), проверен и заархивирован. Дальше — `04-add-history`.
 
 ## Что есть в проекте
 
@@ -96,13 +96,14 @@
   (`session_exercise.skipped`, `session_exercise.replaced_exercise_id`, FK `SET NULL`).
 - Тесты `03-add-workout`: JVM (расчёты веса/статуса/максимума, репозиторий на фейковом DAO,
   ViewModel) и instrumented (миграция v1→v2, `WorkoutDao`, Compose-экран сессии) добавлены;
-  `./gradlew test lintDebug build` и `compileDebugAndroidTestKotlin` зелёные.
-  `connectedAndroidTest` не запускался — эмулятор не подключён.
-- OpenSpec: схема `spec-driven`, 4 активных change-области и 2 реализованные спеки
-  (`catalog`, `program`); `00-add-walking-skeleton` заархивирован в
+  `./gradlew test lintDebug build` и `compileDebugAndroidTestKotlin` зелёные;
+  `connectedAndroidTest` прошёл на эмуляторе API 37.
+- OpenSpec: схема `spec-driven`, 3 активных change-области и 3 реализованные спеки
+  (`catalog`, `program`, `workout`); `00-add-walking-skeleton` заархивирован в
   `openspec/changes/archive/2026-12-10-00-add-walking-skeleton/`, `01-add-catalog` — в
   `openspec/changes/archive/2026-12-11-01-add-catalog/`, `02-add-program` — в
-  `openspec/changes/archive/2026-12-11-02-add-program/`.
+  `openspec/changes/archive/2026-12-11-02-add-program/`, `03-add-workout` — в
+  `openspec/changes/archive/2026-12-12-03-add-workout/`.
 
 ## Блокеры и известные проблемы
 
@@ -131,6 +132,6 @@
 
 1. Проверить `03-add-workout` на устройстве/эмуляторе, прогнать `connectedAndroidTest`, затем
    заархивировать change и добавить спеку `workout` в `openspec/specs/`.
-2. Перейти к `04-add-history`: завершённые тренировки, детали, история подходов и веса тела.
-3. Подключать `navigation-compose` при переходе к полной нижней навигации (R-81).
-4. По отдельной команде — commit изменений.
+1. Перейти к `04-add-history`: завершённые тренировки, детали, история подходов и веса тела.
+2. Подключать `navigation-compose` при переходе к полной нижней навигации (R-81).
+3. По отдельной команде — commit изменений.
