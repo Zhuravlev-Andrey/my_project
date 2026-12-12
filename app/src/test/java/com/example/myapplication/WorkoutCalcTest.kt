@@ -1,6 +1,5 @@
 package com.example.myapplication
 
-import com.example.myapplication.domain.model.ExerciseStatus
 import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.domain.workout.ExerciseMaxPolicy
 import com.example.myapplication.domain.workout.SessionSetView
@@ -48,50 +47,21 @@ class WorkoutCalcTest {
     }
 
     @Test
-    fun requiredBelowGivesBelowStatus() {
-        val evaluation = SetStatusCalculator.evaluate(
-            sets = listOf(
-                set(kind = SetKind.REQUIRED, reps = 7, min = 8, max = 10),
-                set(kind = SetKind.CALCULATED, reps = 10, min = 8, max = 10),
-            ),
-            successesRequired = 2,
-        )
-        assertEquals(ExerciseStatus.BELOW, evaluation.status)
-        assertEquals(0, evaluation.streak)
+    fun calculatedSetAtMaxRepsIsSuccess() {
+        val set = set(kind = SetKind.CALCULATED, reps = 10, min = 8, max = 10, weight = 100.0, planned = 100.0)
+        assertEquals(true, SetStatusCalculator.isCalculatedSuccess(set))
     }
 
     @Test
-    fun calculatedMaxGivesNormalUntilEnoughSuccesses() {
-        val evaluation = SetStatusCalculator.evaluate(
-            sets = listOf(set(kind = SetKind.CALCULATED, reps = 10, min = 8, max = 10)),
-            successesRequired = 2,
-            priorStreak = 0,
-        )
-        assertEquals(ExerciseStatus.NORMAL, evaluation.status)
-        assertEquals(1, evaluation.streak)
-    }
-
-    @Test
-    fun calculatedMaxWithEnoughSuccessesGivesAbove() {
-        val evaluation = SetStatusCalculator.evaluate(
-            sets = listOf(set(kind = SetKind.CALCULATED, reps = 10, min = 8, max = 10)),
-            successesRequired = 2,
-            priorStreak = 1,
-        )
-        assertEquals(ExerciseStatus.ABOVE, evaluation.status)
-        assertEquals(2, evaluation.streak)
+    fun calculatedSetBelowMaxRepsIsNotSuccess() {
+        val set = set(kind = SetKind.CALCULATED, reps = 9, min = 8, max = 10)
+        assertEquals(false, SetStatusCalculator.isCalculatedSuccess(set))
     }
 
     @Test
     fun manualLowerWeightIsNotSuccess() {
-        val evaluation = SetStatusCalculator.evaluate(
-            sets = listOf(
-                set(kind = SetKind.CALCULATED, reps = 10, min = 8, max = 10, weight = 95.0, planned = 100.0),
-            ),
-            successesRequired = 1,
-        )
-        assertEquals(false, evaluation.calculatedSuccess)
-        assertEquals(ExerciseStatus.NORMAL, evaluation.status)
+        val set = set(kind = SetKind.CALCULATED, reps = 10, min = 8, max = 10, weight = 95.0, planned = 100.0)
+        assertEquals(false, SetStatusCalculator.isCalculatedSuccess(set))
     }
 
     @Test

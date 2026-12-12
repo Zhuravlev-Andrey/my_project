@@ -2,6 +2,8 @@ package com.example.myapplication.ui.program
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import com.example.myapplication.domain.program.Program
 import com.example.myapplication.domain.program.WorkoutDetail
@@ -67,7 +69,7 @@ class WorkoutListScreenTest {
             ),
         )
 
-        composeRule.onNodeWithText("Фулбади").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Фулбади").onFirst().assertIsDisplayed()
         composeRule.onNodeWithText("A").assertIsDisplayed()
         composeRule.onNodeWithText("2 упражнения · текущая").assertIsDisplayed()
     }

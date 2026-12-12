@@ -6,7 +6,6 @@ import com.example.myapplication.data.local.entity.ExerciseMaxEntity
 import com.example.myapplication.data.local.entity.SessionEntity
 import com.example.myapplication.data.local.entity.SessionExerciseEntity
 import com.example.myapplication.data.local.entity.SessionSetEntity
-import com.example.myapplication.domain.model.ExerciseStatus
 import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.domain.program.WorkoutOrdering
 import com.example.myapplication.domain.workout.ExerciseMaxPolicy
@@ -16,7 +15,6 @@ import com.example.myapplication.domain.workout.RuleRowView
 import com.example.myapplication.domain.workout.SaveSetCommand
 import com.example.myapplication.domain.workout.SessionExerciseView
 import com.example.myapplication.domain.workout.SessionSetView
-import com.example.myapplication.domain.workout.SetStatusCalculator
 import com.example.myapplication.domain.workout.WeightCalculator
 import com.example.myapplication.domain.workout.WeightStep
 import com.example.myapplication.domain.workout.WorkoutRepository
@@ -166,26 +164,20 @@ class WorkoutRepositoryImpl(
             workoutDao.getSessionExercise(command.sessionExerciseId)?.exerciseId ?: return@runCatching,
         )
         if (ExerciseMaxPolicy.shouldCreateMax(existingMax?.weightKg, setsBefore.size)) {
-            val evaluation = SetStatusCalculator.evaluate(
+            val startingWeight = command.startingWeightKg
+                ?: WeightCalculator.weightWithoutBase(command.weightKg, command.baseWeightKg)
+            val maxWeight = ExerciseMaxPolicy.initialMax(
+                startingWeightKg = startingWeight,
                 sets = setsBefore + entity.toView(),
-                successesRequired = 1,
+                baseWeightKg = command.baseWeightKg,
             )
-            if (evaluation.calculatedSuccess || setsBefore.isEmpty()) {
-                val startingWeight = command.startingWeightKg
-                    ?: WeightCalculator.weightWithoutBase(command.weightKg, command.baseWeightKg)
-                val maxWeight = ExerciseMaxPolicy.initialMax(
-                    startingWeightKg = startingWeight,
-                    sets = setsBefore + entity.toView(),
-                    baseWeightKg = command.baseWeightKg,
-                )
-                workoutDao.insertMax(
-                    ExerciseMaxEntity(
-                        exerciseId = workoutDao.getSessionExercise(command.sessionExerciseId)?.exerciseId ?: 0,
-                        weightKg = maxWeight,
-                        setOn = System.currentTimeMillis(),
-                    ),
-                )
-            }
+            workoutDao.insertMax(
+                ExerciseMaxEntity(
+                    exerciseId = workoutDao.getSessionExercise(command.sessionExerciseId)?.exerciseId ?: 0,
+                    weightKg = maxWeight,
+                    setOn = System.currentTimeMillis(),
+                ),
+            )
         }
     }
 
@@ -215,13 +207,9 @@ class WorkoutRepositoryImpl(
         ensureSessionEditable(sessionId)
         val sessionExercise = workoutDao.getSessionExercise(sessionExerciseId)
             ?: throw IllegalArgumentException("Упражнение не найдено")
-        val sets = workoutDao.getSetsForExercise(sessionExerciseId).map { it.toView() }
-        val successesRequired = successesRequiredFor(sessionExercise)
-        val evaluation = SetStatusCalculator.evaluate(sets, successesRequired)
         workoutDao.updateSessionExercise(
             sessionExercise.copy(
                 description = description.trim().ifBlank { null },
-                status = evaluation.status ?: ExerciseStatus.NORMAL,
             ),
         )
     }
@@ -309,11 +297,6 @@ class WorkoutRepositoryImpl(
         }
     }
 
-    private suspend fun successesRequiredFor(sessionExercise: SessionExerciseEntity): Int {
-        val ruleExerciseId = sessionExercise.replacedExerciseId ?: sessionExercise.exerciseId
-        val ruleId = workoutDao.getExercise(ruleExerciseId)?.progressionRuleId ?: return 1
-        return 1
-    }
 
     private fun localDate(timestamp: Long): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(timestamp))

@@ -30,9 +30,10 @@ class WorkoutDaoTest {
             "INSERT INTO exercise (id, machine_id, name, technique, rest_seconds, " +
                 "progression_rule_id) VALUES (1, 1, 'Жим лёжа', NULL, 60, NULL)",
         )
-        db.execSQL("INSERT INTO plan (id, name, current_workout_id) VALUES (1, 'Фулбади', 10)")
+        db.execSQL("INSERT INTO plan (id, name, current_workout_id) VALUES (1, 'Фулбади', NULL)")
         db.execSQL("INSERT INTO workout (id, plan_id, name, position) VALUES (10, 1, 'A', 1)")
         db.execSQL("INSERT INTO workout (id, plan_id, name, position) VALUES (20, 1, 'B', 2)")
+        db.execSQL("UPDATE plan SET current_workout_id = 10 WHERE id = 1")
     }
 
     @After
