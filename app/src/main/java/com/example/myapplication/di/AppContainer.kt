@@ -8,10 +8,12 @@ import com.example.myapplication.data.catalog.ProgressionRuleRepositoryImpl
 import com.example.myapplication.data.local.AppDatabase
 import com.example.myapplication.data.local.DatabaseMigrations
 import com.example.myapplication.data.program.ProgramRepositoryImpl
+import com.example.myapplication.data.workout.WorkoutRepositoryImpl
 import com.example.myapplication.domain.catalog.ExerciseRepository
 import com.example.myapplication.domain.catalog.MachineRepository
 import com.example.myapplication.domain.catalog.ProgressionRuleRepository
 import com.example.myapplication.domain.program.ProgramRepository
+import com.example.myapplication.domain.workout.WorkoutRepository
 
 class AppContainer(context: Context) {
     private val database: AppDatabase by lazy {
@@ -38,6 +40,10 @@ class AppContainer(context: Context) {
 
     val programRepository: ProgramRepository by lazy {
         ProgramRepositoryImpl(database.programDao())
+    }
+
+    val workoutRepository: WorkoutRepository by lazy {
+        WorkoutRepositoryImpl(database.workoutDao())
     }
 
     private companion object {

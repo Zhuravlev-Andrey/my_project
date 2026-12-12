@@ -7,6 +7,7 @@ import com.example.myapplication.data.local.dao.ExerciseDao
 import com.example.myapplication.data.local.dao.MachineDao
 import com.example.myapplication.data.local.dao.ProgramDao
 import com.example.myapplication.data.local.dao.ProgressionRuleDao
+import com.example.myapplication.data.local.dao.WorkoutDao
 import com.example.myapplication.data.local.entity.BodyWeightEntity
 import com.example.myapplication.data.local.entity.ExerciseEntity
 import com.example.myapplication.data.local.entity.ExerciseMaxEntity
@@ -37,7 +38,7 @@ import com.example.myapplication.data.local.entity.WorkoutExerciseEntity
         SessionSetEntity::class,
         BodyWeightEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -46,4 +47,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun exerciseDao(): ExerciseDao
     abstract fun progressionRuleDao(): ProgressionRuleDao
     abstract fun programDao(): ProgramDao
+    abstract fun workoutDao(): WorkoutDao
 }

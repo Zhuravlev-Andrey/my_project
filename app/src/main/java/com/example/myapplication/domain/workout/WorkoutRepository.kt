@@ -1,0 +1,39 @@
+package com.example.myapplication.domain.workout
+
+import kotlinx.coroutines.flow.Flow
+
+interface WorkoutRepository {
+    fun observeOpenSession(): Flow<OpenSessionInfo?>
+
+    suspend fun startCurrentWorkout(planId: Long): Result<Long>
+
+    suspend fun loadSession(sessionId: Long): WorkoutSession?
+
+    suspend fun saveSet(command: SaveSetCommand): Result<Unit>
+
+    suspend fun addSet(sessionId: Long, sessionExerciseId: Long): Result<Unit>
+
+    suspend fun completeExercise(
+        sessionId: Long,
+        sessionExerciseId: Long,
+        description: String,
+    ): Result<Unit>
+
+    suspend fun skipExercise(sessionExerciseId: Long): Result<Unit>
+
+    suspend fun replaceExercise(
+        sessionId: Long,
+        sessionExerciseId: Long,
+        newExerciseId: Long,
+    ): Result<Unit>
+
+    suspend fun finishSession(sessionId: Long): Result<FinishSessionResult>
+
+    suspend fun deleteSession(sessionId: Long): Result<Unit>
+
+    suspend fun saveBodyWeight(
+        sessionId: Long,
+        weightKg: Double,
+        localDate: String,
+    ): Result<Unit>
+}

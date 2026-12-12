@@ -84,7 +84,7 @@
 | `progression_rule_row` | FK `rule_id` → `progression_rule` CASCADE | Строка правила: `set_number`, `percent`, `reps_min`, `reps_max`, `kind` (`SetKind`); unique(`rule_id`,`set_number`); ровно одна `CALCULATED` на правило проверяется в домене |
 | `exercise_max` | FK `exercise_id` → `exercise` CASCADE | История максимумов: `weight_kg`, `grid_position?`, `set_on` |
 | `session` | FK `workout_id` → `workout` RESTRICT; сессии программы удаляются явно (R-35, ADR-024) | Факт тренировки: `workout_name` (снимок, R-15), `started_at`, `finished_at?`, `local_date` |
-| `session_exercise` | FK `session_id` → `session` CASCADE, `exercise_id` → `exercise` RESTRICT | Упражнение в сессии: `position`, `exercise_name`, `description?`, `status?`; unique(`session_id`,`position`) |
+| `session_exercise` | FK `session_id` → `session` CASCADE, `exercise_id` → `exercise` RESTRICT, `replaced_exercise_id?` → `exercise` SET NULL | Упражнение в сессии: `position`, `exercise_name`, `description?`, `status?`, `skipped` (default `0`), `replaced_exercise_id?`; unique(`session_id`,`position`) |
 | `session_set` | FK `session_exercise_id` → `session_exercise` CASCADE, `progression_rule_row_id?` → `progression_rule_row` SET NULL | Подход: `set_number`, `kind`, снимок целей (`target_reps_min/max?`, `planned_percent?`, `planned_weight_kg?`), `weight_kg`, `reps`; unique(`session_exercise_id`,`set_number`). `rir` в MVP не используется (R-16) |
 | `body_weight` | FK `session_id?` → `session` SET NULL | Вес тела: `weight_kg`, `local_date`; append-only, последняя запись — текущий вес (R-73) |
 
@@ -230,7 +230,9 @@ ER-диаграмма v1: `docs/architecture/er.md`.
 
 ## Версионирование
 
-- Room `version = 1`, `exportSchema = true` (BR-27).
+- Room `version = 2` (обновлено в `03-add-workout`: поля `session_exercise.skipped` и
+  `session_exercise.replaced_exercise_id`), `exportSchema = true` (BR-27). Миграция v1→v2 —
+  `DatabaseMigrations.MIGRATION_1_2`.
 - Схемы коммитятся в `app/schemas/com.example.myapplication.data.local.AppDatabase/<version>.json`
   (ADR-011).
 - Любое изменение таблиц: поднять версию, добавить `Migration(n, n+1)` в `DatabaseMigrations`,

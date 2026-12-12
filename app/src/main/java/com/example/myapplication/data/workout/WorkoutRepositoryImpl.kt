@@ -1,0 +1,333 @@
+package com.example.myapplication.data.workout
+
+import com.example.myapplication.data.local.dao.WorkoutDao
+import com.example.myapplication.data.local.entity.BodyWeightEntity
+import com.example.myapplication.data.local.entity.ExerciseMaxEntity
+import com.example.myapplication.data.local.entity.SessionEntity
+import com.example.myapplication.data.local.entity.SessionExerciseEntity
+import com.example.myapplication.data.local.entity.SessionSetEntity
+import com.example.myapplication.domain.model.ExerciseStatus
+import com.example.myapplication.domain.model.SetKind
+import com.example.myapplication.domain.program.WorkoutOrdering
+import com.example.myapplication.domain.workout.ExerciseMaxPolicy
+import com.example.myapplication.domain.workout.FinishSessionResult
+import com.example.myapplication.domain.workout.OpenSessionInfo
+import com.example.myapplication.domain.workout.RuleRowView
+import com.example.myapplication.domain.workout.SaveSetCommand
+import com.example.myapplication.domain.workout.SessionExerciseView
+import com.example.myapplication.domain.workout.SessionSetView
+import com.example.myapplication.domain.workout.SetStatusCalculator
+import com.example.myapplication.domain.workout.WeightCalculator
+import com.example.myapplication.domain.workout.WeightStep
+import com.example.myapplication.domain.workout.WorkoutRepository
+import com.example.myapplication.domain.workout.WorkoutSession
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class WorkoutRepositoryImpl(
+    private val workoutDao: WorkoutDao,
+) : WorkoutRepository {
+
+    override fun observeOpenSession(): Flow<OpenSessionInfo?> =
+        workoutDao.observeOpenSession().map { session ->
+            session?.let {
+                OpenSessionInfo(
+                    id = it.id,
+                    workoutName = it.workoutName,
+                    localDate = it.localDate,
+                )
+            }
+        }
+
+    override suspend fun startCurrentWorkout(planId: Long): Result<Long> = runCatching {
+        workoutDao.getOpenSession()?.let { return Result.success(it.id) }
+        val plan = workoutDao.getPlan(planId)
+            ?: throw IllegalArgumentException("Программа не найдена")
+        val workoutId = plan.currentWorkoutId
+            ?: throw IllegalStateException("В программе нет текущей тренировки")
+        val workout = workoutDao.getWorkout(workoutId)
+            ?: throw IllegalArgumentException("Тренировка не найдена")
+        val links = workoutDao.getWorkoutExercises(workoutId)
+        val exercises = links.mapNotNull { link ->
+            val exercise = workoutDao.getExercise(link.exerciseId) ?: return@mapNotNull null
+            SessionExerciseEntity(
+                sessionId = 0,
+                exerciseId = link.exerciseId,
+                position = link.position,
+                exerciseName = exercise.name,
+            )
+        }
+        val now = System.currentTimeMillis()
+        workoutDao.createSession(
+            workout = workout,
+            startedAt = now,
+            localDate = localDate(now),
+            exercises = exercises,
+        )
+    }
+
+    override suspend fun loadSession(sessionId: Long): WorkoutSession? {
+        val session = workoutDao.getSession(sessionId) ?: return null
+        val exerciseEntities = workoutDao.getSessionExercises(sessionId)
+        val setsByExercise = workoutDao.getSessionSets(sessionId)
+            .groupBy { it.sessionExerciseId }
+        val exercises = exerciseEntities.map { sessionExercise ->
+            buildExerciseView(sessionExercise, setsByExercise[sessionExercise.id].orEmpty(), sessionId)
+        }
+        return WorkoutSession(
+            id = session.id,
+            workoutName = session.workoutName,
+            startedAt = session.startedAt,
+            finishedAt = session.finishedAt,
+            localDate = session.localDate,
+            exercises = exercises,
+        )
+    }
+
+    private suspend fun buildExerciseView(
+        sessionExercise: SessionExerciseEntity,
+        sets: List<SessionSetEntity>,
+        sessionId: Long,
+    ): SessionExerciseView {
+        val exercise = workoutDao.getExercise(sessionExercise.exerciseId)
+        val machine = exercise?.let { workoutDao.getMachine(it.machineId) }
+        val grid = machine?.let { workoutDao.getWeightOptions(it.id) }.orEmpty()
+            .map { WeightStep(it.id, it.valueKg, it.position) }
+        val baseWeight = machine?.baseWeightKg ?: 0.0
+        val ruleExerciseId = sessionExercise.replacedExerciseId ?: sessionExercise.exerciseId
+        val ruleOwner = workoutDao.getExercise(ruleExerciseId)
+        val ruleId = ruleOwner?.progressionRuleId
+        val ruleRows = ruleId?.let { workoutDao.getRuleRows(it) }.orEmpty()
+        val ruleName = ruleId?.let { workoutDao.getRuleName(it) }
+        val latestMax = workoutDao.getLatestMax(sessionExercise.exerciseId)
+        val maxWeight = latestMax?.weightKg
+        val pastWeights = workoutDao.getPastWeights(sessionExercise.exerciseId, sessionId)
+        return SessionExerciseView(
+            id = sessionExercise.id,
+            exerciseId = sessionExercise.exerciseId,
+            name = sessionExercise.exerciseName,
+            position = sessionExercise.position,
+            description = sessionExercise.description.orEmpty(),
+            status = sessionExercise.status,
+            skipped = sessionExercise.skipped,
+            replacedExerciseId = sessionExercise.replacedExerciseId,
+            restSeconds = exercise?.restSeconds ?: 60,
+            machineId = machine?.id ?: 0L,
+            baseWeightKg = baseWeight,
+            maxWeightKg = maxWeight,
+            ruleName = ruleName,
+            ruleRows = ruleRows.map { row ->
+                RuleRowView(
+                    id = row.id,
+                    setNumber = row.setNumber,
+                    percent = row.percent,
+                    repsMin = row.repsMin,
+                    repsMax = row.repsMax,
+                    kind = row.kind,
+                    plannedWeightKg = maxWeight?.let {
+                        WeightCalculator.calculateWeight(row.percent, it, grid, baseWeight)
+                    },
+                )
+            },
+            sets = sets.map { it.toView() },
+            pastWeights = pastWeights,
+        )
+    }
+
+    override suspend fun saveSet(command: SaveSetCommand): Result<Unit> = runCatching {
+        val session = workoutDao.getSession(command.sessionId)
+            ?: throw IllegalArgumentException("Сессия не найдена")
+        if (session.finishedAt != null) {
+            throw IllegalStateException("Завершённую тренировку нельзя изменить")
+        }
+        val setsBefore = workoutDao.getSetsForExercise(command.sessionExerciseId).map { it.toView() }
+        val entity = SessionSetEntity(
+            id = command.existingSetId ?: 0,
+            sessionExerciseId = command.sessionExerciseId,
+            progressionRuleRowId = command.progressionRuleRowId,
+            setNumber = command.setNumber,
+            kind = command.kind,
+            targetRepsMin = command.targetRepsMin,
+            targetRepsMax = command.targetRepsMax,
+            plannedPercent = command.plannedPercent,
+            plannedWeightKg = command.plannedWeightKg,
+            weightKg = command.weightKg,
+            reps = command.reps,
+        )
+        if (command.existingSetId != null) {
+            workoutDao.updateSet(entity)
+        } else {
+            workoutDao.insertSet(entity)
+        }
+        val existingMax = workoutDao.getLatestMax(
+            workoutDao.getSessionExercise(command.sessionExerciseId)?.exerciseId ?: return@runCatching,
+        )
+        if (ExerciseMaxPolicy.shouldCreateMax(existingMax?.weightKg, setsBefore.size)) {
+            val evaluation = SetStatusCalculator.evaluate(
+                sets = setsBefore + entity.toView(),
+                successesRequired = 1,
+            )
+            if (evaluation.calculatedSuccess || setsBefore.isEmpty()) {
+                val startingWeight = command.startingWeightKg
+                    ?: WeightCalculator.weightWithoutBase(command.weightKg, command.baseWeightKg)
+                val maxWeight = ExerciseMaxPolicy.initialMax(
+                    startingWeightKg = startingWeight,
+                    sets = setsBefore + entity.toView(),
+                    baseWeightKg = command.baseWeightKg,
+                )
+                workoutDao.insertMax(
+                    ExerciseMaxEntity(
+                        exerciseId = workoutDao.getSessionExercise(command.sessionExerciseId)?.exerciseId ?: 0,
+                        weightKg = maxWeight,
+                        setOn = System.currentTimeMillis(),
+                    ),
+                )
+            }
+        }
+    }
+
+    override suspend fun addSet(sessionId: Long, sessionExerciseId: Long): Result<Unit> = runCatching {
+        val session = workoutDao.getSession(sessionId)
+            ?: throw IllegalArgumentException("Сессия не найдена")
+        if (session.finishedAt != null) {
+            throw IllegalStateException("Завершённую тренировку нельзя изменить")
+        }
+        val nextNumber = workoutDao.maxSetNumber(sessionExerciseId) + 1
+        workoutDao.insertSet(
+            SessionSetEntity(
+                sessionExerciseId = sessionExerciseId,
+                setNumber = nextNumber,
+                kind = SetKind.REQUIRED,
+                weightKg = 0.0,
+                reps = 0,
+            ),
+        )
+    }
+
+    override suspend fun completeExercise(
+        sessionId: Long,
+        sessionExerciseId: Long,
+        description: String,
+    ): Result<Unit> = runCatching {
+        ensureSessionEditable(sessionId)
+        val sessionExercise = workoutDao.getSessionExercise(sessionExerciseId)
+            ?: throw IllegalArgumentException("Упражнение не найдено")
+        val sets = workoutDao.getSetsForExercise(sessionExerciseId).map { it.toView() }
+        val successesRequired = successesRequiredFor(sessionExercise)
+        val evaluation = SetStatusCalculator.evaluate(sets, successesRequired)
+        workoutDao.updateSessionExercise(
+            sessionExercise.copy(
+                description = description.trim().ifBlank { null },
+                status = evaluation.status ?: ExerciseStatus.NORMAL,
+            ),
+        )
+    }
+
+    override suspend fun skipExercise(sessionExerciseId: Long): Result<Unit> = runCatching {
+        val sessionExercise = workoutDao.getSessionExercise(sessionExerciseId)
+            ?: throw IllegalArgumentException("Упражнение не найдено")
+        ensureSessionEditable(sessionExercise.sessionId)
+        workoutDao.updateSessionExercise(
+            sessionExercise.copy(skipped = true, status = null),
+        )
+    }
+
+    override suspend fun replaceExercise(
+        sessionId: Long,
+        sessionExerciseId: Long,
+        newExerciseId: Long,
+    ): Result<Unit> = runCatching {
+        ensureSessionEditable(sessionId)
+        val sessionExercise = workoutDao.getSessionExercise(sessionExerciseId)
+            ?: throw IllegalArgumentException("Упражнение не найдено")
+        val newExercise = workoutDao.getExercise(newExerciseId)
+            ?: throw IllegalArgumentException("Упражнение не найдено")
+        val replacedId = sessionExercise.replacedExerciseId ?: sessionExercise.exerciseId
+        workoutDao.updateSessionExercise(
+            sessionExercise.copy(
+                exerciseId = newExercise.id,
+                exerciseName = newExercise.name,
+                replacedExerciseId = replacedId,
+                skipped = false,
+                status = null,
+            ),
+        )
+    }
+
+    override suspend fun finishSession(sessionId: Long): Result<FinishSessionResult> = runCatching {
+        val session = workoutDao.getSession(sessionId)
+            ?: throw IllegalArgumentException("Сессия не найдена")
+        if (session.finishedAt != null) {
+            throw IllegalStateException("Тренировка уже завершена")
+        }
+        val now = System.currentTimeMillis()
+        workoutDao.finishSession(sessionId, now)
+        val workout = workoutDao.getWorkout(session.workoutId)
+        val plan = workout?.let { workoutDao.getPlan(it.planId) }
+        val nextWorkoutId = if (plan != null) {
+            val next = WorkoutOrdering.next(plan.currentWorkoutId, workoutDao.getWorkoutIds(plan.id))
+            workoutDao.updateCurrentWorkout(plan.id, next)
+            next
+        } else {
+            null
+        }
+        FinishSessionResult(nextWorkoutId)
+    }
+
+    override suspend fun deleteSession(sessionId: Long): Result<Unit> = runCatching {
+        val session = workoutDao.getSession(sessionId)
+            ?: throw IllegalArgumentException("Сессия не найдена")
+        if (session.finishedAt != null) {
+            throw IllegalStateException("Завершённую тренировку нельзя удалить")
+        }
+        workoutDao.deleteSession(sessionId)
+    }
+
+    override suspend fun saveBodyWeight(
+        sessionId: Long,
+        weightKg: Double,
+        localDate: String,
+    ): Result<Unit> = runCatching {
+        if (weightKg <= 0.0) throw IllegalArgumentException("Введите вес тела")
+        workoutDao.insertBodyWeight(
+            BodyWeightEntity(
+                sessionId = sessionId,
+                weightKg = weightKg,
+                localDate = localDate,
+            ),
+        )
+    }
+
+    private suspend fun ensureSessionEditable(sessionId: Long) {
+        val session = workoutDao.getSession(sessionId)
+            ?: throw IllegalArgumentException("Сессия не найдена")
+        if (session.finishedAt != null) {
+            throw IllegalStateException("Завершённую тренировку нельзя изменить")
+        }
+    }
+
+    private suspend fun successesRequiredFor(sessionExercise: SessionExerciseEntity): Int {
+        val ruleExerciseId = sessionExercise.replacedExerciseId ?: sessionExercise.exerciseId
+        val ruleId = workoutDao.getExercise(ruleExerciseId)?.progressionRuleId ?: return 1
+        return 1
+    }
+
+    private fun localDate(timestamp: Long): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(timestamp))
+}
+
+private fun SessionSetEntity.toView(): SessionSetView = SessionSetView(
+    id = id,
+    progressionRuleRowId = progressionRuleRowId,
+    setNumber = setNumber,
+    kind = kind,
+    targetRepsMin = targetRepsMin,
+    targetRepsMax = targetRepsMax,
+    plannedPercent = plannedPercent,
+    plannedWeightKg = plannedWeightKg,
+    weightKg = weightKg,
+    reps = reps,
+)

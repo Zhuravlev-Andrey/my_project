@@ -39,16 +39,22 @@ import com.example.myapplication.ui.program.ExercisePickerViewModel
 import com.example.myapplication.ui.program.WorkoutDetailEvent
 import com.example.myapplication.ui.program.WorkoutDetailScreen
 import com.example.myapplication.ui.program.WorkoutDetailViewModel
+import com.example.myapplication.ui.program.WorkoutListEvent
 import com.example.myapplication.ui.program.WorkoutListScreen
 import com.example.myapplication.ui.program.WorkoutListViewModel
 import com.example.myapplication.ui.program.exercisePickerViewModelFactory
 import com.example.myapplication.ui.program.workoutDetailViewModelFactory
 import com.example.myapplication.ui.program.workoutListViewModelFactory
+import com.example.myapplication.ui.workout.WorkoutSessionEvent
+import com.example.myapplication.ui.workout.WorkoutSessionScreen
+import com.example.myapplication.ui.workout.WorkoutSessionViewModel
+import com.example.myapplication.ui.workout.workoutSessionViewModelFactory
 import kotlinx.coroutines.launch
 
 private enum class AppScreen {
     WORKOUTS,
     WORKOUT_DETAIL,
+    WORKOUT_SESSION,
     EXERCISE_PICKER,
     MACHINES,
     MACHINE_DETAIL,
@@ -61,6 +67,7 @@ fun AppNavHost(container: AppContainer) {
     var screen by rememberSaveable { mutableStateOf(AppScreen.WORKOUTS) }
     var selectedId by rememberSaveable { mutableStateOf(0L) }
     var selectedWorkoutId by rememberSaveable { mutableStateOf(0L) }
+    var selectedSessionId by rememberSaveable { mutableStateOf(0L) }
     var exerciseDetailReturn by rememberSaveable { mutableStateOf(AppScreen.EXERCISES) }
     var pendingWorkoutId by rememberSaveable { mutableStateOf(0L) }
     var exerciseFormToken by rememberSaveable { mutableStateOf(0) }
@@ -76,6 +83,9 @@ fun AppNavHost(container: AppContainer) {
     BackHandler(enabled = screen == AppScreen.WORKOUT_DETAIL) {
         screen = AppScreen.WORKOUTS
     }
+    BackHandler(enabled = screen == AppScreen.WORKOUT_SESSION) {
+        screen = AppScreen.WORKOUTS
+    }
     BackHandler(enabled = screen == AppScreen.EXERCISE_PICKER) {
         screen = AppScreen.WORKOUT_DETAIL
     }
@@ -86,6 +96,7 @@ fun AppNavHost(container: AppContainer) {
                 NavigationBarItem(
                     selected = screen == AppScreen.WORKOUTS ||
                         screen == AppScreen.WORKOUT_DETAIL ||
+                        screen == AppScreen.WORKOUT_SESSION ||
                         screen == AppScreen.EXERCISE_PICKER,
                     onClick = { screen = AppScreen.WORKOUTS },
                     icon = { Text("Т") },
@@ -112,10 +123,21 @@ fun AppNavHost(container: AppContainer) {
             when (screen) {
                 AppScreen.WORKOUTS -> WorkoutListRoute(
                     container = container,
+                    onSessionOpened = { id ->
+                        selectedSessionId = id
+                        screen = AppScreen.WORKOUT_SESSION
+                    },
                     onWorkoutClick = { id ->
                         selectedWorkoutId = id
                         screen = AppScreen.WORKOUT_DETAIL
                     },
+                )
+
+                AppScreen.WORKOUT_SESSION -> WorkoutSessionRoute(
+                    container = container,
+                    sessionId = selectedSessionId,
+                    onFinished = { screen = AppScreen.WORKOUTS },
+                    onBack = { screen = AppScreen.WORKOUTS },
                 )
 
                 AppScreen.WORKOUT_DETAIL -> WorkoutDetailRoute(
@@ -209,18 +231,33 @@ fun AppNavHost(container: AppContainer) {
 @Composable
 private fun WorkoutListRoute(
     container: AppContainer,
+    onSessionOpened: (Long) -> Unit,
     onWorkoutClick: (Long) -> Unit,
 ) {
     val viewModel: WorkoutListViewModel = viewModel(
-        factory = workoutListViewModelFactory(container.programRepository),
+        factory = workoutListViewModelFactory(
+            container.programRepository,
+            container.workoutRepository,
+        ),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val openSession by viewModel.openSession.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            if (event is WorkoutListEvent.SessionOpened) onSessionOpened(event.sessionId)
+        }
+    }
 
     WorkoutListScreen(
         uiState = uiState,
+        openSession = openSession,
         message = message,
         onMessageShown = viewModel::clearMessage,
+        onStartWorkout = viewModel::startWorkout,
+        onContinueSession = viewModel::openCurrentSession,
+        onDeleteOpenSession = viewModel::deleteOpenSession,
         onSelectProgram = viewModel::selectProgram,
         onCreateProgram = viewModel::createProgram,
         onRenameProgram = viewModel::renameProgram,
@@ -231,6 +268,57 @@ private fun WorkoutListRoute(
         onDeleteWorkout = viewModel::deleteWorkout,
         onMoveWorkout = viewModel::moveWorkout,
         onSetCurrentWorkout = viewModel::setCurrentWorkout,
+    )
+}
+
+@Composable
+private fun WorkoutSessionRoute(
+    container: AppContainer,
+    sessionId: Long,
+    onFinished: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val viewModel: WorkoutSessionViewModel = viewModel(
+        key = "session-$sessionId",
+        factory = workoutSessionViewModelFactory(
+            sessionId = sessionId,
+            workoutRepository = container.workoutRepository,
+            exerciseRepository = container.exerciseRepository,
+        ),
+    )
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
+    val exercises by viewModel.exercises.collectAsStateWithLifecycle()
+    val restStartedAt by viewModel.restStartedAt.collectAsStateWithLifecycle()
+    val restSeconds by viewModel.restSeconds.collectAsStateWithLifecycle()
+    val pendingBodyWeight by viewModel.pendingBodyWeight.collectAsStateWithLifecycle()
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            if (event is WorkoutSessionEvent.Finished) onFinished()
+        }
+    }
+
+    WorkoutSessionScreen(
+        uiState = uiState,
+        message = message,
+        exercises = exercises,
+        restStartedAt = restStartedAt,
+        restSeconds = restSeconds,
+        pendingBodyWeight = pendingBodyWeight,
+        onMessageShown = viewModel::clearMessage,
+        onSaveSet = { exercise, row, weight, reps, existingSetId, startingWeight ->
+            viewModel.saveSet(exercise, row, weight, reps, existingSetId, startingWeight)
+        },
+        onAddSet = viewModel::addSet,
+        onCompleteExercise = viewModel::completeExercise,
+        onSkipExercise = viewModel::skipExercise,
+        onReplaceExercise = viewModel::replaceExercise,
+        onFinish = viewModel::finishSession,
+        onSaveBodyWeight = viewModel::saveBodyWeight,
+        onSkipBodyWeight = viewModel::skipBodyWeight,
+        onStopRest = viewModel::stopRestTimer,
+        onBack = onBack,
     )
 }
 

@@ -37,13 +37,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.program.Program
 import com.example.myapplication.domain.program.WorkoutSummary
+import com.example.myapplication.domain.workout.OpenSessionInfo
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun WorkoutListScreen(
     uiState: WorkoutListUiState,
+    openSession: OpenSessionInfo?,
     message: String?,
     onMessageShown: () -> Unit,
+    onStartWorkout: () -> Unit,
+    onContinueSession: () -> Unit,
+    onDeleteOpenSession: () -> Unit,
     onSelectProgram: (Long) -> Unit,
     onCreateProgram: (String) -> Unit,
     onRenameProgram: (Long, String) -> Unit,
@@ -151,6 +159,22 @@ fun WorkoutListScreen(
                             style = MaterialTheme.typography.titleMedium,
                         )
                         TextButton(onClick = { programMenu = program }) { Text("⋯") }
+                    }
+                }
+
+                if (openSession != null) {
+                    Button(
+                        onClick = onContinueSession,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Продолжить «${openSession.workoutName}»")
+                    }
+                } else if (uiState.workouts.any { it.isCurrent }) {
+                    Button(
+                        onClick = onStartWorkout,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Начать тренировку")
                     }
                 }
 
@@ -326,7 +350,29 @@ fun WorkoutListScreen(
             },
         )
     }
+
+    if (openSession != null && openSession.localDate != today()) {
+        AlertDialog(
+            onDismissRequest = { },
+            title = { Text("Незавершённая тренировка") },
+            text = {
+                Text(
+                    "Тренировка «${openSession.workoutName}» от ${openSession.localDate} " +
+                        "не завершена. Продолжить или удалить её?",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = onContinueSession) { Text("Продолжить") }
+            },
+            dismissButton = {
+                TextButton(onClick = onDeleteOpenSession) { Text("Удалить") }
+            },
+        )
+    }
 }
+
+private fun today(): String =
+    SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
 @Composable
 private fun WorkoutRow(

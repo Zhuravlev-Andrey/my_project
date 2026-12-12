@@ -1,0 +1,114 @@
+package com.example.myapplication.ui.workout
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.example.myapplication.domain.model.SetKind
+import com.example.myapplication.domain.workout.RuleRowView
+import com.example.myapplication.domain.workout.SessionExerciseView
+import com.example.myapplication.domain.workout.WorkoutSession
+import com.example.myapplication.ui.theme.MyApplicationTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class WorkoutSessionScreenTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private fun session() = WorkoutSession(
+        id = 1,
+        workoutName = "A",
+        startedAt = 1000,
+        finishedAt = null,
+        localDate = "2026-12-11",
+        exercises = listOf(
+            SessionExerciseView(
+                id = 10,
+                exerciseId = 5,
+                name = "Жим лёжа",
+                position = 1,
+                description = "",
+                status = null,
+                skipped = false,
+                replacedExerciseId = null,
+                restSeconds = 60,
+                machineId = 1,
+                baseWeightKg = 7.0,
+                maxWeightKg = 40.0,
+                ruleName = "Базовое",
+                ruleRows = listOf(
+                    RuleRowView(
+                        id = 30,
+                        setNumber = 1,
+                        percent = 70.0,
+                        repsMin = 8,
+                        repsMax = 10,
+                        kind = SetKind.CALCULATED,
+                        plannedWeightKg = 35.0,
+                    ),
+                ),
+                sets = emptyList(),
+                pastWeights = listOf(33.0),
+            ),
+        ),
+    )
+
+    private fun setContent(
+        onSave: (SessionExerciseView, RuleRowView, Double, Int, Long?, Double?) -> Unit = { _, _, _, _, _, _ -> },
+    ) {
+        composeRule.setContent {
+            MyApplicationTheme {
+                WorkoutSessionScreen(
+                    uiState = WorkoutSessionUiState(session = session(), loading = false),
+                    message = null,
+                    exercises = emptyList(),
+                    restStartedAt = null,
+                    restSeconds = null,
+                    pendingBodyWeight = false,
+                    onMessageShown = {},
+                    onSaveSet = onSave,
+                    onAddSet = {},
+                    onCompleteExercise = { _, _ -> },
+                    onSkipExercise = {},
+                    onReplaceExercise = { _, _ -> },
+                    onFinish = {},
+                    onSaveBodyWeight = {},
+                    onSkipBodyWeight = {},
+                    onStopRest = {},
+                    onBack = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun showsExerciseAndRuleRow() {
+        setContent()
+
+        composeRule.onNodeWithText("Жим лёжа").assertIsDisplayed()
+        composeRule.onNodeWithText("Правило: Базовое").assertIsDisplayed()
+        composeRule.onNodeWithText("Добавить подход").assertIsDisplayed()
+    }
+
+    @Test
+    fun showsBaseWeightHintAndPastWeights() {
+        setContent()
+
+        composeRule.onNodeWithText(
+            "У тренажёра базовый вес 7 кг; сетка указана без него",
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText("Прошлые веса: 33").assertIsDisplayed()
+    }
+
+    @Test
+    fun saveInvokesCallback() {
+        var savedExerciseId = 0L
+        setContent { exercise, _, _, _, _, _ -> savedExerciseId = exercise.id }
+
+        composeRule.onNodeWithText("Сохранить").performClick()
+
+        assertEquals(10L, savedExerciseId)
+    }
+}

@@ -1,0 +1,91 @@
+package com.example.myapplication.data.local
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.myapplication.data.local.entity.ExerciseMaxEntity
+import com.example.myapplication.data.local.entity.SessionExerciseEntity
+import com.example.myapplication.data.local.entity.SessionSetEntity
+import com.example.myapplication.domain.model.SetKind
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class WorkoutDaoTest {
+    private lateinit var database: AppDatabase
+
+    @Before
+    fun createDatabase() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        val db = database.openHelper.writableDatabase
+        db.execSQL("INSERT INTO machine (id, name, base_weight_kg, note) VALUES (1, 'Жим', 7.0, NULL)")
+        db.execSQL(
+            "INSERT INTO exercise (id, machine_id, name, technique, rest_seconds, " +
+                "progression_rule_id) VALUES (1, 1, 'Жим лёжа', NULL, 60, NULL)",
+        )
+        db.execSQL("INSERT INTO plan (id, name, current_workout_id) VALUES (1, 'Фулбади', 10)")
+        db.execSQL("INSERT INTO workout (id, plan_id, name, position) VALUES (10, 1, 'A', 1)")
+        db.execSQL("INSERT INTO workout (id, plan_id, name, position) VALUES (20, 1, 'B', 2)")
+    }
+
+    @After
+    fun closeDatabase() {
+        database.close()
+    }
+
+    @Test
+    fun createsSessionWithExercisesAndSets() = runBlocking {
+        val dao = database.workoutDao()
+        val workout = dao.getWorkout(10)!!
+        val sessionId = dao.createSession(
+            workout = workout,
+            startedAt = 1000,
+            localDate = "2026-12-11",
+            exercises = listOf(
+                SessionExerciseEntity(
+                    sessionId = 0,
+                    exerciseId = 1,
+                    position = 1,
+                    exerciseName = "Жим лёжа",
+                ),
+            ),
+        )
+
+        val sessionExercise = dao.getSessionExercises(sessionId).first()
+        dao.insertSet(
+            SessionSetEntity(
+                sessionExerciseId = sessionExercise.id,
+                setNumber = 1,
+                kind = SetKind.CALCULATED,
+                weightKg = 47.0,
+                reps = 10,
+            ),
+        )
+
+        assertEquals("A", dao.getSession(sessionId)!!.workoutName)
+        assertEquals(1, dao.getSetsForExercise(sessionExercise.id).size)
+        assertEquals(1, dao.maxSetNumber(sessionExercise.id))
+
+        dao.insertMax(ExerciseMaxEntity(exerciseId = 1, weightKg = 40.0, setOn = 1000))
+        assertEquals(40.0, dao.getLatestMax(1)!!.weightKg, 0.0001)
+
+        dao.finishSession(sessionId, 2000)
+        assertNull(dao.getOpenSession())
+    }
+
+    @Test
+    fun observeOpenSessionReturnsUnfinished() = runBlocking {
+        val dao = database.workoutDao()
+        val workout = dao.getWorkout(10)!!
+        dao.createSession(workout, 1000, "2026-12-11", emptyList())
+
+        assertEquals(1, dao.getOpenSession()!!.id)
+    }
+}

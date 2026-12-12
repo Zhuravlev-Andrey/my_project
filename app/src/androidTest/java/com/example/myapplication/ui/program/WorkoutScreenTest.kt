@@ -20,8 +20,12 @@ class WorkoutListScreenTest {
             MyApplicationTheme {
                 WorkoutListScreen(
                     uiState = uiState,
+                    openSession = null,
                     message = null,
                     onMessageShown = {},
+                    onStartWorkout = {},
+                    onContinueSession = {},
+                    onDeleteOpenSession = {},
                     onSelectProgram = {},
                     onCreateProgram = {},
                     onRenameProgram = { _, _ -> },

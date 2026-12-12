@@ -7,7 +7,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.myapplication.domain.program.Program
 import com.example.myapplication.domain.program.ProgramRepository
 import com.example.myapplication.domain.program.WorkoutSummary
+import com.example.myapplication.domain.workout.OpenSessionInfo
+import com.example.myapplication.domain.workout.WorkoutRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -26,9 +30,14 @@ data class WorkoutListUiState(
     val selectedProgram: Program? get() = programs.firstOrNull { it.id == selectedProgramId }
 }
 
+sealed interface WorkoutListEvent {
+    data class SessionOpened(val sessionId: Long) : WorkoutListEvent
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class WorkoutListViewModel(
     private val repository: ProgramRepository,
+    private val workoutRepository: WorkoutRepository,
 ) : ViewModel() {
 
     private val selectedProgramId = MutableStateFlow(0L)
@@ -53,6 +62,12 @@ class WorkoutListViewModel(
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
+
+    val openSession: StateFlow<OpenSessionInfo?> = workoutRepository.observeOpenSession()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+
+    private val _events = Channel<WorkoutListEvent>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
 
     init {
         viewModelScope.launch {
@@ -140,6 +155,30 @@ class WorkoutListViewModel(
         }
     }
 
+    fun startWorkout() {
+        val planId = selectedProgramId.value
+        if (planId == 0L) return
+        viewModelScope.launch {
+            workoutRepository.startCurrentWorkout(planId)
+                .onSuccess { _events.send(WorkoutListEvent.SessionOpened(it)) }
+                .onFailure { _message.value = it.message ?: "Не удалось начать тренировку" }
+        }
+    }
+
+    fun openCurrentSession() {
+        val id = openSession.value?.id ?: return
+        viewModelScope.launch { _events.send(WorkoutListEvent.SessionOpened(id)) }
+    }
+
+    fun deleteOpenSession() {
+        val id = openSession.value?.id ?: return
+        viewModelScope.launch {
+            workoutRepository.deleteSession(id)
+                .onSuccess { _message.value = "Незавершённая тренировка удалена" }
+                .onFailure { _message.value = it.message ?: "Не удалось удалить сессию" }
+        }
+    }
+
     fun clearMessage() {
         _message.value = null
     }
@@ -149,6 +188,9 @@ class WorkoutListViewModel(
     }
 }
 
-fun workoutListViewModelFactory(repository: ProgramRepository) = viewModelFactory {
-    initializer { WorkoutListViewModel(repository) }
+fun workoutListViewModelFactory(
+    repository: ProgramRepository,
+    workoutRepository: WorkoutRepository,
+) = viewModelFactory {
+    initializer { WorkoutListViewModel(repository, workoutRepository) }
 }

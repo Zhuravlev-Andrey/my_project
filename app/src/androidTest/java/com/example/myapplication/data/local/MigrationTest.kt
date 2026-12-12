@@ -1,0 +1,63 @@
+package com.example.myapplication.data.local
+
+import androidx.room.testing.MigrationTestHelper
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class MigrationTest {
+    @get:Rule
+    val helper: MigrationTestHelper = MigrationTestHelper(
+        InstrumentationRegistry.getInstrumentation(),
+        AppDatabase::class.java,
+    )
+
+    @Test
+    fun migrate1To2AddsSkipAndReplacementColumns() {
+        helper.createDatabase(TEST_DB, 1).use { db ->
+            db.execSQL(
+                "INSERT INTO machine (id, name, base_weight_kg, note) VALUES (1, 'Жим', 7.0, NULL)",
+            )
+            db.execSQL(
+                "INSERT INTO exercise (id, machine_id, name, technique, rest_seconds, " +
+                    "progression_rule_id) VALUES (1, 1, 'Жим лёжа', NULL, 60, NULL)",
+            )
+            db.execSQL(
+                "INSERT INTO plan (id, name, current_workout_id) VALUES (1, 'Фулбади', NULL)",
+            )
+            db.execSQL(
+                "INSERT INTO workout (id, plan_id, name, position) VALUES (1, 1, 'A', 1)",
+            )
+            db.execSQL(
+                "INSERT INTO session (id, workout_id, workout_name, started_at, finished_at, " +
+                    "local_date) VALUES (1, 1, 'A', 1000, NULL, '2026-12-11')",
+            )
+            db.execSQL(
+                "INSERT INTO session_exercise (id, session_id, exercise_id, position, " +
+                    "exercise_name, description, status) VALUES (1, 1, 1, 1, 'Жим лёжа', NULL, NULL)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            TEST_DB,
+            2,
+            true,
+            DatabaseMigrations.MIGRATION_1_2,
+        ).use { db ->
+            db.query("SELECT skipped, replaced_exercise_id FROM session_exercise WHERE id = 1")
+                .use { cursor ->
+                    cursor.moveToFirst()
+                    assertEquals(0, cursor.getInt(0))
+                    assertEquals(true, cursor.isNull(1))
+                }
+        }
+    }
+
+    private companion object {
+        const val TEST_DB = "migration-test"
+    }
+}
