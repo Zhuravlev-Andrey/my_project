@@ -1,6 +1,6 @@
 # Текущее состояние
 
-Обновлено: 2026-12-11.
+Обновлено: 2026-12-12.
 
 ## Этап
 
@@ -10,7 +10,9 @@
 заархивирован 2026-12-11 (программы, тренировки-шаблоны, состав и порядок, текущая тренировка;
 спека `program`). Третий change `03-add-workout` реализован, проверен владельцем и заархивирован
 2026-12-12: проведение тренировки, подходы, таймер, завершение с весом тела, пропуск и замена;
-спека `workout` добавлена в `openspec/specs/`. Этап 5 «Walking skeleton» закрыт
+спека `workout` добавлена в `openspec/specs/`. Четвёртый change `04-add-history` реализован,
+проверен и заархивирован 2026-12-12: список завершённых тренировок, детали, история подходов;
+спека `history` добавлена в `openspec/specs/`. Этап 5 «Walking skeleton» закрыт
 2026-12-10: скелет работает на эмуляторе, сборка воспроизводима, новые экраны добавляются по
 шаблону. Этап 4 «Настройка проекта и инфраструктуры» закрыт 2026-12-10, этап 3 «UX и дизайн» —
 2026-12-09, этап 2 — 2026-12-03. Документационная миграция завершена 2026-12-07. Продуктовые
@@ -22,8 +24,9 @@
 (`openspec/changes/archive/2026-12-11-01-add-catalog/`, спека `openspec/specs/catalog/`),
 `02-add-program` — 2026-12-11 (`openspec/changes/archive/2026-12-11-02-add-program/`, спека
 `openspec/specs/program/`), `03-add-workout` — 2026-12-12
-(`openspec/changes/archive/2026-12-12-03-add-workout/`, спека `openspec/specs/workout/`).
-Активны `04-add-history`, `05-add-progression`, `06-add-app-quality`; все валидны.
+(`openspec/changes/archive/2026-12-12-03-add-workout/`, спека `openspec/specs/workout/`),
+`04-add-history` — 2026-12-12 (`openspec/changes/archive/2026-12-12-04-add-history/`, спека
+`openspec/specs/history/`). Активны `05-add-progression`, `06-add-app-quality`; все валидны.
 `add-backup` вынесен за MVP.
 
 ## Фокус
@@ -31,7 +34,9 @@
 Этап 6 идёт. `01-add-catalog` и `02-add-program` доведены до конца: справочники, программы,
 тренировки-шаблоны, состав и порядок упражнений, текущая тренировка, удаление программы с
 историей; changes заархивированы. `03-add-workout` реализован (старт сессии, подходы, таймер,
-завершение с весом тела, пропуск/замена), проверен и заархивирован. Дальше — `04-add-history`.
+завершение с весом тела, пропуск/замена), проверен и заархивирован. `04-add-history` реализован
+(завершённые тренировки, детали, история подходов), проверен и заархивирован. Дальше —
+`05-add-progression`.
 
 ## Что есть в проекте
 
@@ -98,12 +103,23 @@
   ViewModel) и instrumented (миграция v1→v2, `WorkoutDao`, Compose-экран сессии) добавлены;
   `./gradlew test lintDebug build` и `compileDebugAndroidTestKotlin` зелёные;
   `connectedAndroidTest` прошёл на эмуляторе API 37.
-- OpenSpec: схема `spec-driven`, 3 активных change-области и 3 реализованные спеки
-  (`catalog`, `program`, `workout`); `00-add-walking-skeleton` заархивирован в
+- Этап 6 / `04-add-history` (2026-12-12): на экране «Тренировки» появилась секция завершённых
+  тренировок выбранной программы с пустым состоянием без кнопки старта; детали завершённой
+  сессии открываются только для чтения (название, упражнения, подходы, цели и факт, описания,
+  статусы); в карточке упражнения под кнопками завершения показывается «История подходов» по
+  датам с весом, повторами и статусом. Слои `domain/history` → `data/history` → `ui/history`;
+  `HistoryDao` (только чтение), `historyRepository` в `AppContainer`. Room-схема не менялась (v2).
+- Тесты `04-add-history`: JVM (маппинг `HistoryRepositoryImpl` на фейковом DAO, `WorkoutListViewModel`,
+  `WorkoutSessionViewModel`) и instrumented (`HistoryDao`, Compose-тесты секции истории, экрана
+  деталей и карточки упражнения); `./gradlew build lintDebug test` и
+  `connectedDebugAndroidTest` зелёные на эмуляторе API 37.
+- OpenSpec: схема `spec-driven`, 2 активных change-области и 4 реализованные спеки
+  (`catalog`, `program`, `workout`, `history`); `00-add-walking-skeleton` заархивирован в
   `openspec/changes/archive/2026-12-10-00-add-walking-skeleton/`, `01-add-catalog` — в
   `openspec/changes/archive/2026-12-11-01-add-catalog/`, `02-add-program` — в
   `openspec/changes/archive/2026-12-11-02-add-program/`, `03-add-workout` — в
-  `openspec/changes/archive/2026-12-12-03-add-workout/`.
+  `openspec/changes/archive/2026-12-12-03-add-workout/`, `04-add-history` — в
+  `openspec/changes/archive/2026-12-12-04-add-history/`.
 
 ## Блокеры и известные проблемы
 
@@ -122,7 +138,7 @@
   показывается; сохраняются только факты подходов и первичный максимум.
 - `03-add-workout`: UI замены использует текущий справочник упражнений; добавление и удаление
   упражнения во время сессии — вне MVP (R-54).
-- Остальные экраны MVP (история, прогресс) ещё не реализованы.
+- Остальные экраны MVP (прогресс) ещё не реализованы.
 - Room+KSP, R8/сериализация и миграции: Room+KSP и release-R8 проверены на этапе 5; миграции — при
   первой смене схемы на этапе 6/7.
 - Локальный URL прототипа не открывался на телефоне; причина не подтверждена (VPN/сеть/изоляция
@@ -130,8 +146,6 @@
 
 ## Следующие шаги
 
-1. Проверить `03-add-workout` на устройстве/эмуляторе, прогнать `connectedAndroidTest`, затем
-   заархивировать change и добавить спеку `workout` в `openspec/specs/`.
-1. Перейти к `04-add-history`: завершённые тренировки, детали, история подходов и веса тела.
+1. Перейти к `05-add-progression`: прогресс, статус/серия, рекомендации, правила прогрессии.
 2. Подключать `navigation-compose` при переходе к полной нижней навигации (R-81).
 3. По отдельной команде — commit изменений.

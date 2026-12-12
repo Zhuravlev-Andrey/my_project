@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.domain.history.CompletedSessionSummary
 import com.example.myapplication.domain.program.Program
 import com.example.myapplication.domain.program.WorkoutSummary
 import com.example.myapplication.domain.workout.OpenSessionInfo
@@ -58,6 +59,7 @@ fun WorkoutListScreen(
     onDeleteProgram: (Long) -> Unit,
     onCreateWorkout: (String) -> Unit,
     onWorkoutClick: (Long) -> Unit,
+    onHistorySessionClick: (Long) -> Unit,
     onRenameWorkout: (Long, String) -> Unit,
     onDeleteWorkout: (Long) -> Unit,
     onMoveWorkout: (Long, Int) -> Unit,
@@ -193,6 +195,25 @@ fun WorkoutListScreen(
                             onMenu = { workoutMenu = workout },
                             onMove = { offset -> onMoveWorkout(workout.id, offset) },
                             onSetCurrent = { onSetCurrentWorkout(workout.id) },
+                        )
+                        HorizontalDivider()
+                    }
+                }
+
+                Text(
+                    text = "Завершённые тренировки",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                if (uiState.completedSessions.isEmpty()) {
+                    Text(
+                        text = "Завершённых тренировок пока нет.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                } else {
+                    uiState.completedSessions.forEach { session ->
+                        CompletedSessionRow(
+                            session = session,
+                            onClick = { onHistorySessionClick(session.sessionId) },
                         )
                         HorizontalDivider()
                     }
@@ -373,6 +394,25 @@ fun WorkoutListScreen(
 
 private fun today(): String =
     SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+@Composable
+private fun CompletedSessionRow(
+    session: CompletedSessionSummary,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(onClick = onClick, onLongClick = {}),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(session.workoutName, style = MaterialTheme.typography.titleMedium)
+            Text(session.localDate, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
 
 @Composable
 private fun WorkoutRow(

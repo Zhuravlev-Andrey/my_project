@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.example.myapplication.data.catalog.ExerciseRepositoryImpl
 import com.example.myapplication.data.catalog.MachineRepositoryImpl
 import com.example.myapplication.data.catalog.ProgressionRuleRepositoryImpl
+import com.example.myapplication.data.history.HistoryRepositoryImpl
 import com.example.myapplication.data.local.AppDatabase
 import com.example.myapplication.data.local.DatabaseMigrations
 import com.example.myapplication.data.program.ProgramRepositoryImpl
@@ -12,6 +13,7 @@ import com.example.myapplication.data.workout.WorkoutRepositoryImpl
 import com.example.myapplication.domain.catalog.ExerciseRepository
 import com.example.myapplication.domain.catalog.MachineRepository
 import com.example.myapplication.domain.catalog.ProgressionRuleRepository
+import com.example.myapplication.domain.history.HistoryRepository
 import com.example.myapplication.domain.program.ProgramRepository
 import com.example.myapplication.domain.workout.WorkoutRepository
 
@@ -44,6 +46,10 @@ class AppContainer(context: Context) {
 
     val workoutRepository: WorkoutRepository by lazy {
         WorkoutRepositoryImpl(database.workoutDao())
+    }
+
+    val historyRepository: HistoryRepository by lazy {
+        HistoryRepositoryImpl(database.historyDao())
     }
 
     private companion object {

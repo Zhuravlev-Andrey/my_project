@@ -2,6 +2,10 @@ package com.example.myapplication
 
 import com.example.myapplication.domain.catalog.Exercise
 import com.example.myapplication.domain.catalog.ExerciseRepository
+import com.example.myapplication.domain.history.CompletedSessionSummary
+import com.example.myapplication.domain.history.ExerciseHistoryEntry
+import com.example.myapplication.domain.history.HistoryRepository
+import com.example.myapplication.domain.history.HistorySession
 import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.domain.workout.FinishSessionResult
 import com.example.myapplication.domain.workout.OpenSessionInfo
@@ -28,6 +32,7 @@ import org.junit.Test
 class WorkoutSessionViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val repository = FakeWorkoutRepository()
+    private val historyRepository = FakeHistoryRepository()
     private val exerciseRepository = object : ExerciseRepository {
         override fun observeExercises(): Flow<List<Exercise>> = flowOf(emptyList())
         override fun observeExercise(id: Long): Flow<Exercise?> = flowOf(null)
@@ -71,15 +76,32 @@ class WorkoutSessionViewModelTest {
 
     @Test
     fun loadsSessionOnStart() = runTest {
-        val viewModel = WorkoutSessionViewModel(1, repository, exerciseRepository)
+        val viewModel = WorkoutSessionViewModel(1, repository, exerciseRepository, historyRepository)
         advanceUntilIdle()
 
         assertEquals("A", viewModel.uiState.value.session?.workoutName)
     }
 
     @Test
+    fun loadsExerciseHistoryForSessionExercises() = runTest {
+        historyRepository.history = listOf(
+            ExerciseHistoryEntry(
+                sessionId = 2,
+                localDate = "2026-12-10",
+                startedAt = 500,
+                status = null,
+                sets = emptyList(),
+            ),
+        )
+        val viewModel = WorkoutSessionViewModel(1, repository, exerciseRepository, historyRepository)
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.exerciseHistory.value[10]?.size)
+    }
+
+    @Test
     fun savingSetStartsRestTimer() = runTest {
-        val viewModel = WorkoutSessionViewModel(1, repository, exerciseRepository)
+        val viewModel = WorkoutSessionViewModel(1, repository, exerciseRepository, historyRepository)
         advanceUntilIdle()
         val exercise = viewModel.uiState.value.session!!.exercises.first()
         val row = exercise.ruleRows.first()
@@ -94,7 +116,7 @@ class WorkoutSessionViewModelTest {
 
     @Test
     fun finishMarksSessionAndRequestsBodyWeight() = runTest {
-        val viewModel = WorkoutSessionViewModel(1, repository, exerciseRepository)
+        val viewModel = WorkoutSessionViewModel(1, repository, exerciseRepository, historyRepository)
         advanceUntilIdle()
 
         viewModel.finishSession()
@@ -169,5 +191,19 @@ class WorkoutSessionViewModelTest {
             weightKg: Double,
             localDate: String,
         ): Result<Unit> = Result.success(Unit)
+    }
+
+    private inner class FakeHistoryRepository : HistoryRepository {
+        var history: List<ExerciseHistoryEntry> = emptyList()
+
+        override fun observeCompletedSessions(planId: Long): Flow<List<CompletedSessionSummary>> =
+            flowOf(emptyList())
+
+        override suspend fun loadSessionDetails(sessionId: Long): HistorySession? = null
+
+        override suspend fun loadExerciseHistory(
+            exerciseId: Long,
+            excludeSessionId: Long?,
+        ): List<ExerciseHistoryEntry> = history
     }
 }

@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.myapplication.domain.history.CompletedSessionSummary
+import com.example.myapplication.domain.history.HistoryRepository
 import com.example.myapplication.domain.program.Program
 import com.example.myapplication.domain.program.ProgramRepository
 import com.example.myapplication.domain.program.WorkoutSummary
@@ -26,18 +28,21 @@ data class WorkoutListUiState(
     val programs: List<Program> = emptyList(),
     val selectedProgramId: Long = 0L,
     val workouts: List<WorkoutSummary> = emptyList(),
+    val completedSessions: List<CompletedSessionSummary> = emptyList(),
 ) {
     val selectedProgram: Program? get() = programs.firstOrNull { it.id == selectedProgramId }
 }
 
 sealed interface WorkoutListEvent {
     data class SessionOpened(val sessionId: Long) : WorkoutListEvent
+    data class HistorySessionOpened(val sessionId: Long) : WorkoutListEvent
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WorkoutListViewModel(
     private val repository: ProgramRepository,
     private val workoutRepository: WorkoutRepository,
+    private val historyRepository: HistoryRepository,
 ) : ViewModel() {
 
     private val selectedProgramId = MutableStateFlow(0L)
@@ -51,9 +56,16 @@ class WorkoutListViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
 
+    private val completedSessions: StateFlow<List<CompletedSessionSummary>> = selectedProgramId
+        .flatMapLatest { id ->
+            if (id == 0L) flowOf(emptyList()) else historyRepository.observeCompletedSessions(id)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+
     val uiState: StateFlow<WorkoutListUiState> =
-        combine(programs, selectedProgramId, workouts) { programs, selected, workouts ->
-            WorkoutListUiState(programs, selected, workouts)
+        combine(programs, selectedProgramId, workouts, completedSessions) {
+                programs, selected, workouts, completed ->
+            WorkoutListUiState(programs, selected, workouts, completed)
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -183,6 +195,10 @@ class WorkoutListViewModel(
         _message.value = null
     }
 
+    fun openHistorySession(sessionId: Long) {
+        viewModelScope.launch { _events.send(WorkoutListEvent.HistorySessionOpened(sessionId)) }
+    }
+
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
     }
@@ -191,6 +207,7 @@ class WorkoutListViewModel(
 fun workoutListViewModelFactory(
     repository: ProgramRepository,
     workoutRepository: WorkoutRepository,
+    historyRepository: HistoryRepository,
 ) = viewModelFactory {
-    initializer { WorkoutListViewModel(repository, workoutRepository) }
+    initializer { WorkoutListViewModel(repository, workoutRepository, historyRepository) }
 }

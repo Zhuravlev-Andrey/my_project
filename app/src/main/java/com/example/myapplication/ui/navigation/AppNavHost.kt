@@ -33,6 +33,9 @@ import com.example.myapplication.ui.catalog.exerciseDetailViewModelFactory
 import com.example.myapplication.ui.catalog.exerciseListViewModelFactory
 import com.example.myapplication.ui.catalog.machineDetailViewModelFactory
 import com.example.myapplication.ui.catalog.machineListViewModelFactory
+import com.example.myapplication.ui.history.HistorySessionScreen
+import com.example.myapplication.ui.history.HistorySessionViewModel
+import com.example.myapplication.ui.history.historySessionViewModelFactory
 import com.example.myapplication.ui.program.ExercisePickerEvent
 import com.example.myapplication.ui.program.ExercisePickerScreen
 import com.example.myapplication.ui.program.ExercisePickerViewModel
@@ -55,6 +58,7 @@ private enum class AppScreen {
     WORKOUTS,
     WORKOUT_DETAIL,
     WORKOUT_SESSION,
+    HISTORY_SESSION,
     EXERCISE_PICKER,
     MACHINES,
     MACHINE_DETAIL,
@@ -68,6 +72,7 @@ fun AppNavHost(container: AppContainer) {
     var selectedId by rememberSaveable { mutableStateOf(0L) }
     var selectedWorkoutId by rememberSaveable { mutableStateOf(0L) }
     var selectedSessionId by rememberSaveable { mutableStateOf(0L) }
+    var selectedHistorySessionId by rememberSaveable { mutableStateOf(0L) }
     var exerciseDetailReturn by rememberSaveable { mutableStateOf(AppScreen.EXERCISES) }
     var pendingWorkoutId by rememberSaveable { mutableStateOf(0L) }
     var exerciseFormToken by rememberSaveable { mutableStateOf(0) }
@@ -86,6 +91,9 @@ fun AppNavHost(container: AppContainer) {
     BackHandler(enabled = screen == AppScreen.WORKOUT_SESSION) {
         screen = AppScreen.WORKOUTS
     }
+    BackHandler(enabled = screen == AppScreen.HISTORY_SESSION) {
+        screen = AppScreen.WORKOUTS
+    }
     BackHandler(enabled = screen == AppScreen.EXERCISE_PICKER) {
         screen = AppScreen.WORKOUT_DETAIL
     }
@@ -97,6 +105,7 @@ fun AppNavHost(container: AppContainer) {
                     selected = screen == AppScreen.WORKOUTS ||
                         screen == AppScreen.WORKOUT_DETAIL ||
                         screen == AppScreen.WORKOUT_SESSION ||
+                        screen == AppScreen.HISTORY_SESSION ||
                         screen == AppScreen.EXERCISE_PICKER,
                     onClick = { screen = AppScreen.WORKOUTS },
                     icon = { Text("Т") },
@@ -131,6 +140,16 @@ fun AppNavHost(container: AppContainer) {
                         selectedWorkoutId = id
                         screen = AppScreen.WORKOUT_DETAIL
                     },
+                    onHistorySessionClick = { id ->
+                        selectedHistorySessionId = id
+                        screen = AppScreen.HISTORY_SESSION
+                    },
+                )
+
+                AppScreen.HISTORY_SESSION -> HistorySessionRoute(
+                    container = container,
+                    sessionId = selectedHistorySessionId,
+                    onBack = { screen = AppScreen.WORKOUTS },
                 )
 
                 AppScreen.WORKOUT_SESSION -> WorkoutSessionRoute(
@@ -233,11 +252,13 @@ private fun WorkoutListRoute(
     container: AppContainer,
     onSessionOpened: (Long) -> Unit,
     onWorkoutClick: (Long) -> Unit,
+    onHistorySessionClick: (Long) -> Unit,
 ) {
     val viewModel: WorkoutListViewModel = viewModel(
         factory = workoutListViewModelFactory(
             container.programRepository,
             container.workoutRepository,
+            container.historyRepository,
         ),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -246,7 +267,10 @@ private fun WorkoutListRoute(
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
-            if (event is WorkoutListEvent.SessionOpened) onSessionOpened(event.sessionId)
+            when (event) {
+                is WorkoutListEvent.SessionOpened -> onSessionOpened(event.sessionId)
+                is WorkoutListEvent.HistorySessionOpened -> onHistorySessionClick(event.sessionId)
+            }
         }
     }
 
@@ -264,6 +288,7 @@ private fun WorkoutListRoute(
         onDeleteProgram = viewModel::deleteProgram,
         onCreateWorkout = viewModel::createWorkout,
         onWorkoutClick = onWorkoutClick,
+        onHistorySessionClick = viewModel::openHistorySession,
         onRenameWorkout = viewModel::renameWorkout,
         onDeleteWorkout = viewModel::deleteWorkout,
         onMoveWorkout = viewModel::moveWorkout,
@@ -284,6 +309,7 @@ private fun WorkoutSessionRoute(
             sessionId = sessionId,
             workoutRepository = container.workoutRepository,
             exerciseRepository = container.exerciseRepository,
+            historyRepository = container.historyRepository,
         ),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -292,6 +318,7 @@ private fun WorkoutSessionRoute(
     val restStartedAt by viewModel.restStartedAt.collectAsStateWithLifecycle()
     val restSeconds by viewModel.restSeconds.collectAsStateWithLifecycle()
     val pendingBodyWeight by viewModel.pendingBodyWeight.collectAsStateWithLifecycle()
+    val exerciseHistory by viewModel.exerciseHistory.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -306,6 +333,7 @@ private fun WorkoutSessionRoute(
         restStartedAt = restStartedAt,
         restSeconds = restSeconds,
         pendingBodyWeight = pendingBodyWeight,
+        exerciseHistory = exerciseHistory,
         onMessageShown = viewModel::clearMessage,
         onSaveSet = { exercise, row, weight, reps, existingSetId, startingWeight ->
             viewModel.saveSet(exercise, row, weight, reps, existingSetId, startingWeight)
@@ -320,6 +348,21 @@ private fun WorkoutSessionRoute(
         onStopRest = viewModel::stopRestTimer,
         onBack = onBack,
     )
+}
+
+@Composable
+private fun HistorySessionRoute(
+    container: AppContainer,
+    sessionId: Long,
+    onBack: () -> Unit,
+) {
+    val viewModel: HistorySessionViewModel = viewModel(
+        key = "history-$sessionId",
+        factory = historySessionViewModelFactory(sessionId, container.historyRepository),
+    )
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    HistorySessionScreen(uiState = uiState, onBack = onBack)
 }
 
 @Composable

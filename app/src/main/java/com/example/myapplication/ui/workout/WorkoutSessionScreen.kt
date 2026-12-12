@@ -13,6 +13,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.catalog.Exercise
+import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.model.ExerciseStatus
 import com.example.myapplication.domain.workout.RuleRowView
 import com.example.myapplication.domain.workout.SessionExerciseView
@@ -48,6 +50,7 @@ fun WorkoutSessionScreen(
     restStartedAt: Long?,
     restSeconds: Int?,
     pendingBodyWeight: Boolean,
+    exerciseHistory: Map<Long, List<ExerciseHistoryEntry>> = emptyMap(),
     onMessageShown: () -> Unit,
     onSaveSet: (SessionExerciseView, RuleRowView, Double, Int, Long?, Double?) -> Unit,
     onAddSet: (Long) -> Unit,
@@ -111,6 +114,7 @@ fun WorkoutSessionScreen(
                         ExerciseCard(
                             exercise = exercise,
                             sessionFinished = session.isFinished,
+                            history = exerciseHistory[exercise.id].orEmpty(),
                             onSaveSet = onSaveSet,
                             onAddSet = onAddSet,
                             onCompleteExercise = onCompleteExercise,
@@ -178,6 +182,7 @@ private fun RestTimerBanner(
 private fun ExerciseCard(
     exercise: SessionExerciseView,
     sessionFinished: Boolean,
+    history: List<ExerciseHistoryEntry>,
     onSaveSet: (SessionExerciseView, RuleRowView, Double, Int, Long?, Double?) -> Unit,
     onAddSet: (Long) -> Unit,
     onCompleteExercise: (Long, String) -> Unit,
@@ -271,6 +276,39 @@ private fun ExerciseCard(
                     }
                     OutlinedButton(onClick = onReplace) { Text("Заменить") }
                 }
+            }
+            if (history.isNotEmpty()) {
+                HorizontalDivider()
+                Text("История подходов", style = MaterialTheme.typography.titleSmall)
+                history.forEach { entry ->
+                    ExerciseHistoryBlock(entry)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExerciseHistoryBlock(entry: ExerciseHistoryEntry) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(entry.localDate, style = MaterialTheme.typography.bodySmall)
+            entry.status?.let {
+                Text(statusText(it), style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        if (entry.sets.isEmpty()) {
+            Text("Подходов нет", style = MaterialTheme.typography.bodySmall)
+        } else {
+            entry.sets.forEach { set ->
+                Text(
+                    text = "Подход ${set.setNumber}: " +
+                        "${formatWeight(set.weightKg)} кг × ${set.reps}",
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
     }

@@ -5,6 +5,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.example.myapplication.domain.model.SetKind
+import com.example.myapplication.domain.history.ExerciseHistoryEntry
+import com.example.myapplication.domain.history.HistorySet
 import com.example.myapplication.domain.workout.RuleRowView
 import com.example.myapplication.domain.workout.SessionExerciseView
 import com.example.myapplication.domain.workout.WorkoutSession
@@ -57,6 +59,7 @@ class WorkoutSessionScreenTest {
 
     private fun setContent(
         onSave: (SessionExerciseView, RuleRowView, Double, Int, Long?, Double?) -> Unit = { _, _, _, _, _, _ -> },
+        exerciseHistory: Map<Long, List<ExerciseHistoryEntry>> = emptyMap(),
     ) {
         composeRule.setContent {
             MyApplicationTheme {
@@ -67,6 +70,7 @@ class WorkoutSessionScreenTest {
                     restStartedAt = null,
                     restSeconds = null,
                     pendingBodyWeight = false,
+                    exerciseHistory = exerciseHistory,
                     onMessageShown = {},
                     onSaveSet = onSave,
                     onAddSet = {},
@@ -105,10 +109,42 @@ class WorkoutSessionScreenTest {
     @Test
     fun saveInvokesCallback() {
         var savedExerciseId = 0L
-        setContent { exercise, _, _, _, _, _ -> savedExerciseId = exercise.id }
+        setContent(onSave = { exercise, _, _, _, _, _ -> savedExerciseId = exercise.id })
 
         composeRule.onNodeWithText("Сохранить").performClick()
 
         assertEquals(10L, savedExerciseId)
+    }
+
+    @Test
+    fun showsExerciseHistory() {
+        setContent(
+            exerciseHistory = mapOf(
+                10L to listOf(
+                    ExerciseHistoryEntry(
+                        sessionId = 2,
+                        localDate = "2026-12-10",
+                        startedAt = 1000,
+                        status = null,
+                        sets = listOf(
+                            HistorySet(
+                                setNumber = 1,
+                                kind = SetKind.CALCULATED,
+                                targetRepsMin = 8,
+                                targetRepsMax = 10,
+                                plannedPercent = 70.0,
+                                plannedWeightKg = 100.0,
+                                weightKg = 100.0,
+                                reps = 8,
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        composeRule.onNodeWithText("История подходов").assertIsDisplayed()
+        composeRule.onNodeWithText("2026-12-10").assertIsDisplayed()
+        composeRule.onNodeWithText("Подход 1: 100 кг × 8").assertIsDisplayed()
     }
 }

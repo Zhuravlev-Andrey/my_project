@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import com.example.myapplication.domain.history.CompletedSessionSummary
 import com.example.myapplication.domain.program.Program
 import com.example.myapplication.domain.program.WorkoutDetail
 import com.example.myapplication.domain.program.WorkoutExerciseItem
@@ -34,6 +35,7 @@ class WorkoutListScreenTest {
                     onDeleteProgram = {},
                     onCreateWorkout = {},
                     onWorkoutClick = {},
+                    onHistorySessionClick = {},
                     onRenameWorkout = { _, _ -> },
                     onDeleteWorkout = {},
                     onMoveWorkout = { _, _ -> },
@@ -51,8 +53,7 @@ class WorkoutListScreenTest {
     }
 
     @Test
-    fun contentShowsProgramAndWorkout() {
-        setContent(
+    fun contentShowsProgramAndWorkout() {        setContent(
             WorkoutListUiState(
                 programs = listOf(Program(1, "Фулбади", currentWorkoutId = 10, workoutCount = 1)),
                 selectedProgramId = 1,
@@ -72,6 +73,34 @@ class WorkoutListScreenTest {
         composeRule.onAllNodesWithText("Фулбади").onFirst().assertIsDisplayed()
         composeRule.onNodeWithText("A").assertIsDisplayed()
         composeRule.onNodeWithText("2 упражнения · текущая").assertIsDisplayed()
+    }
+
+    @Test
+    fun showsCompletedSessions() {
+        setContent(
+            WorkoutListUiState(
+                programs = listOf(Program(1, "Фулбади", currentWorkoutId = 10, workoutCount = 1)),
+                selectedProgramId = 1,
+                completedSessions = listOf(
+                    CompletedSessionSummary(100, "A", "2026-12-10", 1000),
+                ),
+            ),
+        )
+
+        composeRule.onNodeWithText("Завершённые тренировки").assertIsDisplayed()
+        composeRule.onNodeWithText("2026-12-10").assertIsDisplayed()
+    }
+
+    @Test
+    fun showsEmptyCompletedState() {
+        setContent(
+            WorkoutListUiState(
+                programs = listOf(Program(1, "Фулбади", currentWorkoutId = 10, workoutCount = 1)),
+                selectedProgramId = 1,
+            ),
+        )
+
+        composeRule.onNodeWithText("Завершённых тренировок пока нет.").assertIsDisplayed()
     }
 }
 

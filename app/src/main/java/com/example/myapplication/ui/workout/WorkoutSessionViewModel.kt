@@ -6,6 +6,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.myapplication.domain.catalog.Exercise
 import com.example.myapplication.domain.catalog.ExerciseRepository
+import com.example.myapplication.domain.history.ExerciseHistoryEntry
+import com.example.myapplication.domain.history.HistoryRepository
 import com.example.myapplication.domain.workout.RuleRowView
 import com.example.myapplication.domain.workout.SaveSetCommand
 import com.example.myapplication.domain.workout.WorkoutRepository
@@ -30,6 +32,7 @@ class WorkoutSessionViewModel(
     private val sessionId: Long,
     private val workoutRepository: WorkoutRepository,
     private val exerciseRepository: ExerciseRepository,
+    private val historyRepository: HistoryRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(WorkoutSessionUiState())
@@ -50,6 +53,10 @@ class WorkoutSessionViewModel(
     private val _pendingBodyWeight = MutableStateFlow(false)
     val pendingBodyWeight: StateFlow<Boolean> = _pendingBodyWeight.asStateFlow()
 
+    private val _exerciseHistory = MutableStateFlow<Map<Long, List<ExerciseHistoryEntry>>>(emptyMap())
+    val exerciseHistory: StateFlow<Map<Long, List<ExerciseHistoryEntry>>> =
+        _exerciseHistory.asStateFlow()
+
     private val _events = Channel<WorkoutSessionEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
@@ -66,6 +73,14 @@ class WorkoutSessionViewModel(
         viewModelScope.launch {
             val session = workoutRepository.loadSession(sessionId)
             _uiState.value = WorkoutSessionUiState(session = session, loading = false)
+            if (session != null) {
+                _exerciseHistory.value = session.exercises.associate { exercise ->
+                    exercise.id to historyRepository.loadExerciseHistory(
+                        exerciseId = exercise.exerciseId,
+                        excludeSessionId = sessionId,
+                    )
+                }
+            }
         }
     }
 
@@ -178,6 +193,9 @@ fun workoutSessionViewModelFactory(
     sessionId: Long,
     workoutRepository: WorkoutRepository,
     exerciseRepository: ExerciseRepository,
+    historyRepository: HistoryRepository,
 ) = viewModelFactory {
-    initializer { WorkoutSessionViewModel(sessionId, workoutRepository, exerciseRepository) }
+    initializer {
+        WorkoutSessionViewModel(sessionId, workoutRepository, exerciseRepository, historyRepository)
+    }
 }
