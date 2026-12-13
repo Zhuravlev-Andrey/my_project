@@ -8,6 +8,8 @@ import com.example.myapplication.domain.catalog.Exercise
 import com.example.myapplication.domain.catalog.ExerciseRepository
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.history.HistoryRepository
+import com.example.myapplication.domain.progression.ProgressionRepository
+import com.example.myapplication.domain.progression.WeightRecommendation
 import com.example.myapplication.domain.workout.RuleRowView
 import com.example.myapplication.domain.workout.SaveSetCommand
 import com.example.myapplication.domain.workout.WorkoutRepository
@@ -33,6 +35,7 @@ class WorkoutSessionViewModel(
     private val workoutRepository: WorkoutRepository,
     private val exerciseRepository: ExerciseRepository,
     private val historyRepository: HistoryRepository,
+    private val progressionRepository: ProgressionRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(WorkoutSessionUiState())
@@ -57,6 +60,10 @@ class WorkoutSessionViewModel(
     val exerciseHistory: StateFlow<Map<Long, List<ExerciseHistoryEntry>>> =
         _exerciseHistory.asStateFlow()
 
+    private val _recommendations = MutableStateFlow<Map<Long, WeightRecommendation>>(emptyMap())
+    val recommendations: StateFlow<Map<Long, WeightRecommendation>> =
+        _recommendations.asStateFlow()
+
     private val _events = Channel<WorkoutSessionEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
@@ -80,6 +87,14 @@ class WorkoutSessionViewModel(
                         excludeSessionId = sessionId,
                     )
                 }
+                val recommendations = mutableMapOf<Long, WeightRecommendation>()
+                session.exercises.forEach { exercise ->
+                    if (exercise.sets.isEmpty() && !exercise.isCompleted && !exercise.skipped) {
+                        progressionRepository.recommendationFor(exercise.exerciseId)
+                            ?.let { recommendations[exercise.id] = it }
+                    }
+                }
+                _recommendations.value = recommendations
             }
         }
     }
@@ -179,6 +194,28 @@ class WorkoutSessionViewModel(
         viewModelScope.launch { _events.send(WorkoutSessionEvent.Finished) }
     }
 
+    fun applyRecommendation(exerciseId: Long) {
+        viewModelScope.launch {
+            progressionRepository.applyRecommendation(exerciseId)
+                .onSuccess {
+                    _message.value = "Рекомендация применена"
+                    refresh()
+                }
+                .onFailure { _message.value = it.message ?: "Не удалось применить рекомендацию" }
+        }
+    }
+
+    fun rejectRecommendation(exerciseId: Long, sessionExerciseId: Long) {
+        viewModelScope.launch {
+            progressionRepository.rejectRecommendation(exerciseId)
+                .onSuccess {
+                    _recommendations.value = _recommendations.value - sessionExerciseId
+                    refresh()
+                }
+                .onFailure { _message.value = it.message ?: "Не удалось отклонить рекомендацию" }
+        }
+    }
+
     fun stopRestTimer() {
         _restStartedAt.value = null
         _restSeconds.value = null
@@ -194,8 +231,15 @@ fun workoutSessionViewModelFactory(
     workoutRepository: WorkoutRepository,
     exerciseRepository: ExerciseRepository,
     historyRepository: HistoryRepository,
+    progressionRepository: ProgressionRepository,
 ) = viewModelFactory {
     initializer {
-        WorkoutSessionViewModel(sessionId, workoutRepository, exerciseRepository, historyRepository)
+        WorkoutSessionViewModel(
+            sessionId,
+            workoutRepository,
+            exerciseRepository,
+            historyRepository,
+            progressionRepository,
+        )
     }
 }

@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.catalog.Exercise
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.model.ExerciseStatus
+import com.example.myapplication.domain.progression.WeightRecommendation
 import com.example.myapplication.domain.workout.RuleRowView
 import com.example.myapplication.domain.workout.SessionExerciseView
 import com.example.myapplication.domain.workout.SessionSetView
@@ -51,12 +52,15 @@ fun WorkoutSessionScreen(
     restSeconds: Int?,
     pendingBodyWeight: Boolean,
     exerciseHistory: Map<Long, List<ExerciseHistoryEntry>> = emptyMap(),
+    recommendations: Map<Long, WeightRecommendation> = emptyMap(),
     onMessageShown: () -> Unit,
     onSaveSet: (SessionExerciseView, RuleRowView, Double, Int, Long?, Double?) -> Unit,
     onAddSet: (Long) -> Unit,
     onCompleteExercise: (Long, String) -> Unit,
     onSkipExercise: (Long) -> Unit,
     onReplaceExercise: (Long, Long) -> Unit,
+    onApplyRecommendation: (Long) -> Unit,
+    onRejectRecommendation: (Long, Long) -> Unit,
     onFinish: () -> Unit,
     onSaveBodyWeight: (Double) -> Unit,
     onSkipBodyWeight: () -> Unit,
@@ -115,11 +119,16 @@ fun WorkoutSessionScreen(
                             exercise = exercise,
                             sessionFinished = session.isFinished,
                             history = exerciseHistory[exercise.id].orEmpty(),
+                            recommendation = recommendations[exercise.id],
                             onSaveSet = onSaveSet,
                             onAddSet = onAddSet,
                             onCompleteExercise = onCompleteExercise,
                             onSkipExercise = onSkipExercise,
                             onReplace = { replaceTarget = exercise },
+                            onApplyRecommendation = { onApplyRecommendation(exercise.exerciseId) },
+                            onRejectRecommendation = {
+                                onRejectRecommendation(exercise.exerciseId, exercise.id)
+                            },
                         )
                     }
                 }
@@ -183,11 +192,14 @@ private fun ExerciseCard(
     exercise: SessionExerciseView,
     sessionFinished: Boolean,
     history: List<ExerciseHistoryEntry>,
+    recommendation: WeightRecommendation?,
     onSaveSet: (SessionExerciseView, RuleRowView, Double, Int, Long?, Double?) -> Unit,
     onAddSet: (Long) -> Unit,
     onCompleteExercise: (Long, String) -> Unit,
     onSkipExercise: (Long) -> Unit,
     onReplace: () -> Unit,
+    onApplyRecommendation: () -> Unit,
+    onRejectRecommendation: () -> Unit,
 ) {
     var description by remember(exercise.id) { mutableStateOf(exercise.description) }
     var startingWeight by remember(exercise.id) { mutableStateOf("") }
@@ -210,8 +222,9 @@ private fun ExerciseCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(exercise.name, style = MaterialTheme.typography.titleMedium)
-                if (exercise.status != null) {
-                    Text(statusText(exercise.status), style = MaterialTheme.typography.labelLarge)
+                val shownStatus = exercise.status ?: exercise.computedStatus
+                if (shownStatus != null) {
+                    Text(statusText(shownStatus), style = MaterialTheme.typography.labelLarge)
                 } else if (exercise.skipped) {
                     Text("Пропущено", style = MaterialTheme.typography.labelLarge)
                 }
@@ -230,6 +243,13 @@ private fun ExerciseCard(
                 Text(
                     "Прошлые веса: " + exercise.pastWeights.joinToString { formatWeight(it) },
                     style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (recommendation != null && !locked) {
+                RecommendationBanner(
+                    recommendation = recommendation,
+                    onApply = onApplyRecommendation,
+                    onReject = onRejectRecommendation,
                 )
             }
             if (exercise.maxWeightKg == null) {
@@ -283,6 +303,52 @@ private fun ExerciseCard(
                 history.forEach { entry ->
                     ExerciseHistoryBlock(entry)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecommendationBanner(
+    recommendation: WeightRecommendation,
+    onApply: () -> Unit,
+    onReject: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            when (recommendation) {
+                is WeightRecommendation.Raise -> {
+                    Text(
+                        "Следующий максимальный вес: " +
+                            "${formatWeight(recommendation.recommendedMaxKg)} кг " +
+                            "вместо ${formatWeight(recommendation.currentMaxKg)} кг.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        "Успехов подряд: ${recommendation.successes}.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+
+                is WeightRecommendation.Lower -> {
+                    Text(
+                        "Снизить максимальный вес до " +
+                            "${formatWeight(recommendation.recommendedMaxKg)} кг?",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        "Обязательный подход не выполнен: " +
+                            "${recommendation.failedReps} из ${recommendation.targetRepsMin} повторов.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onApply) { Text("Применить") }
+                TextButton(onClick = onReject) { Text("Отклонить") }
             }
         }
     }

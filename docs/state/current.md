@@ -1,6 +1,6 @@
 # Текущее состояние
 
-Обновлено: 2026-12-12.
+Обновлено: 2026-12-13.
 
 ## Этап
 
@@ -26,8 +26,9 @@
 `openspec/specs/program/`), `03-add-workout` — 2026-12-12
 (`openspec/changes/archive/2026-12-12-03-add-workout/`, спека `openspec/specs/workout/`),
 `04-add-history` — 2026-12-12 (`openspec/changes/archive/2026-12-12-04-add-history/`, спека
-`openspec/specs/history/`). Активны `05-add-progression`, `06-add-app-quality`; все валидны.
-`add-backup` вынесен за MVP.
+`openspec/specs/history/`), `05-add-progression` — 2026-12-13
+(`openspec/changes/archive/2026-12-13-05-add-progression/`, спека `openspec/specs/progression/`).
+Активен `06-add-app-quality`; change валиден. `add-backup` вынесен за MVP.
 
 ## Фокус
 
@@ -35,18 +36,19 @@
 тренировки-шаблоны, состав и порядок упражнений, текущая тренировка, удаление программы с
 историей; changes заархивированы. `03-add-workout` реализован (старт сессии, подходы, таймер,
 завершение с весом тела, пропуск/замена), проверен и заархивирован. `04-add-history` реализован
-(завершённые тренировки, детали, история подходов), проверен и заархивирован. Дальше —
-`05-add-progression`.
+(завершённые тренировки, детали, история подходов), проверен и заархивирован. `05-add-progression`
+реализован, проверен и заархивирован 2026-12-13: статусы/серия, рекомендации, правила прогрессии,
+экран прогресса и вес тела. Дальше — `06-add-app-quality`.
 
 ## Что есть в проекте
 
 - Этапы 0–1 закрыты 2026-11-25; этап 2 закрыт 2026-12-03; этап 3 закрыт 2026-12-09; этап 4 закрыт
   2026-12-10; этап 5 закрыт 2026-12-10.
-- Решения владельца R-01…R-81 зафиксированы в `docs/product/decisions.md`; открытых вопросов
+- Решения владельца R-01…R-82 зафиксированы в `docs/product/decisions.md`; открытых вопросов
   уровня MVP нет (`docs/state/open-questions.md`).
-- 23 user stories (`docs/product/user-stories.md`), FR-01…FR-33, 7 use cases, ADR-001…ADR-032
+- 23 user stories (`docs/product/user-stories.md`), FR-01…FR-33, 7 use cases, ADR-001…ADR-033
   и диаграммы.
-- Архитектура: одномодульная MVVM + UDF, ручной DI; Room-схема v1 (13 таблиц), снимки истории,
+- Архитектура: одномодульная MVVM + UDF, ручной DI; Room-схема v2 (13 таблиц + поля `03`), снимки истории,
   `plan.current_workout_id`, `session.local_date`.
 - Модель (синхронизирована с R-65…R-81): правило прогрессии владеет строками подходов,
   роли `REQUIRED`/`CALCULATED` (ADR-029); `machine` без типа (ADR-032); несколько программ (ADR-031);
@@ -113,13 +115,30 @@
   `WorkoutSessionViewModel`) и instrumented (`HistoryDao`, Compose-тесты секции истории, экрана
   деталей и карточки упражнения); `./gradlew build lintDebug test` и
   `connectedDebugAndroidTest` зелёные на эмуляторе API 37.
-- OpenSpec: схема `spec-driven`, 2 активных change-области и 4 реализованные спеки
-  (`catalog`, `program`, `workout`, `history`); `00-add-walking-skeleton` заархивирован в
-  `openspec/changes/archive/2026-12-10-00-add-walking-skeleton/`, `01-add-catalog` — в
-  `openspec/changes/archive/2026-12-11-01-add-catalog/`, `02-add-program` — в
+- Этап 6 / `05-add-progression` (2026-12-13): чистая логика `domain/progression`
+  (`ProgressionCalculator`: статус `BELOW`/`NORMAL`/`ABOVE`, серия успехов, перерыв >14 дней,
+  повышение/снижение по сетке, R-28), `ProgressionRepository` с `ProgressionDao` (история
+  максимумов, вес тела) и отметкой отклонения в `SharedPreferences` (ADR-033, R-82);
+  `WorkoutRepository` сохраняет `session_exercise.status` при завершении и отдаёт `computedStatus`
+  для незавершённых; рекомендация показывается в карточке упражнения с «Применить»/«Отклонить» и
+  скрывается после первого подхода; CRUD правил прогрессии с валидацией и блокировкой удаления
+  используемого; экран «Прогресс» (Canvas-график максимума с датами, текущий максимум, история,
+  вес тела) и экраны «Правила». Room-схема не менялась (v2).
+- Навигация `05-add-progression`: нижняя навигация стала 5 вкладок («Тренировки», «Тренажёры»,
+  «Упражнения», «Правила», «Ещё»); «Ещё» ведёт в «Прогресс». Полный порядок R-81 и экран «Данные»
+  остаются за `06-add-app-quality`; библиотека навигации не подключена.
+- Тесты `05-add-progression`: JVM (`ProgressionCalculator`, `ProgressionRepositoryImpl`,
+  `ProgressionRuleValidation`, `WorkoutRepositoryImpl`, `WorkoutSessionViewModel`) и instrumented
+  (`ProgressionDao`, Compose экранов «Прогресс» и плашки рекомендации); `./gradlew build lintDebug
+  test` и `connectedDebugAndroidTest` зелёные на эмуляторе API 37.
+- OpenSpec: схема `spec-driven`, 1 активная change-область и 5 реализованных спек
+  (`catalog`, `program`, `workout`, `history`, `progression`); `00-add-walking-skeleton`
+  заархивирован в `openspec/changes/archive/2026-12-10-00-add-walking-skeleton/`,
+  `01-add-catalog` — в `openspec/changes/archive/2026-12-11-01-add-catalog/`, `02-add-program` — в
   `openspec/changes/archive/2026-12-11-02-add-program/`, `03-add-workout` — в
   `openspec/changes/archive/2026-12-12-03-add-workout/`, `04-add-history` — в
-  `openspec/changes/archive/2026-12-12-04-add-history/`.
+  `openspec/changes/archive/2026-12-12-04-add-history/`, `05-add-progression` — в
+  `openspec/changes/archive/2026-12-13-05-add-progression/`.
 
 ## Блокеры и известные проблемы
 
@@ -129,16 +148,17 @@
   `data/local/entity`, файл оставлен как исторический черновик.
 - В `gradle.properties` включено `android.disallowKotlinSourceSets=false` (совместимость AGP 9 с
   KSP); при обновлении AGP/KSP перепроверить.
-- Правила прогрессии в `01-add-catalog` доступны только для чтения: выбрать существующее правило
-  можно, но создавать/редактировать их будет `05-add-progression`; до этого список правил пуст.
+- Правила прогрессии создаются и редактируются на вкладке «Правила» (`05-add-progression`); в форме
+  упражнения доступен выбор существующего правила.
 - Нижняя навигация пока из трёх вкладок (тренировки и справочники); остальные пункты R-81 — позже.
-- `03-add-workout`: расчёт статуса (`BELOW`/`NORMAL`/`ABOVE`), межсессионной серии успехов,
-  `successes_required` и рекомендаций повышения/снижения перенесён в `05-add-progression`
-  (спека обновлена). В `03` `session_exercise.status` остаётся `null`, рекомендация в карточке не
-  показывается; сохраняются только факты подходов и первичный максимум.
+- `03-add-workout`: расчёт статуса, серии и рекомендаций реализован в `05-add-progression`;
+  статус сохраняется при завершении упражнения, рекомендация показывается до первого подхода.
+- `05-add-progression`: отметка отклонения рекомендации хранится в `SharedPreferences`, а не в Room
+  (ADR-033, R-82); при будущем экспорте/импорте она не переносится, рекомендации пересчитываются.
 - `03-add-workout`: UI замены использует текущий справочник упражнений; добавление и удаление
   упражнения во время сессии — вне MVP (R-54).
-- Остальные экраны MVP (прогресс) ещё не реализованы.
+- Полная нижняя навигация R-81 (порядок вкладок, экран «Данные») — за `06-add-app-quality`;
+  «Прогресс» пока открывается из временной вкладки «Ещё».
 - Room+KSP, R8/сериализация и миграции: Room+KSP и release-R8 проверены на этапе 5; миграции — при
   первой смене схемы на этапе 6/7.
 - Локальный URL прототипа не открывался на телефоне; причина не подтверждена (VPN/сеть/изоляция
@@ -146,6 +166,5 @@
 
 ## Следующие шаги
 
-1. Перейти к `05-add-progression`: прогресс, статус/серия, рекомендации, правила прогрессии.
-2. Подключать `navigation-compose` при переходе к полной нижней навигации (R-81).
-3. По отдельной команде — commit изменений.
+1. Перейти к `06-add-app-quality`: полная нижняя навигация R-81, «Данные», доступность, качество.
+2. По отдельной команде — commit изменений.

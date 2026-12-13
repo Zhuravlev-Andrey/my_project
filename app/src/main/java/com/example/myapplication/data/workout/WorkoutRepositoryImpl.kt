@@ -8,6 +8,8 @@ import com.example.myapplication.data.local.entity.SessionExerciseEntity
 import com.example.myapplication.data.local.entity.SessionSetEntity
 import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.domain.program.WorkoutOrdering
+import com.example.myapplication.domain.progression.ProgressionRepository
+import com.example.myapplication.domain.progression.ProgressionSet
 import com.example.myapplication.domain.workout.ExerciseMaxPolicy
 import com.example.myapplication.domain.workout.FinishSessionResult
 import com.example.myapplication.domain.workout.OpenSessionInfo
@@ -27,6 +29,7 @@ import java.util.Locale
 
 class WorkoutRepositoryImpl(
     private val workoutDao: WorkoutDao,
+    private val progressionRepository: ProgressionRepository,
 ) : WorkoutRepository {
 
     override fun observeOpenSession(): Flow<OpenSessionInfo?> =
@@ -103,6 +106,19 @@ class WorkoutRepositoryImpl(
         val latestMax = workoutDao.getLatestMax(sessionExercise.exerciseId)
         val maxWeight = latestMax?.weightKg
         val pastWeights = workoutDao.getPastWeights(sessionExercise.exerciseId, sessionId)
+        val computedStatus = if (
+            sessionExercise.status == null &&
+            !sessionExercise.skipped &&
+            sets.any { it.reps > 0 }
+        ) {
+            progressionRepository.statusFor(
+                exerciseId = sessionExercise.exerciseId,
+                currentSets = sets.map { it.toProgressionSet() },
+                excludeSessionId = sessionId,
+            )
+        } else {
+            null
+        }
         return SessionExerciseView(
             id = sessionExercise.id,
             exerciseId = sessionExercise.exerciseId,
@@ -110,6 +126,7 @@ class WorkoutRepositoryImpl(
             position = sessionExercise.position,
             description = sessionExercise.description.orEmpty(),
             status = sessionExercise.status,
+            computedStatus = computedStatus,
             skipped = sessionExercise.skipped,
             replacedExerciseId = sessionExercise.replacedExerciseId,
             restSeconds = exercise?.restSeconds ?: 60,
@@ -207,9 +224,16 @@ class WorkoutRepositoryImpl(
         ensureSessionEditable(sessionId)
         val sessionExercise = workoutDao.getSessionExercise(sessionExerciseId)
             ?: throw IllegalArgumentException("Упражнение не найдено")
+        val sets = workoutDao.getSetsForExercise(sessionExerciseId)
+        val status = progressionRepository.statusFor(
+            exerciseId = sessionExercise.exerciseId,
+            currentSets = sets.map { it.toProgressionSet() },
+            excludeSessionId = sessionId,
+        )
         workoutDao.updateSessionExercise(
             sessionExercise.copy(
                 description = description.trim().ifBlank { null },
+                status = status,
             ),
         )
     }
@@ -301,6 +325,16 @@ class WorkoutRepositoryImpl(
     private fun localDate(timestamp: Long): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(timestamp))
 }
+
+private fun SessionSetEntity.toProgressionSet(): ProgressionSet = ProgressionSet(
+    setNumber = setNumber,
+    kind = kind,
+    targetRepsMin = targetRepsMin,
+    targetRepsMax = targetRepsMax,
+    plannedWeightKg = plannedWeightKg,
+    weightKg = weightKg,
+    reps = reps,
+)
 
 private fun SessionSetEntity.toView(): SessionSetView = SessionSetView(
     id = id,

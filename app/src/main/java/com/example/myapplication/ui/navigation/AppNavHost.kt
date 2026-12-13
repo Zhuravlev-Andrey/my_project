@@ -36,6 +36,18 @@ import com.example.myapplication.ui.catalog.machineListViewModelFactory
 import com.example.myapplication.ui.history.HistorySessionScreen
 import com.example.myapplication.ui.history.HistorySessionViewModel
 import com.example.myapplication.ui.history.historySessionViewModelFactory
+import com.example.myapplication.ui.more.MoreScreen
+import com.example.myapplication.ui.progress.ProgressScreen
+import com.example.myapplication.ui.progress.ProgressViewModel
+import com.example.myapplication.ui.progress.progressViewModelFactory
+import com.example.myapplication.ui.progression.RuleDetailEvent
+import com.example.myapplication.ui.progression.RuleDetailScreen
+import com.example.myapplication.ui.progression.RuleDetailViewModel
+import com.example.myapplication.ui.progression.RuleListEvent
+import com.example.myapplication.ui.progression.RuleListScreen
+import com.example.myapplication.ui.progression.RuleListViewModel
+import com.example.myapplication.ui.progression.ruleDetailViewModelFactory
+import com.example.myapplication.ui.progression.ruleListViewModelFactory
 import com.example.myapplication.ui.program.ExercisePickerEvent
 import com.example.myapplication.ui.program.ExercisePickerScreen
 import com.example.myapplication.ui.program.ExercisePickerViewModel
@@ -64,6 +76,10 @@ private enum class AppScreen {
     MACHINE_DETAIL,
     EXERCISES,
     EXERCISE_DETAIL,
+    RULES,
+    RULE_DETAIL,
+    MORE,
+    PROGRESS,
 }
 
 @Composable
@@ -76,6 +92,8 @@ fun AppNavHost(container: AppContainer) {
     var exerciseDetailReturn by rememberSaveable { mutableStateOf(AppScreen.EXERCISES) }
     var pendingWorkoutId by rememberSaveable { mutableStateOf(0L) }
     var exerciseFormToken by rememberSaveable { mutableStateOf(0) }
+    var selectedRuleId by rememberSaveable { mutableStateOf(0L) }
+    var ruleFormToken by rememberSaveable { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
 
     BackHandler(enabled = screen == AppScreen.MACHINE_DETAIL) {
@@ -96,6 +114,12 @@ fun AppNavHost(container: AppContainer) {
     }
     BackHandler(enabled = screen == AppScreen.EXERCISE_PICKER) {
         screen = AppScreen.WORKOUT_DETAIL
+    }
+    BackHandler(enabled = screen == AppScreen.RULE_DETAIL) {
+        screen = AppScreen.RULES
+    }
+    BackHandler(enabled = screen == AppScreen.PROGRESS) {
+        screen = AppScreen.MORE
     }
 
     Scaffold(
@@ -124,6 +148,20 @@ fun AppNavHost(container: AppContainer) {
                     onClick = { screen = AppScreen.EXERCISES },
                     icon = { Text("У") },
                     label = { Text("Упражнения") },
+                )
+                NavigationBarItem(
+                    selected = screen == AppScreen.RULES ||
+                        screen == AppScreen.RULE_DETAIL,
+                    onClick = { screen = AppScreen.RULES },
+                    icon = { Text("П") },
+                    label = { Text("Правила") },
+                )
+                NavigationBarItem(
+                    selected = screen == AppScreen.MORE ||
+                        screen == AppScreen.PROGRESS,
+                    onClick = { screen = AppScreen.MORE },
+                    icon = { Text("Е") },
+                    label = { Text("Ещё") },
                 )
             }
         },
@@ -205,6 +243,28 @@ fun AppNavHost(container: AppContainer) {
                     onBack = { screen = AppScreen.MACHINES },
                 )
 
+                AppScreen.RULES -> RuleListRoute(
+                    container = container,
+                    onBack = { screen = AppScreen.WORKOUTS },
+                    onCreate = {
+                        selectedRuleId = 0L
+                        ruleFormToken += 1
+                        screen = AppScreen.RULE_DETAIL
+                    },
+                    onOpen = { id ->
+                        selectedRuleId = id
+                        ruleFormToken += 1
+                        screen = AppScreen.RULE_DETAIL
+                    },
+                )
+
+                AppScreen.RULE_DETAIL -> RuleDetailRoute(
+                    container = container,
+                    ruleId = selectedRuleId,
+                    formToken = ruleFormToken,
+                    onBack = { screen = AppScreen.RULES },
+                )
+
                 AppScreen.EXERCISES -> ExerciseListRoute(
                     container = container,
                     onExerciseClick = { id ->
@@ -221,6 +281,15 @@ fun AppNavHost(container: AppContainer) {
                         exerciseFormToken += 1
                         screen = AppScreen.EXERCISE_DETAIL
                     },
+                )
+
+                AppScreen.MORE -> MoreScreen(
+                    onProgress = { screen = AppScreen.PROGRESS },
+                )
+
+                AppScreen.PROGRESS -> ProgressRoute(
+                    container = container,
+                    onBack = { screen = AppScreen.MORE },
                 )
 
                 AppScreen.EXERCISE_DETAIL -> ExerciseDetailRoute(
@@ -310,6 +379,7 @@ private fun WorkoutSessionRoute(
             workoutRepository = container.workoutRepository,
             exerciseRepository = container.exerciseRepository,
             historyRepository = container.historyRepository,
+            progressionRepository = container.progressionRepository,
         ),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -319,6 +389,7 @@ private fun WorkoutSessionRoute(
     val restSeconds by viewModel.restSeconds.collectAsStateWithLifecycle()
     val pendingBodyWeight by viewModel.pendingBodyWeight.collectAsStateWithLifecycle()
     val exerciseHistory by viewModel.exerciseHistory.collectAsStateWithLifecycle()
+    val recommendations by viewModel.recommendations.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -334,6 +405,7 @@ private fun WorkoutSessionRoute(
         restSeconds = restSeconds,
         pendingBodyWeight = pendingBodyWeight,
         exerciseHistory = exerciseHistory,
+        recommendations = recommendations,
         onMessageShown = viewModel::clearMessage,
         onSaveSet = { exercise, row, weight, reps, existingSetId, startingWeight ->
             viewModel.saveSet(exercise, row, weight, reps, existingSetId, startingWeight)
@@ -342,6 +414,8 @@ private fun WorkoutSessionRoute(
         onCompleteExercise = viewModel::completeExercise,
         onSkipExercise = viewModel::skipExercise,
         onReplaceExercise = viewModel::replaceExercise,
+        onApplyRecommendation = viewModel::applyRecommendation,
+        onRejectRecommendation = viewModel::rejectRecommendation,
         onFinish = viewModel::finishSession,
         onSaveBodyWeight = viewModel::saveBodyWeight,
         onSkipBodyWeight = viewModel::skipBodyWeight,
@@ -574,5 +648,93 @@ private fun ExerciseDetailRoute(
         onRuleChange = viewModel::onRuleChange,
         onSave = viewModel::save,
         onDelete = viewModel::deleteExercise,
+    )
+}
+
+
+@Composable
+private fun RuleListRoute(
+    container: AppContainer,
+    onBack: () -> Unit,
+    onCreate: () -> Unit,
+    onOpen: (Long) -> Unit,
+) {
+    val viewModel: RuleListViewModel = viewModel(
+        factory = ruleListViewModelFactory(container.progressionRuleRepository),
+    )
+    val rules by viewModel.rules.collectAsStateWithLifecycle()
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is RuleListEvent.Create -> onCreate()
+                is RuleListEvent.Open -> onOpen(event.ruleId)
+            }
+        }
+    }
+
+    RuleListScreen(
+        rules = rules,
+        onBack = onBack,
+        onCreate = viewModel::create,
+        onOpen = viewModel::open,
+    )
+}
+
+@Composable
+private fun RuleDetailRoute(
+    container: AppContainer,
+    ruleId: Long,
+    formToken: Int,
+    onBack: () -> Unit,
+) {
+    val viewModel: RuleDetailViewModel = viewModel(
+        key = "rule-$ruleId-$formToken",
+        factory = ruleDetailViewModelFactory(ruleId, container.progressionRuleRepository),
+    )
+    val isNew by viewModel.isNew.collectAsStateWithLifecycle()
+    val form by viewModel.form.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is RuleDetailEvent.Deleted -> onBack()
+                is RuleDetailEvent.Saved -> onBack()
+            }
+        }
+    }
+
+    RuleDetailScreen(
+        isNew = isNew,
+        form = form,
+        message = message,
+        onMessageShown = viewModel::clearMessage,
+        onBack = onBack,
+        onNameChange = viewModel::onNameChange,
+        onSuccessesChange = viewModel::onSuccessesChange,
+        onRowChange = viewModel::onRowChange,
+        onRowKindChange = viewModel::onRowKindChange,
+        onAddRow = viewModel::addRow,
+        onRemoveRow = viewModel::removeRow,
+        onSave = viewModel::save,
+        onDelete = viewModel::delete,
+    )
+}
+
+@Composable
+private fun ProgressRoute(
+    container: AppContainer,
+    onBack: () -> Unit,
+) {
+    val viewModel: ProgressViewModel = viewModel(
+        factory = progressViewModelFactory(container.progressionRepository),
+    )
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    ProgressScreen(
+        uiState = uiState,
+        onBack = onBack,
+        onSelectExercise = viewModel::selectExercise,
     )
 }

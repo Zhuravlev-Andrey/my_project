@@ -18,7 +18,8 @@ import org.junit.Test
 
 class WorkoutRepositoryImplTest {
     private val dao = FakeWorkoutDao()
-    private val repository = WorkoutRepositoryImpl(dao)
+    private val progressionRepository = FakeProgressionRepository()
+    private val repository = WorkoutRepositoryImpl(dao, progressionRepository)
 
     private fun seedWorkout() {
         dao.plan = PlanEntity(id = 1, name = "Фулбади", currentWorkoutId = 10)

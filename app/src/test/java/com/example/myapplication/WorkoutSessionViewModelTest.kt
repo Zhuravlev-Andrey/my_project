@@ -33,6 +33,7 @@ class WorkoutSessionViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val repository = FakeWorkoutRepository()
     private val historyRepository = FakeHistoryRepository()
+    private val progressionRepository = FakeProgressionRepository()
     private val exerciseRepository = object : ExerciseRepository {
         override fun observeExercises(): Flow<List<Exercise>> = flowOf(emptyList())
         override fun observeExercise(id: Long): Flow<Exercise?> = flowOf(null)
@@ -76,7 +77,9 @@ class WorkoutSessionViewModelTest {
 
     @Test
     fun loadsSessionOnStart() = runTest {
-        val viewModel = WorkoutSessionViewModel(1, repository, exerciseRepository, historyRepository)
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+        )
         advanceUntilIdle()
 
         assertEquals("A", viewModel.uiState.value.session?.workoutName)
@@ -93,7 +96,9 @@ class WorkoutSessionViewModelTest {
                 sets = emptyList(),
             ),
         )
-        val viewModel = WorkoutSessionViewModel(1, repository, exerciseRepository, historyRepository)
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+        )
         advanceUntilIdle()
 
         assertEquals(1, viewModel.exerciseHistory.value[10]?.size)
@@ -101,7 +106,9 @@ class WorkoutSessionViewModelTest {
 
     @Test
     fun savingSetStartsRestTimer() = runTest {
-        val viewModel = WorkoutSessionViewModel(1, repository, exerciseRepository, historyRepository)
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+        )
         advanceUntilIdle()
         val exercise = viewModel.uiState.value.session!!.exercises.first()
         val row = exercise.ruleRows.first()
@@ -116,7 +123,9 @@ class WorkoutSessionViewModelTest {
 
     @Test
     fun finishMarksSessionAndRequestsBodyWeight() = runTest {
-        val viewModel = WorkoutSessionViewModel(1, repository, exerciseRepository, historyRepository)
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+        )
         advanceUntilIdle()
 
         viewModel.finishSession()

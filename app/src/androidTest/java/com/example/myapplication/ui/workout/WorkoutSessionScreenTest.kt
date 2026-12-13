@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.example.myapplication.domain.model.SetKind
+import com.example.myapplication.domain.progression.WeightRecommendation
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.history.HistorySet
 import com.example.myapplication.domain.workout.RuleRowView
@@ -60,6 +61,7 @@ class WorkoutSessionScreenTest {
     private fun setContent(
         onSave: (SessionExerciseView, RuleRowView, Double, Int, Long?, Double?) -> Unit = { _, _, _, _, _, _ -> },
         exerciseHistory: Map<Long, List<ExerciseHistoryEntry>> = emptyMap(),
+        recommendations: Map<Long, WeightRecommendation> = emptyMap(),
     ) {
         composeRule.setContent {
             MyApplicationTheme {
@@ -71,12 +73,15 @@ class WorkoutSessionScreenTest {
                     restSeconds = null,
                     pendingBodyWeight = false,
                     exerciseHistory = exerciseHistory,
+                    recommendations = recommendations,
                     onMessageShown = {},
                     onSaveSet = onSave,
                     onAddSet = {},
                     onCompleteExercise = { _, _ -> },
                     onSkipExercise = {},
                     onReplaceExercise = { _, _ -> },
+                    onApplyRecommendation = {},
+                    onRejectRecommendation = { _, _ -> },
                     onFinish = {},
                     onSaveBodyWeight = {},
                     onSkipBodyWeight = {},
@@ -85,6 +90,25 @@ class WorkoutSessionScreenTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun showsRecommendationWithActions() {
+        setContent(
+            recommendations = mapOf(
+                10L to WeightRecommendation.Raise(
+                    currentMaxKg = 40.0,
+                    recommendedMaxKg = 42.5,
+                    successes = 2,
+                ),
+            ),
+        )
+
+        composeRule.onNodeWithText(
+            "Следующий максимальный вес: 42.5 кг вместо 40 кг.",
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText("Применить").assertIsDisplayed()
+        composeRule.onNodeWithText("Отклонить").assertIsDisplayed()
     }
 
     @Test
