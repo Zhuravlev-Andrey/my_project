@@ -16,8 +16,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.myapplication.R
 import com.example.myapplication.di.AppContainer
 import com.example.myapplication.ui.catalog.ExerciseDetailEvent
 import com.example.myapplication.ui.catalog.ExerciseDetailScreen
@@ -36,6 +39,7 @@ import com.example.myapplication.ui.catalog.machineListViewModelFactory
 import com.example.myapplication.ui.history.HistorySessionScreen
 import com.example.myapplication.ui.history.HistorySessionViewModel
 import com.example.myapplication.ui.history.historySessionViewModelFactory
+import com.example.myapplication.ui.more.DataScreen
 import com.example.myapplication.ui.more.MoreScreen
 import com.example.myapplication.ui.progress.ProgressScreen
 import com.example.myapplication.ui.progress.ProgressViewModel
@@ -80,6 +84,7 @@ private enum class AppScreen {
     RULE_DETAIL,
     MORE,
     PROGRESS,
+    DATA,
 }
 
 @Composable
@@ -121,6 +126,9 @@ fun AppNavHost(container: AppContainer) {
     BackHandler(enabled = screen == AppScreen.PROGRESS) {
         screen = AppScreen.MORE
     }
+    BackHandler(enabled = screen == AppScreen.DATA) {
+        screen = AppScreen.MORE
+    }
 
     Scaffold(
         bottomBar = {
@@ -133,35 +141,41 @@ fun AppNavHost(container: AppContainer) {
                         screen == AppScreen.EXERCISE_PICKER,
                     onClick = { screen = AppScreen.WORKOUTS },
                     icon = { Text("Т") },
-                    label = { Text("Тренировки") },
-                )
-                NavigationBarItem(
-                    selected = screen == AppScreen.MACHINES ||
-                        screen == AppScreen.MACHINE_DETAIL,
-                    onClick = { screen = AppScreen.MACHINES },
-                    icon = { Text("С") },
-                    label = { Text("Тренажёры") },
+                    label = { Text(stringResource(R.string.nav_today)) },
+                    modifier = Modifier.testTag("nav_today"),
                 )
                 NavigationBarItem(
                     selected = screen == AppScreen.EXERCISES ||
                         screen == AppScreen.EXERCISE_DETAIL,
                     onClick = { screen = AppScreen.EXERCISES },
                     icon = { Text("У") },
-                    label = { Text("Упражнения") },
+                    label = { Text(stringResource(R.string.nav_exercises)) },
+                    modifier = Modifier.testTag("nav_exercises"),
+                )
+                NavigationBarItem(
+                    selected = screen == AppScreen.MACHINES ||
+                        screen == AppScreen.MACHINE_DETAIL,
+                    onClick = { screen = AppScreen.MACHINES },
+                    icon = { Text("С") },
+                    label = { Text(stringResource(R.string.nav_machines)) },
+                    modifier = Modifier.testTag("nav_machines"),
                 )
                 NavigationBarItem(
                     selected = screen == AppScreen.RULES ||
                         screen == AppScreen.RULE_DETAIL,
                     onClick = { screen = AppScreen.RULES },
                     icon = { Text("П") },
-                    label = { Text("Правила") },
+                    label = { Text(stringResource(R.string.nav_rules)) },
+                    modifier = Modifier.testTag("nav_rules"),
                 )
                 NavigationBarItem(
                     selected = screen == AppScreen.MORE ||
-                        screen == AppScreen.PROGRESS,
+                        screen == AppScreen.PROGRESS ||
+                        screen == AppScreen.DATA,
                     onClick = { screen = AppScreen.MORE },
                     icon = { Text("Е") },
-                    label = { Text("Ещё") },
+                    label = { Text(stringResource(R.string.menu_more)) },
+                    modifier = Modifier.testTag("nav_more"),
                 )
             }
         },
@@ -285,6 +299,11 @@ fun AppNavHost(container: AppContainer) {
 
                 AppScreen.MORE -> MoreScreen(
                     onProgress = { screen = AppScreen.PROGRESS },
+                    onData = { screen = AppScreen.DATA },
+                )
+
+                AppScreen.DATA -> DataScreen(
+                    onBack = { screen = AppScreen.MORE },
                 )
 
                 AppScreen.PROGRESS -> ProgressRoute(
