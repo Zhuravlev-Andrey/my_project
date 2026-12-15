@@ -51,8 +51,7 @@ class ExerciseDaoTest {
             ExerciseEntity(machineId = machineId, name = "Жим лёжа", restSeconds = 60),
         )
         val db = database.openHelper.writableDatabase
-        db.execSQL("INSERT INTO plan (id, name) VALUES (1, 'Фулбади')")
-        db.execSQL("INSERT INTO workout (id, plan_id, name, position) VALUES (1, 1, 'A', 1)")
+        db.execSQL("INSERT INTO workout (id, name, position) VALUES (1, 'A', 1)")
         db.execSQL(
             "INSERT INTO workout_exercise (id, workout_id, exercise_id, position) " +
                 "VALUES (1, 1, $exerciseId, 1)",
@@ -69,8 +68,7 @@ class ExerciseDaoTest {
             ExerciseEntity(machineId = machineId, name = "Жим лёжа", restSeconds = 60),
         )
         val db = database.openHelper.writableDatabase
-        db.execSQL("INSERT INTO plan (id, name) VALUES (1, 'Фулбади')")
-        db.execSQL("INSERT INTO workout (id, plan_id, name, position) VALUES (1, 1, 'A', 1)")
+        db.execSQL("INSERT INTO workout (id, name, position) VALUES (1, 'A', 1)")
         db.execSQL(
             "INSERT INTO session (id, workout_id, workout_name, started_at, local_date) " +
                 "VALUES (1, 1, 'A', 0, '2026-12-11')",

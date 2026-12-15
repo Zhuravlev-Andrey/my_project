@@ -37,6 +37,18 @@ class AppNavHostTest {
     }
 
     @Test
+    fun moreOpensCompletedWorkouts() {
+        setContent()
+
+        composeRule.onNodeWithTag("nav_more").performClick()
+        composeRule.onNodeWithText("Завершённые тренировки").performClick()
+        composeRule.onNodeWithText("Завершённых тренировок пока нет.").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Назад").performClick()
+        composeRule.onNodeWithText("Завершённые тренировки").assertIsDisplayed()
+    }
+
+    @Test
     fun moreOpensDataAndNavigatesBack() {
         setContent()
 

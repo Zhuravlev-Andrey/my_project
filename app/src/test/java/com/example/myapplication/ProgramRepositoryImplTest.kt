@@ -1,14 +1,12 @@
 package com.example.myapplication
 
 import com.example.myapplication.data.local.dao.ProgramDao
-import com.example.myapplication.data.local.dao.ProgramWithCount
 import com.example.myapplication.data.local.dao.WorkoutExerciseWithName
 import com.example.myapplication.data.local.dao.WorkoutWithCount
-import com.example.myapplication.data.local.entity.PlanEntity
+import com.example.myapplication.data.local.entity.AppStateEntity
 import com.example.myapplication.data.local.entity.WorkoutEntity
 import com.example.myapplication.data.local.entity.WorkoutExerciseEntity
 import com.example.myapplication.data.program.ProgramRepositoryImpl
-import com.example.myapplication.domain.program.WorkoutOrdering
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -23,56 +21,27 @@ class ProgramRepositoryImplTest {
     private val repository = ProgramRepositoryImpl(dao)
 
     @Test
-    fun createProgramTrimsName() = runTest {
-        val id = repository.createProgram("  Фулбади ").getOrThrow()
+    fun createWorkoutTrimsNameAndBecomesCurrent() = runTest {
+        val id = repository.createWorkout("  A ").getOrThrow()
 
-        val program = repository.observePrograms().first().single()
-        assertEquals(id, program.id)
-        assertEquals("Фулбади", program.name)
-        assertEquals(0, program.workoutCount)
+        val workout = repository.observeWorkouts().first().single()
+        assertEquals(id, workout.id)
+        assertEquals("A", workout.name)
+        assertEquals(1, workout.position)
+        assertTrue(workout.isCurrent)
     }
 
     @Test
-    fun blankProgramNameFails() = runTest {
-        assertTrue(repository.createProgram(" ").isFailure)
+    fun blankWorkoutNameFails() = runTest {
+        assertTrue(repository.createWorkout(" ").isFailure)
     }
 
     @Test
-    fun cannotDeleteSoleProgram() = runTest {
-        val id = repository.createProgram("Фулбади").getOrThrow()
+    fun newWorkoutIsNotCurrentWhenCurrentExists() = runTest {
+        val first = repository.createWorkout("A").getOrThrow()
+        val second = repository.createWorkout("B").getOrThrow()
 
-        val result = repository.deleteProgram(id)
-
-        assertTrue(result.isFailure)
-        assertEquals(1, repository.observePrograms().first().size)
-    }
-
-    @Test
-    fun deleteProgramRemovesSessionsBeforePlan() = runTest {
-        val keep = repository.createProgram("Сила").getOrThrow()
-        val remove = repository.createProgram("Фулбади").getOrThrow()
-        val workout = repository.createWorkout(remove, "A").getOrThrow()
-        dao.sessions.value = dao.sessions.value + (workout to 2)
-
-        val result = repository.deleteProgram(remove)
-
-        assertTrue(result.isSuccess)
-        assertEquals(listOf(remove), dao.deletedPrograms)
-        assertEquals(
-            listOf("session_set", "session_exercise", "session", "plan"),
-            dao.deletions,
-        )
-        assertTrue(repository.observePrograms().first().any { it.id == keep })
-    }
-
-    @Test
-    fun firstWorkoutBecomesCurrent() = runTest {
-        val plan = repository.createProgram("Фулбади").getOrThrow()
-
-        val first = repository.createWorkout(plan, "A").getOrThrow()
-        val second = repository.createWorkout(plan, "B").getOrThrow()
-
-        val workouts = repository.observeWorkouts(plan).first()
+        val workouts = repository.observeWorkouts().first()
         assertEquals(listOf(1, 2), workouts.map { it.position })
         assertEquals(first, workouts.first { it.isCurrent }.id)
         assertEquals(second, workouts.last().id)
@@ -80,77 +49,60 @@ class ProgramRepositoryImplTest {
     }
 
     @Test
-    fun nextWorkoutRotatesAfterLast() = runTest {
-        val plan = repository.createProgram("Фулбади").getOrThrow()
-        repository.createWorkout(plan, "A").getOrThrow()
-        repository.createWorkout(plan, "B").getOrThrow()
-
-        val ordered = repository.observeWorkouts(plan).first().map { it.id }
-        val current = repository.observeProgram(plan).first()!!.currentWorkoutId
-
-        assertEquals(ordered.first(), WorkoutOrdering.next(ordered.last(), ordered))
-        assertEquals(ordered.first(), current)
-    }
-
-    @Test
     fun setCurrentWorkoutKeepsExactlyOne() = runTest {
-        val plan = repository.createProgram("Фулбади").getOrThrow()
-        repository.createWorkout(plan, "A").getOrThrow()
-        val b = repository.createWorkout(plan, "B").getOrThrow()
+        repository.createWorkout("A").getOrThrow()
+        val b = repository.createWorkout("B").getOrThrow()
 
-        repository.setCurrentWorkout(plan, b).getOrThrow()
+        repository.setCurrentWorkout(b).getOrThrow()
 
-        val workouts = repository.observeWorkouts(plan).first()
+        val workouts = repository.observeWorkouts().first()
         assertEquals(b, workouts.single { it.isCurrent }.id)
     }
 
     @Test
     fun moveWorkoutSwapsPositions() = runTest {
-        val plan = repository.createProgram("Фулбади").getOrThrow()
-        val a = repository.createWorkout(plan, "A").getOrThrow()
-        val b = repository.createWorkout(plan, "B").getOrThrow()
+        val a = repository.createWorkout("A").getOrThrow()
+        val b = repository.createWorkout("B").getOrThrow()
 
-        repository.moveWorkout(plan, b, -1).getOrThrow()
+        repository.moveWorkout(b, -1).getOrThrow()
 
-        val workouts = repository.observeWorkouts(plan).first()
+        val workouts = repository.observeWorkouts().first()
         assertEquals(listOf(b, a), workouts.map { it.id })
     }
 
     @Test
     fun deleteWorkoutWithHistoryIsRejected() = runTest {
-        val plan = repository.createProgram("Фулбади").getOrThrow()
-        val workout = repository.createWorkout(plan, "A").getOrThrow()
+        val workout = repository.createWorkout("A").getOrThrow()
         dao.sessions.value = mapOf(workout to 1)
 
         val result = repository.deleteWorkout(workout)
 
         assertTrue(result.isFailure)
-        assertEquals(1, repository.observeWorkouts(plan).first().size)
+        assertEquals(1, repository.observeWorkouts().first().size)
     }
 
     @Test
-    fun deleteWorkoutClearsCurrentOnlyForCurrent() = runTest {
-        val plan = repository.createProgram("Фулбади").getOrThrow()
-        val a = repository.createWorkout(plan, "A").getOrThrow()
-        repository.createWorkout(plan, "B").getOrThrow()
+    fun deleteCurrentWorkoutClearsCurrent() = runTest {
+        val a = repository.createWorkout("A").getOrThrow()
+        repository.createWorkout("B").getOrThrow()
 
         repository.deleteWorkout(a).getOrThrow()
 
-        val workouts = repository.observeWorkouts(plan).first()
+        val workouts = repository.observeWorkouts().first()
         assertEquals(1, workouts.size)
-        assertTrue(!workouts.single().isCurrent)
+        assertTrue(workouts.none { it.isCurrent })
     }
 
     @Test
     fun addAndMoveExerciseKeepsOrder() = runTest {
-        val plan = repository.createProgram("Фулбади").getOrThrow()
-        val workout = repository.createWorkout(plan, "A").getOrThrow()
+        val workout = repository.createWorkout("A").getOrThrow()
         val first = repository.addExercise(workout, 10L).getOrThrow()
         val second = repository.addExercise(workout, 20L).getOrThrow()
 
-        assertEquals(listOf(1, 2), repository.observeWorkout(workout).first()!!.exercises.map {
-            it.position
-        })
+        assertEquals(
+            listOf(1, 2),
+            repository.observeWorkout(workout).first()!!.exercises.map { it.position },
+        )
 
         repository.moveExercise(workout, second, -1).getOrThrow()
 
@@ -160,8 +112,7 @@ class ProgramRepositoryImplTest {
 
     @Test
     fun removeExerciseDeletesLink() = runTest {
-        val plan = repository.createProgram("Фулбади").getOrThrow()
-        val workout = repository.createWorkout(plan, "A").getOrThrow()
+        val workout = repository.createWorkout("A").getOrThrow()
         val link = repository.addExercise(workout, 10L).getOrThrow()
 
         repository.removeExercise(workout, link).getOrThrow()
@@ -171,60 +122,45 @@ class ProgramRepositoryImplTest {
 }
 
 private class FakeProgramDao : ProgramDao() {
-    val plans = MutableStateFlow<List<PlanEntity>>(emptyList())
+    val state = MutableStateFlow<AppStateEntity?>(null)
     val workouts = MutableStateFlow<List<WorkoutEntity>>(emptyList())
     val links = MutableStateFlow<List<WorkoutExerciseEntity>>(emptyList())
     val sessions = MutableStateFlow<Map<Long, Int>>(emptyMap())
-    val deletedPrograms = mutableListOf<Long>()
-    val deletions = mutableListOf<String>()
-    private var nextPlanId = 1L
     private var nextWorkoutId = 1L
     private var nextLinkId = 1L
 
-    override fun observePrograms(): Flow<List<ProgramWithCount>> =
-        plans.map { list -> list.map { it.withCount() } }
+    override fun observeWorkouts(): Flow<List<WorkoutWithCount>> =
+        workouts.map { list -> list.sortedBy { it.position }.map { it.withCount() } }
 
-    override fun observeProgram(id: Long): Flow<ProgramWithCount?> =
-        plans.map { list -> list.firstOrNull { it.id == id }?.withCount() }
+    override fun observeAppState(id: Long): Flow<AppStateEntity?> = state
 
-    override suspend fun getPlan(id: Long): PlanEntity? = plans.value.firstOrNull { it.id == id }
+    override suspend fun getAppState(id: Long): AppStateEntity? = state.value
 
-    override suspend fun countPrograms(): Int = plans.value.size
-
-    override suspend fun insertProgram(plan: PlanEntity): Long {
-        val id = nextPlanId++
-        plans.value = plans.value + plan.copy(id = id)
-        return id
-    }
-
-    override suspend fun updateProgramName(id: Long, name: String) {
-        plans.value = plans.value.map { if (it.id == id) it.copy(name = name) else it }
+    override suspend fun insertAppStateIfMissing(state: AppStateEntity) {
+        if (this.state.value == null) this.state.value = state
     }
 
     override suspend fun updateCurrentWorkout(id: Long, workoutId: Long?) {
-        plans.value = plans.value.map {
-            if (it.id == id) it.copy(currentWorkoutId = workoutId) else it
-        }
+        state.value = (state.value ?: AppStateEntity()).copy(currentWorkoutId = workoutId)
     }
 
-    override fun observeWorkouts(planId: Long): Flow<List<WorkoutWithCount>> =
-        workouts.map { list -> list.filter { it.planId == planId }.sortedBy { it.position }
-            .map { it.withCount() } }
+    override fun observeWorkout(id: Long): Flow<WorkoutWithCount?> =
+        workouts.map { list -> list.firstOrNull { it.id == id }?.withCount() }
 
-    override fun observeWorkout(id: Long): Flow<WorkoutEntity?> =
+    override fun observeWorkoutEntity(id: Long): Flow<WorkoutEntity?> =
         workouts.map { list -> list.firstOrNull { it.id == id } }
 
     override suspend fun getWorkout(id: Long): WorkoutEntity? =
         workouts.value.firstOrNull { it.id == id }
 
-    override suspend fun getWorkoutIds(planId: Long): List<Long> =
-        workouts.value.filter { it.planId == planId }.sortedBy { it.position }.map { it.id }
+    override suspend fun getWorkoutIds(): List<Long> =
+        workouts.value.sortedBy { it.position }.map { it.id }
 
-    override suspend fun getWorkouts(planId: Long): List<WorkoutEntity> =
-        workouts.value.filter { it.planId == planId }.sortedBy { it.position }
+    override suspend fun getWorkouts(): List<WorkoutEntity> =
+        workouts.value.sortedBy { it.position }
 
-    override suspend fun maxWorkoutPosition(planId: Long): Int =
-        workouts.value.filter { it.planId == planId }.maxOfOrNull { it.position } ?: 0
+    override suspend fun maxWorkoutPosition(): Int =
+        workouts.value.maxOfOrNull { it.position } ?: 0
 
     override suspend fun insertWorkout(workout: WorkoutEntity): Long {
         val id = nextWorkoutId++
@@ -278,30 +214,6 @@ private class FakeProgramDao : ProgramDao() {
     override suspend fun deleteWorkoutExercise(id: Long, workoutId: Long) {
         links.value = links.value.filterNot { it.id == id && it.workoutId == workoutId }
     }
-
-    override suspend fun deleteSessionSetsOfPlan(planId: Long) {
-        deletions += "session_set"
-    }
-
-    override suspend fun deleteSessionExercisesOfPlan(planId: Long) {
-        deletions += "session_exercise"
-    }
-
-    override suspend fun deleteSessionsOfPlan(planId: Long) {
-        deletions += "session"
-    }
-
-    override suspend fun deletePlanById(id: Long) {
-        deletions += "plan"
-        deletedPrograms += id
-        plans.value = plans.value.filterNot { it.id == id }
-        workouts.value = workouts.value.filterNot { it.planId == id }
-    }
-
-    private fun PlanEntity.withCount() = ProgramWithCount(
-        plan = this,
-        workoutCount = workouts.value.count { it.planId == id },
-    )
 
     private fun WorkoutEntity.withCount() = WorkoutWithCount(
         workout = this,

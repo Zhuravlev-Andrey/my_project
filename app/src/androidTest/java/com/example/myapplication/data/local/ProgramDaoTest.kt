@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.example.myapplication.data.local.entity.PlanEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -32,73 +31,52 @@ class ProgramDaoTest {
     @Test
     fun creatingWorkoutsAssignsPositionsAndCurrent() = runBlocking {
         val dao = database.programDao()
-        val planId = dao.insertProgram(PlanEntity(name = "Фулбади"))
 
-        val first = dao.createWorkoutOrdered(planId, "A").getOrThrow()
-        dao.createWorkoutOrdered(planId, "B").getOrThrow()
+        val first = dao.createWorkoutOrdered("A").getOrThrow()
+        dao.createWorkoutOrdered("B").getOrThrow()
 
-        val workouts = dao.observeWorkouts(planId).first()
+        val workouts = dao.observeWorkouts().first()
         assertEquals(listOf(1, 2), workouts.map { it.workout.position })
-        assertEquals(first, dao.getPlan(planId)!!.currentWorkoutId)
+        assertEquals(first, dao.getAppState()!!.currentWorkoutId)
     }
 
     @Test
     fun movingWorkoutSwapsPositions() = runBlocking {
         val dao = database.programDao()
-        val planId = dao.insertProgram(PlanEntity(name = "Фулбади"))
-        val first = dao.createWorkoutOrdered(planId, "A").getOrThrow()
-        val second = dao.createWorkoutOrdered(planId, "B").getOrThrow()
+        val first = dao.createWorkoutOrdered("A").getOrThrow()
+        val second = dao.createWorkoutOrdered("B").getOrThrow()
 
-        dao.moveWorkoutOrdered(planId, second, -1).getOrThrow()
+        dao.moveWorkoutOrdered(second, -1).getOrThrow()
 
-        assertEquals(listOf(second, first), dao.getWorkoutIds(planId))
+        assertEquals(listOf(second, first), dao.getWorkoutIds())
     }
 
     @Test
     fun deletingWorkoutWithHistoryIsRejected() = runBlocking {
         val dao = database.programDao()
-        val planId = dao.insertProgram(PlanEntity(name = "Фулбади"))
-        val workoutId = dao.createWorkoutOrdered(planId, "A").getOrThrow()
+        val workoutId = dao.createWorkoutOrdered("A").getOrThrow()
         insertSession(workoutId)
 
         val result = dao.deleteWorkoutChecked(workoutId)
 
         assertTrue(result.isFailure)
-        assertEquals(1, dao.getWorkoutIds(planId).size)
+        assertEquals(1, dao.getWorkoutIds().size)
     }
 
     @Test
     fun deletingCurrentWorkoutClearsCurrent() = runBlocking {
         val dao = database.programDao()
-        val planId = dao.insertProgram(PlanEntity(name = "Фулбади"))
-        val workoutId = dao.createWorkoutOrdered(planId, "A").getOrThrow()
+        val workoutId = dao.createWorkoutOrdered("A").getOrThrow()
 
         dao.deleteWorkoutChecked(workoutId).getOrThrow()
 
-        assertEquals(null, dao.getPlan(planId)!!.currentWorkoutId)
-    }
-
-    @Test
-    fun deletingProgramRemovesSessionsAndWorkouts() = runBlocking {
-        val dao = database.programDao()
-        val planId = dao.insertProgram(PlanEntity(name = "Фулбади"))
-        val workoutId = dao.createWorkoutOrdered(planId, "A").getOrThrow()
-        insertSession(workoutId)
-
-        dao.deleteProgramWithHistory(planId)
-
-        assertEquals(0, count("plan"))
-        assertEquals(0, count("workout"))
-        assertEquals(0, count("session"))
-        assertEquals(0, count("session_exercise"))
-        assertEquals(0, count("session_set"))
+        assertEquals(null, dao.getAppState()!!.currentWorkoutId)
     }
 
     @Test
     fun exerciseOrderIsAppendedAndSwapped() = runBlocking {
         val dao = database.programDao()
-        val planId = dao.insertProgram(PlanEntity(name = "Фулбади"))
-        val workoutId = dao.createWorkoutOrdered(planId, "A").getOrThrow()
+        val workoutId = dao.createWorkoutOrdered("A").getOrThrow()
         val machineId = database.machineDao().insert(
             com.example.myapplication.data.local.entity.MachineEntity(
                 name = "Жим",
@@ -157,10 +135,4 @@ class ProgramDaoTest {
                 "VALUES ($sessionExerciseId, 1, 'REQUIRED', 20.0, 8)",
         )
     }
-
-    private fun count(table: String): Int =
-        database.query("SELECT COUNT(*) FROM $table", null).use {
-            it.moveToFirst()
-            it.getInt(0)
-        }
 }

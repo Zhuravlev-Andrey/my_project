@@ -1,6 +1,6 @@
 # Текущее состояние
 
-Обновлено: 2026-12-13.
+Обновлено: 2026-12-15.
 
 ## Этап
 
@@ -15,6 +15,8 @@
 проверен и заархивирован 2026-12-12: список завершённых тренировок, детали, история подходов;
 спека `history` добавлена в `openspec/specs/`. Пятый `05-add-progression` и шестой
 `06-add-app-quality` заархивированы 2026-12-13 (прогрессия; навигация R-81, «Данные», качество).
+Change `07-flatten-programs-to-workouts` реализован 2026-12-15: программы убраны, тренировка — верхний
+уровень (R-83, ADR-034).
 Этап 5 «Walking skeleton» закрыт
 2026-12-10: скелет работает на эмуляторе, сборка воспроизводима, новые экраны добавляются по
 шаблону. Этап 4 «Настройка проекта и инфраструктуры» закрыт 2026-12-10, этап 3 «UX и дизайн» —
@@ -33,8 +35,10 @@
 (`openspec/changes/archive/2026-12-13-05-add-progression/`, спека `openspec/specs/progression/`),
 `06-add-app-quality` — 2026-12-13
 (`openspec/changes/archive/2026-12-13-06-add-app-quality/`, спеки `openspec/specs/app-quality/` и
-`openspec/specs/navigation/`). Все запланированные change-и MVP заархивированы; активных change-ов
-нет. `add-backup` вынесен за MVP.
+`openspec/specs/navigation/`). `07-flatten-programs-to-workouts` реализован 2026-12-15, проверен
+(`build`, `lintDebug`, `test`, `connectedDebugAndroidTest`) и заархивирован в
+`openspec/changes/archive/2026-12-15-07-flatten-programs-to-workouts/`; активных change-ов нет.
+`add-backup` вынесен за MVP.
 
 ## Фокус
 
@@ -46,21 +50,24 @@
 проверен и заархивирован. `05-add-progression` реализован, проверен и заархивирован 2026-12-13:
 статусы/серия, рекомендации, правила прогрессии, экран прогресса и вес тела. `06-add-app-quality`
 реализован и заархивирован 2026-12-13 (полная навигация R-81, экран «Данные»,
-офлайн/backup/тема/доступность). Следующий этап — 7 «Тестирование и качество».
+офлайн/backup/тема/доступность). `07-flatten-programs-to-workouts` реализован 2026-12-15:
+плоский список тренировок, `app_state`, раздел «Завершённые тренировки». Следующий этап — 7
+«Тестирование и качество».
 
 ## Что есть в проекте
 
 - Этапы 0–1 закрыты 2026-11-25; этап 2 закрыт 2026-12-03; этап 3 закрыт 2026-12-09; этап 4 закрыт
   2026-12-10; этап 5 закрыт 2026-12-10.
-- Решения владельца R-01…R-82 зафиксированы в `docs/product/decisions.md`; открытых вопросов
+- Решения владельца R-01…R-83 зафиксированы в `docs/product/decisions.md`; открытых вопросов
   уровня MVP нет (`docs/state/open-questions.md`).
-- 23 user stories (`docs/product/user-stories.md`), FR-01…FR-33, 7 use cases, ADR-001…ADR-033
+- 23 user stories (`docs/product/user-stories.md`), FR-01…FR-33, 7 use cases, ADR-001…ADR-034
   и диаграммы.
-- Архитектура: одномодульная MVVM + UDF, ручной DI; Room-схема v2 (13 таблиц + поля `03`), снимки истории,
-  `plan.current_workout_id`, `session.local_date`.
-- Модель (синхронизирована с R-65…R-81): правило прогрессии владеет строками подходов,
-  роли `REQUIRED`/`CALCULATED` (ADR-029); `machine` без типа (ADR-032); несколько программ (ADR-031);
-  вес тела в отдельной таблице `body_weight` (ADR-030). `session_set.rir` убран из MVP.
+- Архитектура: одномодульная MVVM + UDF, ручной DI; Room-схема v3 (13 таблиц), снимки истории,
+  `app_state.current_workout_id`, `session.local_date`.
+- Модель (синхронизирована с R-65…R-83): правило прогрессии владеет строками подходов,
+  роли `REQUIRED`/`CALCULATED` (ADR-029); `machine` без типа (ADR-032); программы удалены,
+  тренировка — верхний уровень (ADR-034); вес тела в отдельной таблице `body_weight` (ADR-030).
+  `session_set.rir` убран из MVP.
 - Этап 5 (2026-12-10): подключены Room 2.8.5 + KSP, схема v1 из 13 таблиц экспортируется в
   `app/schemas/…/1.json`; `AppContainer` (ручной DI) в `MyApplication`; сквозной срез
   `MainActivity → AppNavHost → MachineListScreen` → `MachineListViewModel` → `MachineRepository` →
@@ -148,6 +155,16 @@
   `ManifestPolicyTest` фиксирует инварианты манифеста, темы и версий API. Экран «Ещё» и «Данные»
   прокручиваются (масштаб шрифта до 200 %). Тесты: `./gradlew build lintDebug test
   compileDebugAndroidTestKotlin` и `connectedDebugAndroidTest` зелёные на эмуляторе API 37.
+- Этап 6 / `07-flatten-programs-to-workouts` (2026-12-15): программы удалены, `plan` и
+  `workout.plan_id` убраны; тренировки — глобальный список с уникальным `position`, текущая — в
+  singleton `app_state(id=1)` (ADR-034). Вкладка «Тренировки»: чипы тренировок с индикатором
+  текущей, «+» создания, упражнения выбранной тренировки inline, «Сделать текущей» в меню «⋯».
+  Завершённые сессии — единый раздел «Завершённые тренировки» в «Ещё»; маршрут `WORKOUT_DETAIL`
+  удалён (`HISTORY_SESSION` назад → «Завершённые тренировки»). Room-схема v3: `MIGRATION_2_3`
+  сбрасывает сессии/тренировки, справочники сохраняются (разрешено владельцем). Имена
+  `domain/program`/`ProgramDao`/`ProgramRepository*` сохранены как техдолг. Тесты: JVM и
+  instrumented обновлены; `./gradlew build lintDebug test`, `compileDebugAndroidTestKotlin` и
+  `connectedDebugAndroidTest` (55 тестов, 0 падений) зелёные на эмуляторе API 37.
 - OpenSpec: схема `spec-driven`, активных change-ов нет и 7 реализованных спек
   (`catalog`, `program`, `workout`, `history`, `progression`, `app-quality`, `navigation`);
   `00-add-walking-skeleton`

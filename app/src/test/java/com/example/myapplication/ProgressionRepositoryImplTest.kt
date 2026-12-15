@@ -171,7 +171,7 @@ class ProgressionRepositoryImplTest {
 
     private class FakeHistory : HistoryRepository {
         var entries: List<ExerciseHistoryEntry> = emptyList()
-        override fun observeCompletedSessions(planId: Long): Flow<List<CompletedSessionSummary>> =
+        override fun observeCompletedSessions(): Flow<List<CompletedSessionSummary>> =
             flowOf(emptyList())
 
         override suspend fun loadSessionDetails(sessionId: Long): HistorySession? = null

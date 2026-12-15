@@ -1,12 +1,9 @@
 package com.example.myapplication.data.program
 
 import com.example.myapplication.data.local.dao.ProgramDao
-import com.example.myapplication.data.local.dao.ProgramWithCount
 import com.example.myapplication.data.local.dao.WorkoutExerciseWithName
 import com.example.myapplication.data.local.dao.WorkoutWithCount
-import com.example.myapplication.data.local.entity.PlanEntity
 import com.example.myapplication.data.local.entity.WorkoutEntity
-import com.example.myapplication.domain.program.Program
 import com.example.myapplication.domain.program.ProgramRepository
 import com.example.myapplication.domain.program.ProgramValidation
 import com.example.myapplication.domain.program.WorkoutDetail
@@ -24,52 +21,31 @@ class ProgramRepositoryImpl(
     private val programDao: ProgramDao,
 ) : ProgramRepository {
 
-    override fun observePrograms(): Flow<List<Program>> =
-        programDao.observePrograms().map { rows -> rows.map { it.toDomain() } }
-
-    override fun observeProgram(id: Long): Flow<Program?> =
-        programDao.observeProgram(id).map { it?.toDomain() }
-
-    override suspend fun createProgram(name: String): Result<Long> = runCatching {
-        validateProgramName(name)
-        programDao.insertProgram(PlanEntity(name = name.trim()))
-    }
-
-    override suspend fun renameProgram(id: Long, name: String): Result<Unit> = runCatching {
-        validateProgramName(name)
-        programDao.getPlan(id) ?: throw IllegalArgumentException("Программа не найдена")
-        programDao.updateProgramName(id, name.trim())
-    }
-
-    override suspend fun deleteProgram(id: Long): Result<Unit> = runCatching {
-        programDao.getPlan(id) ?: throw IllegalArgumentException("Программа не найдена")
-        if (programDao.countPrograms() <= 1) {
-            throw IllegalStateException("Нельзя удалить единственную программу")
-        }
-        programDao.deleteProgramWithHistory(id)
-    }
-
-    override fun observeWorkouts(planId: Long): Flow<List<WorkoutSummary>> =
+    override fun observeWorkouts(): Flow<List<WorkoutSummary>> =
         combine(
-            programDao.observeProgram(planId),
-            programDao.observeWorkouts(planId),
-        ) { program, workouts ->
-            val currentId = program?.plan?.currentWorkoutId
-            workouts.map { it.toDomain(planId, currentId) }
+            programDao.observeWorkouts(),
+            programDao.observeAppState(),
+        ) { workouts, state ->
+            val currentId = state?.currentWorkoutId
+            workouts.map { it.toDomain(currentId) }
         }
 
     override fun observeWorkout(id: Long): Flow<WorkoutDetail?> =
-        programDao.observeWorkout(id).flatMapLatest { workout ->
+        combine(
+            programDao.observeWorkoutEntity(id),
+            programDao.observeAppState(),
+        ) { workout, state ->
+            workout to (state?.currentWorkoutId == id)
+        }.flatMapLatest { (workout, isCurrent) ->
             if (workout == null) {
                 flowOf(null)
             } else {
                 combine(
-                    programDao.observeProgram(workout.planId),
                     programDao.observeWorkoutExercises(id),
                     programDao.observeSessionCount(id),
-                ) { program, exercises, sessionCount ->
+                ) { exercises, sessionCount ->
                     workout.toDetail(
-                        isCurrent = program?.plan?.currentWorkoutId == workout.id,
+                        isCurrent = isCurrent,
                         hasSessions = sessionCount > 0,
                         exercises = exercises.map { it.toDomain() },
                     )
@@ -77,9 +53,9 @@ class ProgramRepositoryImpl(
             }
         }
 
-    override suspend fun createWorkout(planId: Long, name: String): Result<Long> = runCatching {
+    override suspend fun createWorkout(name: String): Result<Long> = runCatching {
         validateWorkoutName(name)
-        programDao.createWorkoutOrdered(planId, name.trim()).getOrThrow()
+        programDao.createWorkoutOrdered(name.trim()).getOrThrow()
     }
 
     override suspend fun renameWorkout(id: Long, name: String): Result<Unit> = runCatching {
@@ -92,23 +68,19 @@ class ProgramRepositoryImpl(
         programDao.deleteWorkoutChecked(id).getOrThrow()
     }
 
-    override suspend fun moveWorkout(
-        planId: Long,
-        workoutId: Long,
-        offset: Int,
-    ): Result<Unit> = runCatching {
-        programDao.moveWorkoutOrdered(planId, workoutId, offset).getOrThrow()
+    override suspend fun moveWorkout(workoutId: Long, offset: Int): Result<Unit> = runCatching {
+        programDao.moveWorkoutOrdered(workoutId, offset).getOrThrow()
     }
 
-    override suspend fun setCurrentWorkout(planId: Long, workoutId: Long): Result<Unit> =
-        runCatching {
-            val workout = programDao.getWorkout(workoutId)
-                ?: throw IllegalArgumentException("Тренировка не найдена")
-            if (workout.planId != planId) {
-                throw IllegalArgumentException("Тренировка не принадлежит программе")
-            }
-            programDao.updateCurrentWorkout(planId, workoutId)
-        }
+    override suspend fun setCurrentWorkout(workoutId: Long): Result<Unit> = runCatching {
+        programDao.getWorkout(workoutId)
+            ?: throw IllegalArgumentException("Тренировка не найдена")
+        programDao.ensureAppState()
+        programDao.updateCurrentWorkout(
+            com.example.myapplication.data.local.entity.AppStateEntity.SINGLETON_ID,
+            workoutId,
+        )
+    }
 
     override suspend fun addExercise(workoutId: Long, exerciseId: Long): Result<Long> =
         runCatching {
@@ -134,28 +106,15 @@ class ProgramRepositoryImpl(
         programDao.moveExerciseOrdered(workoutId, workoutExerciseId, offset).getOrThrow()
     }
 
-    private fun validateProgramName(name: String) {
-        val error = ProgramValidation.validateName(name)
-        require(error == null) { error.orEmpty() }
-    }
-
     private fun validateWorkoutName(name: String) {
         val error = ProgramValidation.validateWorkoutName(name)
         require(error == null) { error.orEmpty() }
     }
 }
 
-internal fun ProgramWithCount.toDomain(): Program = Program(
-    id = plan.id,
-    name = plan.name,
-    currentWorkoutId = plan.currentWorkoutId,
-    workoutCount = workoutCount,
-)
-
-internal fun WorkoutWithCount.toDomain(planId: Long, currentWorkoutId: Long?): WorkoutSummary =
+internal fun WorkoutWithCount.toDomain(currentWorkoutId: Long?): WorkoutSummary =
     WorkoutSummary(
         id = workout.id,
-        planId = planId,
         name = workout.name,
         position = workout.position,
         exerciseCount = exerciseCount,
@@ -176,7 +135,6 @@ internal fun WorkoutEntity.toDetail(
     exercises: List<WorkoutExerciseItem>,
 ): WorkoutDetail = WorkoutDetail(
     id = id,
-    planId = planId,
     name = name,
     position = position,
     isCurrent = isCurrent,

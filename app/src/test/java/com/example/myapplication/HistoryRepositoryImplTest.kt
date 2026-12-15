@@ -33,8 +33,8 @@ class HistoryRepositoryImplTest {
     private val repository = HistoryRepositoryImpl(dao)
 
     @Test
-    fun mapsCompletedSessionsForPlan() = runTest {
-        val result = repository.observeCompletedSessions(1).collectOnce()
+    fun mapsAllCompletedSessions() = runTest {
+        val result = repository.observeCompletedSessions().collectOnce()
 
         assertEquals(listOf(3L, 1L), result.map { it.sessionId })
         assertEquals("A", result.first().workoutName)
@@ -109,7 +109,7 @@ class HistoryRepositoryImplTest {
     )
 
     private inner class FakeHistoryDao : HistoryDao {
-        override fun observeCompletedSessions(planId: Long): Flow<List<SessionEntity>> =
+        override fun observeCompletedSessions(): Flow<List<SessionEntity>> =
             flowOf(
                 sessions.filter { it.finishedAt != null }
                     .sortedByDescending { it.startedAt },

@@ -36,8 +36,11 @@ import com.example.myapplication.ui.catalog.exerciseDetailViewModelFactory
 import com.example.myapplication.ui.catalog.exerciseListViewModelFactory
 import com.example.myapplication.ui.catalog.machineDetailViewModelFactory
 import com.example.myapplication.ui.catalog.machineListViewModelFactory
+import com.example.myapplication.ui.history.CompletedWorkoutsScreen
+import com.example.myapplication.ui.history.CompletedWorkoutsViewModel
 import com.example.myapplication.ui.history.HistorySessionScreen
 import com.example.myapplication.ui.history.HistorySessionViewModel
+import com.example.myapplication.ui.history.completedWorkoutsViewModelFactory
 import com.example.myapplication.ui.history.historySessionViewModelFactory
 import com.example.myapplication.ui.more.DataScreen
 import com.example.myapplication.ui.more.MoreScreen
@@ -55,14 +58,10 @@ import com.example.myapplication.ui.progression.ruleListViewModelFactory
 import com.example.myapplication.ui.program.ExercisePickerEvent
 import com.example.myapplication.ui.program.ExercisePickerScreen
 import com.example.myapplication.ui.program.ExercisePickerViewModel
-import com.example.myapplication.ui.program.WorkoutDetailEvent
-import com.example.myapplication.ui.program.WorkoutDetailScreen
-import com.example.myapplication.ui.program.WorkoutDetailViewModel
 import com.example.myapplication.ui.program.WorkoutListEvent
 import com.example.myapplication.ui.program.WorkoutListScreen
 import com.example.myapplication.ui.program.WorkoutListViewModel
 import com.example.myapplication.ui.program.exercisePickerViewModelFactory
-import com.example.myapplication.ui.program.workoutDetailViewModelFactory
 import com.example.myapplication.ui.program.workoutListViewModelFactory
 import com.example.myapplication.ui.workout.WorkoutSessionEvent
 import com.example.myapplication.ui.workout.WorkoutSessionScreen
@@ -72,9 +71,9 @@ import kotlinx.coroutines.launch
 
 private enum class AppScreen {
     WORKOUTS,
-    WORKOUT_DETAIL,
     WORKOUT_SESSION,
     HISTORY_SESSION,
+    COMPLETED_WORKOUTS,
     EXERCISE_PICKER,
     MACHINES,
     MACHINE_DETAIL,
@@ -108,17 +107,17 @@ fun AppNavHost(container: AppContainer) {
         pendingWorkoutId = 0L
         screen = exerciseDetailReturn
     }
-    BackHandler(enabled = screen == AppScreen.WORKOUT_DETAIL) {
-        screen = AppScreen.WORKOUTS
-    }
     BackHandler(enabled = screen == AppScreen.WORKOUT_SESSION) {
         screen = AppScreen.WORKOUTS
     }
     BackHandler(enabled = screen == AppScreen.HISTORY_SESSION) {
-        screen = AppScreen.WORKOUTS
+        screen = AppScreen.COMPLETED_WORKOUTS
+    }
+    BackHandler(enabled = screen == AppScreen.COMPLETED_WORKOUTS) {
+        screen = AppScreen.MORE
     }
     BackHandler(enabled = screen == AppScreen.EXERCISE_PICKER) {
-        screen = AppScreen.WORKOUT_DETAIL
+        screen = AppScreen.WORKOUTS
     }
     BackHandler(enabled = screen == AppScreen.RULE_DETAIL) {
         screen = AppScreen.RULES
@@ -135,9 +134,7 @@ fun AppNavHost(container: AppContainer) {
             NavigationBar {
                 NavigationBarItem(
                     selected = screen == AppScreen.WORKOUTS ||
-                        screen == AppScreen.WORKOUT_DETAIL ||
                         screen == AppScreen.WORKOUT_SESSION ||
-                        screen == AppScreen.HISTORY_SESSION ||
                         screen == AppScreen.EXERCISE_PICKER,
                     onClick = { screen = AppScreen.WORKOUTS },
                     icon = { Text("Т") },
@@ -171,7 +168,9 @@ fun AppNavHost(container: AppContainer) {
                 NavigationBarItem(
                     selected = screen == AppScreen.MORE ||
                         screen == AppScreen.PROGRESS ||
-                        screen == AppScreen.DATA,
+                        screen == AppScreen.DATA ||
+                        screen == AppScreen.COMPLETED_WORKOUTS ||
+                        screen == AppScreen.HISTORY_SESSION,
                     onClick = { screen = AppScreen.MORE },
                     icon = { Text("Е") },
                     label = { Text(stringResource(R.string.menu_more)) },
@@ -188,20 +187,24 @@ fun AppNavHost(container: AppContainer) {
                         selectedSessionId = id
                         screen = AppScreen.WORKOUT_SESSION
                     },
-                    onWorkoutClick = { id ->
-                        selectedWorkoutId = id
-                        screen = AppScreen.WORKOUT_DETAIL
+                    onAddExercise = { workoutId ->
+                        selectedWorkoutId = workoutId
+                        screen = AppScreen.EXERCISE_PICKER
                     },
-                    onHistorySessionClick = { id ->
-                        selectedHistorySessionId = id
-                        screen = AppScreen.HISTORY_SESSION
+                    onEditExercise = { workoutId, exerciseId ->
+                        selectedWorkoutId = workoutId
+                        selectedId = exerciseId
+                        exerciseDetailReturn = AppScreen.WORKOUTS
+                        pendingWorkoutId = 0L
+                        exerciseFormToken += 1
+                        screen = AppScreen.EXERCISE_DETAIL
                     },
                 )
 
                 AppScreen.HISTORY_SESSION -> HistorySessionRoute(
                     container = container,
                     sessionId = selectedHistorySessionId,
-                    onBack = { screen = AppScreen.WORKOUTS },
+                    onBack = { screen = AppScreen.COMPLETED_WORKOUTS },
                 )
 
                 AppScreen.WORKOUT_SESSION -> WorkoutSessionRoute(
@@ -211,24 +214,10 @@ fun AppNavHost(container: AppContainer) {
                     onBack = { screen = AppScreen.WORKOUTS },
                 )
 
-                AppScreen.WORKOUT_DETAIL -> WorkoutDetailRoute(
-                    container = container,
-                    workoutId = selectedWorkoutId,
-                    onBack = { screen = AppScreen.WORKOUTS },
-                    onAddExercise = { screen = AppScreen.EXERCISE_PICKER },
-                    onEditExercise = { exerciseId ->
-                        selectedId = exerciseId
-                        exerciseDetailReturn = AppScreen.WORKOUT_DETAIL
-                        pendingWorkoutId = 0L
-                        exerciseFormToken += 1
-                        screen = AppScreen.EXERCISE_DETAIL
-                    },
-                )
-
                 AppScreen.EXERCISE_PICKER -> ExercisePickerRoute(
                     container = container,
                     workoutId = selectedWorkoutId,
-                    onBack = { screen = AppScreen.WORKOUT_DETAIL },
+                    onBack = { screen = AppScreen.WORKOUTS },
                     onCreateNew = {
                         selectedId = 0L
                         exerciseDetailReturn = AppScreen.EXERCISE_PICKER
@@ -236,7 +225,7 @@ fun AppNavHost(container: AppContainer) {
                         exerciseFormToken += 1
                         screen = AppScreen.EXERCISE_DETAIL
                     },
-                    onAdded = { screen = AppScreen.WORKOUT_DETAIL },
+                    onAdded = { screen = AppScreen.WORKOUTS },
                 )
 
                 AppScreen.MACHINES -> MachineListRoute(
@@ -299,7 +288,17 @@ fun AppNavHost(container: AppContainer) {
 
                 AppScreen.MORE -> MoreScreen(
                     onProgress = { screen = AppScreen.PROGRESS },
+                    onCompleted = { screen = AppScreen.COMPLETED_WORKOUTS },
                     onData = { screen = AppScreen.DATA },
+                )
+
+                AppScreen.COMPLETED_WORKOUTS -> CompletedWorkoutsRoute(
+                    container = container,
+                    onSessionClick = { id ->
+                        selectedHistorySessionId = id
+                        screen = AppScreen.HISTORY_SESSION
+                    },
+                    onBack = { screen = AppScreen.MORE },
                 )
 
                 AppScreen.DATA -> DataScreen(
@@ -325,7 +324,7 @@ fun AppNavHost(container: AppContainer) {
                             pendingWorkoutId = 0L
                             scope.launch {
                                 container.programRepository.addExercise(workoutId, exerciseId)
-                                screen = AppScreen.WORKOUT_DETAIL
+                                screen = AppScreen.WORKOUTS
                             }
                         }
                     },
@@ -339,14 +338,13 @@ fun AppNavHost(container: AppContainer) {
 private fun WorkoutListRoute(
     container: AppContainer,
     onSessionOpened: (Long) -> Unit,
-    onWorkoutClick: (Long) -> Unit,
-    onHistorySessionClick: (Long) -> Unit,
+    onAddExercise: (Long) -> Unit,
+    onEditExercise: (Long, Long) -> Unit,
 ) {
     val viewModel: WorkoutListViewModel = viewModel(
         factory = workoutListViewModelFactory(
             container.programRepository,
             container.workoutRepository,
-            container.historyRepository,
         ),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -357,7 +355,6 @@ private fun WorkoutListRoute(
         viewModel.events.collect { event ->
             when (event) {
                 is WorkoutListEvent.SessionOpened -> onSessionOpened(event.sessionId)
-                is WorkoutListEvent.HistorySessionOpened -> onHistorySessionClick(event.sessionId)
             }
         }
     }
@@ -370,17 +367,16 @@ private fun WorkoutListRoute(
         onStartWorkout = viewModel::startWorkout,
         onContinueSession = viewModel::openCurrentSession,
         onDeleteOpenSession = viewModel::deleteOpenSession,
-        onSelectProgram = viewModel::selectProgram,
-        onCreateProgram = viewModel::createProgram,
-        onRenameProgram = viewModel::renameProgram,
-        onDeleteProgram = viewModel::deleteProgram,
+        onSelectWorkout = viewModel::selectWorkout,
         onCreateWorkout = viewModel::createWorkout,
-        onWorkoutClick = onWorkoutClick,
-        onHistorySessionClick = viewModel::openHistorySession,
         onRenameWorkout = viewModel::renameWorkout,
         onDeleteWorkout = viewModel::deleteWorkout,
         onMoveWorkout = viewModel::moveWorkout,
         onSetCurrentWorkout = viewModel::setCurrentWorkout,
+        onAddExercise = onAddExercise,
+        onEditExercise = onEditExercise,
+        onRemoveExercise = viewModel::removeExercise,
+        onMoveExercise = viewModel::moveExercise,
     )
 }
 
@@ -459,40 +455,20 @@ private fun HistorySessionRoute(
 }
 
 @Composable
-private fun WorkoutDetailRoute(
+private fun CompletedWorkoutsRoute(
     container: AppContainer,
-    workoutId: Long,
+    onSessionClick: (Long) -> Unit,
     onBack: () -> Unit,
-    onAddExercise: () -> Unit,
-    onEditExercise: (Long) -> Unit,
 ) {
-    val viewModel: WorkoutDetailViewModel = viewModel(
-        key = "workout-$workoutId",
-        factory = workoutDetailViewModelFactory(workoutId, container.programRepository),
+    val viewModel: CompletedWorkoutsViewModel = viewModel(
+        factory = completedWorkoutsViewModelFactory(container.historyRepository),
     )
-    val workout by viewModel.workout.collectAsStateWithLifecycle()
-    val form by viewModel.form.collectAsStateWithLifecycle()
-    val message by viewModel.message.collectAsStateWithLifecycle()
+    val sessions by viewModel.sessions.collectAsStateWithLifecycle()
 
-    LaunchedEffect(viewModel) {
-        viewModel.events.collect { event ->
-            if (event is WorkoutDetailEvent.Deleted) onBack()
-        }
-    }
-
-    WorkoutDetailScreen(
-        workout = workout,
-        form = form,
-        message = message,
-        onMessageShown = viewModel::clearMessage,
+    CompletedWorkoutsScreen(
+        sessions = sessions,
+        onSessionClick = onSessionClick,
         onBack = onBack,
-        onNameChange = viewModel::onNameChange,
-        onSaveName = viewModel::saveName,
-        onAddExercise = onAddExercise,
-        onEditExercise = onEditExercise,
-        onRemoveExercise = viewModel::removeExercise,
-        onMoveExercise = viewModel::moveExercise,
-        onDeleteWorkout = viewModel::deleteWorkout,
     )
 }
 

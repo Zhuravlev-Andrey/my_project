@@ -1,15 +1,7 @@
 package com.example.myapplication.domain.program
 
-data class Program(
-    val id: Long,
-    val name: String,
-    val currentWorkoutId: Long?,
-    val workoutCount: Int,
-)
-
 data class WorkoutSummary(
     val id: Long,
-    val planId: Long,
     val name: String,
     val position: Int,
     val exerciseCount: Int,
@@ -26,7 +18,6 @@ data class WorkoutExerciseItem(
 
 data class WorkoutDetail(
     val id: Long,
-    val planId: Long,
     val name: String,
     val position: Int,
     val isCurrent: Boolean,
@@ -35,9 +26,6 @@ data class WorkoutDetail(
 )
 
 object ProgramValidation {
-    fun validateName(name: String): String? =
-        if (name.isBlank()) "Введите название" else null
-
     fun validateWorkoutName(name: String): String? =
         if (name.isBlank()) "Введите название тренировки" else null
 }

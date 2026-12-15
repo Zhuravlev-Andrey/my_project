@@ -4,10 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.myapplication.domain.history.CompletedSessionSummary
-import com.example.myapplication.domain.history.HistoryRepository
-import com.example.myapplication.domain.program.Program
 import com.example.myapplication.domain.program.ProgramRepository
+import com.example.myapplication.domain.program.WorkoutDetail
 import com.example.myapplication.domain.program.WorkoutSummary
 import com.example.myapplication.domain.workout.OpenSessionInfo
 import com.example.myapplication.domain.workout.WorkoutRepository
@@ -25,47 +23,35 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class WorkoutListUiState(
-    val programs: List<Program> = emptyList(),
-    val selectedProgramId: Long = 0L,
     val workouts: List<WorkoutSummary> = emptyList(),
-    val completedSessions: List<CompletedSessionSummary> = emptyList(),
-) {
-    val selectedProgram: Program? get() = programs.firstOrNull { it.id == selectedProgramId }
-}
+    val selectedWorkoutId: Long = 0L,
+    val selectedWorkout: WorkoutDetail? = null,
+)
 
 sealed interface WorkoutListEvent {
     data class SessionOpened(val sessionId: Long) : WorkoutListEvent
-    data class HistorySessionOpened(val sessionId: Long) : WorkoutListEvent
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WorkoutListViewModel(
     private val repository: ProgramRepository,
     private val workoutRepository: WorkoutRepository,
-    private val historyRepository: HistoryRepository,
 ) : ViewModel() {
 
-    private val selectedProgramId = MutableStateFlow(0L)
+    private val selectedWorkoutId = MutableStateFlow(0L)
 
-    private val programs: StateFlow<List<Program>> = repository.observePrograms()
+    private val workouts: StateFlow<List<WorkoutSummary>> = repository.observeWorkouts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
 
-    private val workouts: StateFlow<List<WorkoutSummary>> = selectedProgramId
+    private val selectedWorkout: StateFlow<WorkoutDetail?> = selectedWorkoutId
         .flatMapLatest { id ->
-            if (id == 0L) flowOf(emptyList()) else repository.observeWorkouts(id)
+            if (id == 0L) flowOf(null) else repository.observeWorkout(id)
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
-
-    private val completedSessions: StateFlow<List<CompletedSessionSummary>> = selectedProgramId
-        .flatMapLatest { id ->
-            if (id == 0L) flowOf(emptyList()) else historyRepository.observeCompletedSessions(id)
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     val uiState: StateFlow<WorkoutListUiState> =
-        combine(programs, selectedProgramId, workouts, completedSessions) {
-                programs, selected, workouts, completed ->
-            WorkoutListUiState(programs, selected, workouts, completed)
+        combine(workouts, selectedWorkoutId, selectedWorkout) { list, selected, detail ->
+            WorkoutListUiState(list, selected, detail)
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -83,51 +69,28 @@ class WorkoutListViewModel(
 
     init {
         viewModelScope.launch {
-            programs.collect { list ->
-                if (list.isNotEmpty() && list.none { it.id == selectedProgramId.value }) {
-                    selectedProgramId.value = list.first().id
+            workouts.collect { list ->
+                val current = list.firstOrNull { it.id == selectedWorkoutId.value }
+                if (current == null) {
+                    selectedWorkoutId.value = list.firstOrNull { it.isCurrent }?.id
+                        ?: list.firstOrNull()?.id
+                        ?: 0L
                 }
             }
         }
     }
 
-    fun selectProgram(id: Long) {
-        selectedProgramId.value = id
-    }
-
-    fun createProgram(name: String) {
-        viewModelScope.launch {
-            repository.createProgram(name)
-                .onSuccess { newId ->
-                    selectedProgramId.value = newId
-                    _message.value = "Программа создана"
-                }
-                .onFailure { _message.value = it.message ?: "Не удалось создать программу" }
-        }
-    }
-
-    fun renameProgram(id: Long, name: String) {
-        viewModelScope.launch {
-            repository.renameProgram(id, name)
-                .onSuccess { _message.value = "Название сохранено" }
-                .onFailure { _message.value = it.message ?: "Не удалось переименовать программу" }
-        }
-    }
-
-    fun deleteProgram(id: Long) {
-        viewModelScope.launch {
-            repository.deleteProgram(id)
-                .onSuccess { _message.value = "Программа удалена" }
-                .onFailure { _message.value = it.message ?: "Не удалось удалить программу" }
-        }
+    fun selectWorkout(id: Long) {
+        selectedWorkoutId.value = id
     }
 
     fun createWorkout(name: String) {
-        val planId = selectedProgramId.value
-        if (planId == 0L) return
         viewModelScope.launch {
-            repository.createWorkout(planId, name)
-                .onSuccess { _message.value = "Тренировка создана" }
+            repository.createWorkout(name)
+                .onSuccess { newId ->
+                    selectedWorkoutId.value = newId
+                    _message.value = "Тренировка создана"
+                }
                 .onFailure { _message.value = it.message ?: "Не удалось создать тренировку" }
         }
     }
@@ -149,29 +112,41 @@ class WorkoutListViewModel(
     }
 
     fun moveWorkout(id: Long, offset: Int) {
-        val planId = selectedProgramId.value
-        if (planId == 0L) return
         viewModelScope.launch {
-            repository.moveWorkout(planId, id, offset)
+            repository.moveWorkout(id, offset)
                 .onFailure { _message.value = it.message ?: "Не удалось переставить тренировку" }
         }
     }
 
     fun setCurrentWorkout(id: Long) {
-        val planId = selectedProgramId.value
-        if (planId == 0L) return
         viewModelScope.launch {
-            repository.setCurrentWorkout(planId, id)
+            repository.setCurrentWorkout(id)
                 .onSuccess { _message.value = "Текущая тренировка изменена" }
                 .onFailure { _message.value = it.message ?: "Не удалось выбрать тренировку" }
         }
     }
 
-    fun startWorkout() {
-        val planId = selectedProgramId.value
-        if (planId == 0L) return
+    fun removeExercise(workoutExerciseId: Long) {
+        val workoutId = selectedWorkoutId.value
+        if (workoutId == 0L) return
         viewModelScope.launch {
-            workoutRepository.startCurrentWorkout(planId)
+            repository.removeExercise(workoutId, workoutExerciseId)
+                .onFailure { _message.value = it.message ?: "Не удалось убрать упражнение" }
+        }
+    }
+
+    fun moveExercise(workoutExerciseId: Long, offset: Int) {
+        val workoutId = selectedWorkoutId.value
+        if (workoutId == 0L) return
+        viewModelScope.launch {
+            repository.moveExercise(workoutId, workoutExerciseId, offset)
+                .onFailure { _message.value = it.message ?: "Не удалось переставить упражнение" }
+        }
+    }
+
+    fun startWorkout() {
+        viewModelScope.launch {
+            workoutRepository.startCurrentWorkout()
                 .onSuccess { _events.send(WorkoutListEvent.SessionOpened(it)) }
                 .onFailure { _message.value = it.message ?: "Не удалось начать тренировку" }
         }
@@ -195,10 +170,6 @@ class WorkoutListViewModel(
         _message.value = null
     }
 
-    fun openHistorySession(sessionId: Long) {
-        viewModelScope.launch { _events.send(WorkoutListEvent.HistorySessionOpened(sessionId)) }
-    }
-
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
     }
@@ -207,7 +178,6 @@ class WorkoutListViewModel(
 fun workoutListViewModelFactory(
     repository: ProgramRepository,
     workoutRepository: WorkoutRepository,
-    historyRepository: HistoryRepository,
 ) = viewModelFactory {
-    initializer { WorkoutListViewModel(repository, workoutRepository, historyRepository) }
+    initializer { WorkoutListViewModel(repository, workoutRepository) }
 }

@@ -1,11 +1,6 @@
 package com.example.myapplication
 
 import androidx.lifecycle.viewModelScope
-import com.example.myapplication.domain.history.CompletedSessionSummary
-import com.example.myapplication.domain.history.ExerciseHistoryEntry
-import com.example.myapplication.domain.history.HistoryRepository
-import com.example.myapplication.domain.history.HistorySession
-import com.example.myapplication.domain.program.Program
 import com.example.myapplication.domain.program.ProgramRepository
 import com.example.myapplication.domain.program.WorkoutDetail
 import com.example.myapplication.domain.program.WorkoutSummary
@@ -31,13 +26,9 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class WorkoutListViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
-    private val programs = listOf(
-        Program(id = 1, name = "Первая", currentWorkoutId = null, workoutCount = 0),
-        Program(id = 2, name = "Вторая", currentWorkoutId = null, workoutCount = 0),
-    )
-    private val completed = mapOf(
-        1L to listOf(CompletedSessionSummary(10, "A", "2026-12-12", 2000)),
-        2L to listOf(CompletedSessionSummary(20, "B", "2026-12-11", 1000)),
+    private val workouts = listOf(
+        WorkoutSummary(id = 1, name = "A", position = 1, exerciseCount = 0, isCurrent = false),
+        WorkoutSummary(id = 2, name = "B", position = 2, exerciseCount = 0, isCurrent = true),
     )
 
     @Before
@@ -51,48 +42,62 @@ class WorkoutListViewModelTest {
     }
 
     @Test
-    fun showsCompletedSessionsForSelectedProgram() = runTest(dispatcher.scheduler) {
+    fun selectsCurrentWorkoutByDefault() = runTest(dispatcher.scheduler) {
         val viewModel = WorkoutListViewModel(
             repository = FakeProgramRepository(),
             workoutRepository = FakeWorkoutRepository(),
-            historyRepository = FakeHistoryRepository(),
         )
         val job = launch { viewModel.uiState.collect { } }
         advanceUntilIdle()
 
-        assertEquals(listOf(10L), viewModel.uiState.value.completedSessions.map { it.sessionId })
+        assertEquals(listOf(1L, 2L), viewModel.uiState.value.workouts.map { it.id })
+        assertEquals(2L, viewModel.uiState.value.selectedWorkoutId)
 
-        viewModel.selectProgram(2)
+        job.cancel()
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun selectingChipChangesSelectedWorkout() = runTest(dispatcher.scheduler) {
+        val viewModel = WorkoutListViewModel(
+            repository = FakeProgramRepository(),
+            workoutRepository = FakeWorkoutRepository(),
+        )
+        val job = launch { viewModel.uiState.collect { } }
         advanceUntilIdle()
 
-        assertEquals(listOf(20L), viewModel.uiState.value.completedSessions.map { it.sessionId })
+        viewModel.selectWorkout(1)
+        advanceUntilIdle()
+
+        assertEquals(1L, viewModel.uiState.value.selectedWorkoutId)
+        assertEquals("A", viewModel.uiState.value.selectedWorkout?.name)
 
         job.cancel()
         viewModel.viewModelScope.cancel()
     }
 
     private inner class FakeProgramRepository : ProgramRepository {
-        override fun observePrograms(): Flow<List<Program>> = flowOf(programs)
-        override fun observeProgram(id: Long): Flow<Program?> =
-            flowOf(programs.firstOrNull { it.id == id })
+        override fun observeWorkouts(): Flow<List<WorkoutSummary>> = flowOf(workouts)
+        override fun observeWorkout(id: Long): Flow<WorkoutDetail?> = flowOf(
+            workouts.firstOrNull { it.id == id }?.let {
+                WorkoutDetail(
+                    id = it.id,
+                    name = it.name,
+                    position = it.position,
+                    isCurrent = it.isCurrent,
+                    hasSessions = false,
+                    exercises = emptyList(),
+                )
+            },
+        )
 
-        override suspend fun createProgram(name: String): Result<Long> = Result.success(1)
-        override suspend fun renameProgram(id: Long, name: String): Result<Unit> = Result.success(Unit)
-        override suspend fun deleteProgram(id: Long): Result<Unit> = Result.success(Unit)
-        override fun observeWorkouts(planId: Long): Flow<List<WorkoutSummary>> = flowOf(emptyList())
-        override fun observeWorkout(id: Long): Flow<WorkoutDetail?> = flowOf(null)
-        override suspend fun createWorkout(planId: Long, name: String): Result<Long> =
-            Result.success(1)
+        override suspend fun createWorkout(name: String): Result<Long> = Result.success(1)
         override suspend fun renameWorkout(id: Long, name: String): Result<Unit> =
             Result.success(Unit)
         override suspend fun deleteWorkout(id: Long): Result<Unit> = Result.success(Unit)
-        override suspend fun moveWorkout(
-            planId: Long,
-            workoutId: Long,
-            offset: Int,
-        ): Result<Unit> = Result.success(Unit)
-        override suspend fun setCurrentWorkout(planId: Long, workoutId: Long): Result<Unit> =
+        override suspend fun moveWorkout(workoutId: Long, offset: Int): Result<Unit> =
             Result.success(Unit)
+        override suspend fun setCurrentWorkout(workoutId: Long): Result<Unit> = Result.success(Unit)
         override suspend fun addExercise(workoutId: Long, exerciseId: Long): Result<Long> =
             Result.success(1)
         override suspend fun removeExercise(
@@ -106,21 +111,9 @@ class WorkoutListViewModelTest {
         ): Result<Unit> = Result.success(Unit)
     }
 
-    private inner class FakeHistoryRepository : HistoryRepository {
-        override fun observeCompletedSessions(planId: Long): Flow<List<CompletedSessionSummary>> =
-            flowOf(completed[planId].orEmpty())
-
-        override suspend fun loadSessionDetails(sessionId: Long): HistorySession? = null
-
-        override suspend fun loadExerciseHistory(
-            exerciseId: Long,
-            excludeSessionId: Long?,
-        ): List<ExerciseHistoryEntry> = emptyList()
-    }
-
     private inner class FakeWorkoutRepository : WorkoutRepository {
         override fun observeOpenSession(): Flow<OpenSessionInfo?> = flowOf(null)
-        override suspend fun startCurrentWorkout(planId: Long): Result<Long> = Result.success(1)
+        override suspend fun startCurrentWorkout(): Result<Long> = Result.success(1)
         override suspend fun loadSession(
             sessionId: Long,
         ): com.example.myapplication.domain.workout.WorkoutSession? = null

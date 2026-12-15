@@ -10,12 +10,9 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface HistoryDao {
     @Query(
-        "SELECT s.* FROM session s " +
-            "JOIN workout w ON w.id = s.workout_id " +
-            "WHERE s.finished_at IS NOT NULL AND w.plan_id = :planId " +
-            "ORDER BY s.started_at DESC",
+        "SELECT * FROM session WHERE finished_at IS NOT NULL ORDER BY started_at DESC",
     )
-    fun observeCompletedSessions(planId: Long): Flow<List<SessionEntity>>
+    fun observeCompletedSessions(): Flow<List<SessionEntity>>
 
     @Query("SELECT * FROM session WHERE id = :sessionId AND finished_at IS NOT NULL")
     suspend fun getFinishedSession(sessionId: Long): SessionEntity?

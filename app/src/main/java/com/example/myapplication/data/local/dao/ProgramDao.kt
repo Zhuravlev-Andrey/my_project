@@ -4,17 +4,13 @@ import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
-import com.example.myapplication.data.local.entity.PlanEntity
+import com.example.myapplication.data.local.entity.AppStateEntity
 import com.example.myapplication.data.local.entity.WorkoutEntity
 import com.example.myapplication.data.local.entity.WorkoutExerciseEntity
 import kotlinx.coroutines.flow.Flow
-
-data class ProgramWithCount(
-    @Embedded val plan: PlanEntity,
-    @ColumnInfo(name = "workout_count") val workoutCount: Int,
-)
 
 data class WorkoutWithCount(
     @Embedded val workout: WorkoutEntity,
@@ -30,53 +26,45 @@ data class WorkoutExerciseWithName(
 @Dao
 abstract class ProgramDao {
     @Query(
-        "SELECT p.*, (SELECT COUNT(*) FROM workout w WHERE w.plan_id = p.id) AS workout_count " +
-            "FROM plan p ORDER BY p.id",
+        "SELECT w.*, " +
+            "(SELECT COUNT(*) FROM workout_exercise we WHERE we.workout_id = w.id) AS exercise_count " +
+            "FROM workout w ORDER BY w.position",
     )
-    abstract fun observePrograms(): Flow<List<ProgramWithCount>>
+    abstract fun observeWorkouts(): Flow<List<WorkoutWithCount>>
 
-    @Query(
-        "SELECT p.*, (SELECT COUNT(*) FROM workout w WHERE w.plan_id = p.id) AS workout_count " +
-            "FROM plan p WHERE p.id = :id",
-    )
-    abstract fun observeProgram(id: Long): Flow<ProgramWithCount?>
+    @Query("SELECT * FROM app_state WHERE id = :id")
+    abstract fun observeAppState(id: Long = AppStateEntity.SINGLETON_ID): Flow<AppStateEntity?>
 
-    @Query("SELECT * FROM plan WHERE id = :id")
-    abstract suspend fun getPlan(id: Long): PlanEntity?
+    @Query("SELECT * FROM app_state WHERE id = :id")
+    abstract suspend fun getAppState(id: Long = AppStateEntity.SINGLETON_ID): AppStateEntity?
 
-    @Query("SELECT COUNT(*) FROM plan")
-    abstract suspend fun countPrograms(): Int
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertAppStateIfMissing(state: AppStateEntity)
 
-    @Insert
-    abstract suspend fun insertProgram(plan: PlanEntity): Long
-
-    @Query("UPDATE plan SET name = :name WHERE id = :id")
-    abstract suspend fun updateProgramName(id: Long, name: String)
-
-    @Query("UPDATE plan SET current_workout_id = :workoutId WHERE id = :id")
+    @Query("UPDATE app_state SET current_workout_id = :workoutId WHERE id = :id")
     abstract suspend fun updateCurrentWorkout(id: Long, workoutId: Long?)
 
     @Query(
         "SELECT w.*, " +
             "(SELECT COUNT(*) FROM workout_exercise we WHERE we.workout_id = w.id) AS exercise_count " +
-            "FROM workout w WHERE w.plan_id = :planId ORDER BY w.position",
+            "FROM workout w WHERE w.id = :id",
     )
-    abstract fun observeWorkouts(planId: Long): Flow<List<WorkoutWithCount>>
+    abstract fun observeWorkout(id: Long): Flow<WorkoutWithCount?>
 
     @Query("SELECT * FROM workout WHERE id = :id")
-    abstract fun observeWorkout(id: Long): Flow<WorkoutEntity?>
+    abstract fun observeWorkoutEntity(id: Long): Flow<WorkoutEntity?>
 
     @Query("SELECT * FROM workout WHERE id = :id")
     abstract suspend fun getWorkout(id: Long): WorkoutEntity?
 
-    @Query("SELECT id FROM workout WHERE plan_id = :planId ORDER BY position")
-    abstract suspend fun getWorkoutIds(planId: Long): List<Long>
+    @Query("SELECT id FROM workout ORDER BY position")
+    abstract suspend fun getWorkoutIds(): List<Long>
 
-    @Query("SELECT * FROM workout WHERE plan_id = :planId ORDER BY position")
-    abstract suspend fun getWorkouts(planId: Long): List<WorkoutEntity>
+    @Query("SELECT * FROM workout ORDER BY position")
+    abstract suspend fun getWorkouts(): List<WorkoutEntity>
 
-    @Query("SELECT COALESCE(MAX(position), 0) FROM workout WHERE plan_id = :planId")
-    abstract suspend fun maxWorkoutPosition(planId: Long): Int
+    @Query("SELECT COALESCE(MAX(position), 0) FROM workout")
+    abstract suspend fun maxWorkoutPosition(): Int
 
     @Insert
     abstract suspend fun insertWorkout(workout: WorkoutEntity): Long
@@ -124,24 +112,25 @@ abstract class ProgramDao {
     abstract suspend fun deleteWorkoutExercise(id: Long, workoutId: Long)
 
     @Transaction
-    open suspend fun createWorkoutOrdered(planId: Long, name: String): Result<Long> {
-        val plan = getPlan(planId)
-            ?: return Result.failure(IllegalArgumentException("Программа не найдена"))
-        val position = maxWorkoutPosition(planId) + 1
-        val id = insertWorkout(WorkoutEntity(planId = planId, name = name, position = position))
-        if (plan.currentWorkoutId == null) {
-            updateCurrentWorkout(planId, id)
+    open suspend fun createWorkoutOrdered(name: String): Result<Long> {
+        ensureAppState()
+        val position = maxWorkoutPosition() + 1
+        val id = insertWorkout(WorkoutEntity(name = name, position = position))
+        val state = getAppState()
+        if (state?.currentWorkoutId == null) {
+            updateCurrentWorkout(AppStateEntity.SINGLETON_ID, id)
         }
         return Result.success(id)
     }
 
     @Transaction
-    open suspend fun moveWorkoutOrdered(
-        planId: Long,
-        workoutId: Long,
-        offset: Int,
-    ): Result<Unit> {
-        val workouts = getWorkouts(planId)
+    open suspend fun ensureAppState() {
+        insertAppStateIfMissing(AppStateEntity())
+    }
+
+    @Transaction
+    open suspend fun moveWorkoutOrdered(workoutId: Long, offset: Int): Result<Unit> {
+        val workouts = getWorkouts()
         val index = workouts.indexOfFirst { it.id == workoutId }
         val targetIndex = index + offset
         if (index < 0 || targetIndex !in workouts.indices) {
@@ -157,16 +146,16 @@ abstract class ProgramDao {
 
     @Transaction
     open suspend fun deleteWorkoutChecked(id: Long): Result<Unit> {
-        val workout = getWorkout(id)
-            ?: return Result.failure(IllegalArgumentException("Тренировка не найдена"))
+        getWorkout(id) ?: return Result.failure(IllegalArgumentException("Тренировка не найдена"))
         if (countSessions(id) > 0) {
             return Result.failure(
                 IllegalStateException("Нельзя удалить тренировку: по ней есть история"),
             )
         }
-        val plan = getPlan(workout.planId)
-        if (plan?.currentWorkoutId == id) {
-            updateCurrentWorkout(workout.planId, null)
+        ensureAppState()
+        val state = getAppState()
+        if (state?.currentWorkoutId == id) {
+            updateCurrentWorkout(AppStateEntity.SINGLETON_ID, null)
         }
         deleteWorkoutById(id)
         return Result.success(Unit)
@@ -205,37 +194,4 @@ abstract class ProgramDao {
         updateWorkoutExercisePosition(moving.id, target.position)
         return Result.success(Unit)
     }
-
-    @Transaction
-    open suspend fun deleteProgramWithHistory(planId: Long) {
-        updateCurrentWorkout(planId, null)
-        deleteSessionSetsOfPlan(planId)
-        deleteSessionExercisesOfPlan(planId)
-        deleteSessionsOfPlan(planId)
-        deletePlanById(planId)
-    }
-
-    @Query(
-        "DELETE FROM session_set WHERE session_exercise_id IN (" +
-            "SELECT se.id FROM session_exercise se " +
-            "JOIN session s ON s.id = se.session_id " +
-            "JOIN workout w ON w.id = s.workout_id WHERE w.plan_id = :planId)",
-    )
-    abstract suspend fun deleteSessionSetsOfPlan(planId: Long)
-
-    @Query(
-        "DELETE FROM session_exercise WHERE session_id IN (" +
-            "SELECT s.id FROM session s JOIN workout w ON w.id = s.workout_id " +
-            "WHERE w.plan_id = :planId)",
-    )
-    abstract suspend fun deleteSessionExercisesOfPlan(planId: Long)
-
-    @Query(
-        "DELETE FROM session WHERE workout_id IN " +
-            "(SELECT id FROM workout WHERE plan_id = :planId)",
-    )
-    abstract suspend fun deleteSessionsOfPlan(planId: Long)
-
-    @Query("DELETE FROM plan WHERE id = :id")
-    abstract suspend fun deletePlanById(id: Long)
 }

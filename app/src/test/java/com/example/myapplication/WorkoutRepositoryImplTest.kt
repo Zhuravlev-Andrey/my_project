@@ -2,7 +2,6 @@ package com.example.myapplication
 
 import com.example.myapplication.data.local.entity.ExerciseEntity
 import com.example.myapplication.data.local.entity.MachineEntity
-import com.example.myapplication.data.local.entity.PlanEntity
 import com.example.myapplication.data.local.entity.ProgressionRuleRowEntity
 import com.example.myapplication.data.local.entity.WeightOptionEntity
 import com.example.myapplication.data.local.entity.WorkoutEntity
@@ -22,8 +21,8 @@ class WorkoutRepositoryImplTest {
     private val repository = WorkoutRepositoryImpl(dao, progressionRepository)
 
     private fun seedWorkout() {
-        dao.plan = PlanEntity(id = 1, name = "Фулбади", currentWorkoutId = 10)
-        dao.workout = WorkoutEntity(id = 10, planId = 1, name = "A", position = 1)
+        dao.currentWorkoutId = 10
+        dao.workout = WorkoutEntity(id = 10, name = "A", position = 1)
         dao.workoutIds = listOf(10, 20)
         dao.workoutExercises = listOf(
             WorkoutExerciseEntity(id = 100, workoutId = 10, exerciseId = 5, position = 1),
@@ -59,7 +58,7 @@ class WorkoutRepositoryImplTest {
     fun startCreatesSessionWithSnapshot() = runTest {
         seedWorkout()
 
-        val sessionId = repository.startCurrentWorkout(1).getOrThrow()
+        val sessionId = repository.startCurrentWorkout().getOrThrow()
 
         val session = repository.loadSession(sessionId)
         assertNotNull(session)
@@ -72,9 +71,9 @@ class WorkoutRepositoryImplTest {
     @Test
     fun startReturnsExistingOpenSession() = runTest {
         seedWorkout()
-        val first = repository.startCurrentWorkout(1).getOrThrow()
+        val first = repository.startCurrentWorkout().getOrThrow()
 
-        val second = repository.startCurrentWorkout(1).getOrThrow()
+        val second = repository.startCurrentWorkout().getOrThrow()
 
         assertEquals(first, second)
     }
@@ -82,7 +81,7 @@ class WorkoutRepositoryImplTest {
     @Test
     fun savingFirstSetCreatesMaxWithoutBaseWeight() = runTest {
         seedWorkout()
-        val sessionId = repository.startCurrentWorkout(1).getOrThrow()
+        val sessionId = repository.startCurrentWorkout().getOrThrow()
         val exercise = repository.loadSession(sessionId)!!.exercises.first()
 
         repository.saveSet(
@@ -111,19 +110,19 @@ class WorkoutRepositoryImplTest {
     @Test
     fun finishingSessionShiftsCurrentWorkout() = runTest {
         seedWorkout()
-        val sessionId = repository.startCurrentWorkout(1).getOrThrow()
+        val sessionId = repository.startCurrentWorkout().getOrThrow()
 
         val result = repository.finishSession(sessionId).getOrThrow()
 
         assertNotNull(dao.sessions.getValue(sessionId).finishedAt)
         assertEquals(20L, result.nextWorkoutId)
-        assertEquals(20L, dao.plan!!.currentWorkoutId)
+        assertEquals(20L, dao.currentWorkoutId)
     }
 
     @Test
     fun finishedSessionCannotChangeSets() = runTest {
         seedWorkout()
-        val sessionId = repository.startCurrentWorkout(1).getOrThrow()
+        val sessionId = repository.startCurrentWorkout().getOrThrow()
         val exercise = repository.loadSession(sessionId)!!.exercises.first()
         repository.finishSession(sessionId).getOrThrow()
 

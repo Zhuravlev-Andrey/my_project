@@ -41,15 +41,14 @@ class AppDatabaseSchemaTest {
     }
 
     @Test
-    fun deletingCurrentWorkoutSetsPlanReferenceToNull() = runBlocking {
+    fun deletingCurrentWorkoutSetsAppStateReferenceToNull() = runBlocking {
         val db = database.openHelper.writableDatabase
-        db.execSQL("INSERT INTO plan (id, name, current_workout_id) VALUES (1, 'Фулбади', NULL)")
-        db.execSQL("INSERT INTO workout (id, plan_id, name, position) VALUES (1, 1, 'A', 1)")
-        db.execSQL("UPDATE plan SET current_workout_id = 1 WHERE id = 1")
+        db.execSQL("INSERT INTO workout (id, name, position) VALUES (1, 'A', 1)")
+        db.execSQL("INSERT INTO app_state (id, current_workout_id) VALUES (1, 1)")
 
         db.execSQL("DELETE FROM workout WHERE id = 1")
 
-        val cursor = db.query("SELECT current_workout_id FROM plan WHERE id = 1")
+        val cursor = db.query("SELECT current_workout_id FROM app_state WHERE id = 1")
         cursor.moveToFirst()
         assertNull(if (cursor.isNull(0)) null else cursor.getLong(0))
         cursor.close()

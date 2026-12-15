@@ -16,7 +16,7 @@
 | [ADR-012](ADR-012-disable-cloud-backup.md) | Отключение облачного backup | Принято |
 | [ADR-013](ADR-013-set-kind-progression.md) | Роль подхода `SetKind` и прогрессия | Принято; заменён ADR-023 в части `EXTRA`, ADR-028 в части `WARMUP`, ADR-029 в части ролей |
 | [ADR-014](ADR-014-history-snapshots.md) | Исторические снимки вместо жёстких ссылок | Принято |
-| [ADR-015](ADR-015-current-workout-id.md) | Текущая тренировка в `plan.current_workout_id` | Принято |
+| [ADR-015](ADR-015-current-workout-id.md) | Текущая тренировка в `plan.current_workout_id` | Заменён ADR-034 в части хранения текущей |
 | [ADR-016](ADR-016-session-local-date.md) | Локальная дата сессии | Принято |
 | [ADR-017](ADR-017-remove-unused-fields.md) | Удаление неиспользуемых полей | Принято |
 | [ADR-018](ADR-018-cascade-delete-program-history.md) | Каскадное удаление программы с историей | Отклонено (заменено ADR-024) |
@@ -32,9 +32,10 @@
 | [ADR-028](ADR-028-remove-warmup.md) | Удаление роли `WARMUP` | Предложено |
 | [ADR-029](ADR-029-rule-owned-scheme.md) | Схема подходов принадлежит правилу прогрессии | Принято |
 | [ADR-030](ADR-030-body-weight-table.md) | Вес тела отдельной append-only таблицей | Принято |
-| [ADR-031](ADR-031-multiple-programs.md) | Поддержка нескольких программ | Принято |
+| [ADR-031](ADR-031-multiple-programs.md) | Поддержка нескольких программ | Отклонено (заменено ADR-034) |
 | [ADR-032](ADR-032-remove-machine-type.md) | Убрать тип тренажёра | Принято |
 | [ADR-033](ADR-033-rejection-marker-outside-room.md) | Отметка отклонения рекомендации вне Room | Принято |
+| [ADR-034](ADR-034-workout-as-top-level.md) | Тренировка как верхний уровень, отказ от программ | Принято |
 
 Новые ADR получают статус «предложено» до реализации и проверки. После реализации статус
 меняется на «принято»; отложенные решения остаются «отложено» с указанием этапа. Заменённые ADR

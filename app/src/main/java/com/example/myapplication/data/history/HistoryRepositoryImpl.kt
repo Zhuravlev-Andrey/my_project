@@ -17,8 +17,8 @@ class HistoryRepositoryImpl(
     private val historyDao: HistoryDao,
 ) : HistoryRepository {
 
-    override fun observeCompletedSessions(planId: Long): Flow<List<CompletedSessionSummary>> =
-        historyDao.observeCompletedSessions(planId).map { sessions ->
+    override fun observeCompletedSessions(): Flow<List<CompletedSessionSummary>> =
+        historyDao.observeCompletedSessions().map { sessions ->
             sessions.map { it.toSummary() }
         }
 

@@ -8,12 +8,6 @@ import org.junit.Test
 
 class ProgramDomainTest {
     @Test
-    fun blankProgramNameIsRejected() {
-        assertEquals("Введите название", ProgramValidation.validateName("  "))
-        assertNull(ProgramValidation.validateName("Фулбади"))
-    }
-
-    @Test
     fun blankWorkoutNameIsRejected() {
         assertEquals(
             "Введите название тренировки",

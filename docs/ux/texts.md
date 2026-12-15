@@ -27,7 +27,7 @@
 | `title_rules` | Правила прогрессии |
 | `title_data` | Данные |
 
-## Тренировки и программа
+## Тренировки
 
 | Строка | Текст |
 |---|---|
@@ -38,17 +38,16 @@
 | `today_finish_unfinished` | Завершить |
 | `today_unfinished_title` | Незавершённая тренировка |
 | `today_unfinished_body` | Начата %1$s |
-| `today_no_program_title` | Пока нет программы |
-| `today_no_program_body` | Создайте программу и добавьте тренировки. |
-| `today_create_program` | Создать программу |
-| `today_no_workouts` | В программе пока нет тренировок |
-| `program_name` | Программа |
-| `program_add` | Добавить программу |
-| `program_rename` | Переименовать |
-| `program_delete` | Удалить |
-| `program_delete_confirm` | Удалить программу? История тренировок останется, шаблоны и программа удалятся. |
-| `program_delete_last` | Нельзя удалить единственную программу. |
-| `program_add_workout` | Добавить тренировку |
+| `today_no_workouts_title` | Пока нет тренировок |
+| `today_no_workouts_body` | Создайте тренировку и добавьте упражнения. |
+| `today_create_workout` | Создать тренировку |
+| `today_workout_empty` | В тренировке пока нет упражнений |
+| `workout_add` | Добавить тренировку |
+| `workout_rename` | Переименовать |
+| `workout_delete` | Удалить |
+| `workout_delete_confirm` | Удалить тренировку? Это действие нельзя отменить. |
+| `workout_delete_used` | Нельзя удалить тренировку: по ней есть завершённые сессии. |
+| `workout_make_current` | Сделать текущей |
 | `program_current` | Текущая |
 | `workout_reorder_hint` | Зажмите и перетащите, чтобы изменить порядок |
 | `workout_open` | Открыть тренировку |
@@ -79,7 +78,7 @@
 | `exercise_rule_empty` | Без правила: вес не прогрессирует. |
 | `exercise_no_rule` | Без прогрессии |
 | `exercise_delete` | Удалить упражнение |
-| `delete_used` | Нельзя удалить: запись используется в программе или истории. |
+| `delete_used` | Нельзя удалить: запись используется в тренировке или истории. |
 
 ## Тренировка
 

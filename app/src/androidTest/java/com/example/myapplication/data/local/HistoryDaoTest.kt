@@ -28,10 +28,8 @@ class HistoryDaoTest {
             "INSERT INTO exercise (id, machine_id, name, technique, rest_seconds, " +
                 "progression_rule_id) VALUES (1, 1, 'Жим лёжа', NULL, 60, NULL)",
         )
-        db.execSQL("INSERT INTO plan (id, name, current_workout_id) VALUES (1, 'План', NULL)")
-        db.execSQL("INSERT INTO plan (id, name, current_workout_id) VALUES (2, 'Другой', NULL)")
-        db.execSQL("INSERT INTO workout (id, plan_id, name, position) VALUES (10, 1, 'A', 1)")
-        db.execSQL("INSERT INTO workout (id, plan_id, name, position) VALUES (20, 2, 'B', 1)")
+        db.execSQL("INSERT INTO workout (id, name, position) VALUES (10, 'A', 1)")
+        db.execSQL("INSERT INTO workout (id, name, position) VALUES (20, 'B', 2)")
         db.execSQL(
             "INSERT INTO session (id, workout_id, workout_name, started_at, finished_at, " +
                 "local_date) VALUES (100, 10, 'A', 1000, 2000, '2026-12-10')",
@@ -83,10 +81,10 @@ class HistoryDaoTest {
     }
 
     @Test
-    fun observesOnlyFinishedSessionsOfPlanOrderedByStart() = runBlocking {
-        val sessions = database.historyDao().observeCompletedSessions(1).first()
+    fun observesAllFinishedSessionsOrderedByStart() = runBlocking {
+        val sessions = database.historyDao().observeCompletedSessions().first()
 
-        assertEquals(listOf(300L, 100L), sessions.map { it.id })
+        assertEquals(listOf(400L, 300L, 100L), sessions.map { it.id })
     }
 
     @Test

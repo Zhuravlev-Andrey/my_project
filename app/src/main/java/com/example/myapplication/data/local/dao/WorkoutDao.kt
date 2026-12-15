@@ -9,7 +9,6 @@ import com.example.myapplication.data.local.entity.BodyWeightEntity
 import com.example.myapplication.data.local.entity.ExerciseEntity
 import com.example.myapplication.data.local.entity.ExerciseMaxEntity
 import com.example.myapplication.data.local.entity.MachineEntity
-import com.example.myapplication.data.local.entity.PlanEntity
 import com.example.myapplication.data.local.entity.ProgressionRuleRowEntity
 import com.example.myapplication.data.local.entity.SessionEntity
 import com.example.myapplication.data.local.entity.SessionExerciseEntity
@@ -42,14 +41,14 @@ abstract class WorkoutDao {
     @Query("SELECT * FROM workout WHERE id = :id")
     abstract suspend fun getWorkout(id: Long): WorkoutEntity?
 
-    @Query("SELECT * FROM plan WHERE id = :id")
-    abstract suspend fun getPlan(id: Long): PlanEntity?
+    @Query("SELECT current_workout_id FROM app_state WHERE id = 1")
+    abstract suspend fun getCurrentWorkoutId(): Long?
 
-    @Query("SELECT id FROM workout WHERE plan_id = :planId ORDER BY position")
-    abstract suspend fun getWorkoutIds(planId: Long): List<Long>
+    @Query("SELECT id FROM workout ORDER BY position")
+    abstract suspend fun getWorkoutIds(): List<Long>
 
-    @Query("UPDATE plan SET current_workout_id = :workoutId WHERE id = :id")
-    abstract suspend fun updateCurrentWorkout(id: Long, workoutId: Long?)
+    @Query("UPDATE app_state SET current_workout_id = :workoutId WHERE id = 1")
+    abstract suspend fun updateCurrentWorkout(workoutId: Long?)
 
     @Query("SELECT * FROM workout_exercise WHERE workout_id = :workoutId ORDER BY position")
     abstract suspend fun getWorkoutExercises(workoutId: Long): List<WorkoutExerciseEntity>

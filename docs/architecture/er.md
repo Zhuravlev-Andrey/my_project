@@ -1,14 +1,13 @@
-# ER-диаграмма v1
+# ER-диаграмма v3
 
 Уровень детализации: таблицы, ключи и связи; полные поля — в
-`docs/architecture/data-model.md`. Синхронизировано с R-65…R-81 2026-12-10.
+`docs/architecture/data-model.md`. Синхронизировано с R-65…R-83 2026-12-15.
 
 ```mermaid
 erDiagram
     machine ||--o{ weight_option : has
     machine ||--o{ exercise : has
-    plan ||--o{ workout : contains
-    plan |o--o| workout : current
+    app_state |o--o| workout : current
     workout ||--o{ workout_exercise : includes
     exercise ||--o{ workout_exercise : used_in
     progression_rule |o--o{ exercise : applies_to
@@ -40,14 +39,12 @@ erDiagram
         string name
         int rest_seconds
     }
-    plan {
+    app_state {
         int id PK
         int current_workout_id FK
-        string name
     }
     workout {
         int id PK
-        int plan_id FK
         string name
         int position
     }
@@ -116,12 +113,11 @@ erDiagram
     }
 ```
 
-- `session.workout_id` — `RESTRICT`; `CASCADE` не используется, сессии программы удаляются явно
-  (ADR-024, R-35).
+- `session.workout_id` — `RESTRICT`: тренировку с историей удалить нельзя (ADR-024, R-83).
 - `session.workout_name` — снимок названия (ADR-020).
 - `session_set.rir` в MVP отсутствует (R-16).
 - У `machine` нет типа (R-69); `weight_option.value_kg` редактируется (R-69).
 - Строки подходов принадлежат `progression_rule` (ADR-029); ровно одна строка `CALCULATED`
   на правило.
 - `body_weight` — отдельная append-only таблица (R-73, ADR-030).
-- Программ может быть несколько (R-67, ADR-031).
+- Программы удалены; тренировка — верхний уровень, текущая — в `app_state` (R-83, ADR-034).

@@ -2,11 +2,7 @@ package com.example.myapplication.ui.program
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
-import com.example.myapplication.domain.history.CompletedSessionSummary
-import com.example.myapplication.domain.program.Program
 import com.example.myapplication.domain.program.WorkoutDetail
 import com.example.myapplication.domain.program.WorkoutExerciseItem
 import com.example.myapplication.domain.program.WorkoutSummary
@@ -29,78 +25,83 @@ class WorkoutListScreenTest {
                     onStartWorkout = {},
                     onContinueSession = {},
                     onDeleteOpenSession = {},
-                    onSelectProgram = {},
-                    onCreateProgram = {},
-                    onRenameProgram = { _, _ -> },
-                    onDeleteProgram = {},
+                    onSelectWorkout = {},
                     onCreateWorkout = {},
-                    onWorkoutClick = {},
-                    onHistorySessionClick = {},
                     onRenameWorkout = { _, _ -> },
                     onDeleteWorkout = {},
                     onMoveWorkout = { _, _ -> },
                     onSetCurrentWorkout = {},
+                    onAddExercise = {},
+                    onEditExercise = { _, _ -> },
+                    onRemoveExercise = {},
+                    onMoveExercise = { _, _ -> },
                 )
             }
         }
     }
 
     @Test
-    fun emptyProgramsStateShowsCreateAction() {
+    fun emptyStateShowsHint() {
         setContent(WorkoutListUiState())
 
-        composeRule.onNodeWithText("Создать программу").assertIsDisplayed()
+        composeRule.onNodeWithText("Пока нет тренировок. Создайте первую.").assertIsDisplayed()
     }
 
     @Test
-    fun contentShowsProgramAndWorkout() {        setContent(
+    fun chipsShowCurrentIndicator() {
+        setContent(
             WorkoutListUiState(
-                programs = listOf(Program(1, "Фулбади", currentWorkoutId = 10, workoutCount = 1)),
-                selectedProgramId = 1,
                 workouts = listOf(
                     WorkoutSummary(
                         id = 10,
-                        planId = 1,
                         name = "A",
                         position = 1,
-                        exerciseCount = 2,
+                        exerciseCount = 1,
                         isCurrent = true,
+                    ),
+                ),
+                selectedWorkoutId = 10,
+            ),
+        )
+
+        composeRule.onNodeWithText("● A").assertIsDisplayed()
+    }
+
+    @Test
+    fun selectedWorkoutShowsExercises() {
+        setContent(
+            WorkoutListUiState(
+                workouts = listOf(
+                    WorkoutSummary(
+                        id = 10,
+                        name = "A",
+                        position = 1,
+                        exerciseCount = 1,
+                        isCurrent = true,
+                    ),
+                ),
+                selectedWorkoutId = 10,
+                selectedWorkout = WorkoutDetail(
+                    id = 10,
+                    name = "A",
+                    position = 1,
+                    isCurrent = true,
+                    hasSessions = false,
+                    exercises = listOf(
+                        WorkoutExerciseItem(
+                            id = 5,
+                            exerciseId = 2,
+                            name = "Жим лёжа",
+                            position = 1,
+                            progressionRuleName = "Базовое",
+                        ),
                     ),
                 ),
             ),
         )
 
-        composeRule.onAllNodesWithText("Фулбади").onFirst().assertIsDisplayed()
-        composeRule.onNodeWithText("A").assertIsDisplayed()
-        composeRule.onNodeWithText("2 упражнения · текущая").assertIsDisplayed()
-    }
-
-    @Test
-    fun showsCompletedSessions() {
-        setContent(
-            WorkoutListUiState(
-                programs = listOf(Program(1, "Фулбади", currentWorkoutId = 10, workoutCount = 1)),
-                selectedProgramId = 1,
-                completedSessions = listOf(
-                    CompletedSessionSummary(100, "A", "2026-12-10", 1000),
-                ),
-            ),
-        )
-
-        composeRule.onNodeWithText("Завершённые тренировки").assertIsDisplayed()
-        composeRule.onNodeWithText("2026-12-10").assertIsDisplayed()
-    }
-
-    @Test
-    fun showsEmptyCompletedState() {
-        setContent(
-            WorkoutListUiState(
-                programs = listOf(Program(1, "Фулбади", currentWorkoutId = 10, workoutCount = 1)),
-                selectedProgramId = 1,
-            ),
-        )
-
-        composeRule.onNodeWithText("Завершённых тренировок пока нет.").assertIsDisplayed()
+        composeRule.onNodeWithText("1. Жим лёжа").assertIsDisplayed()
+        composeRule.onNodeWithText("Базовое").assertIsDisplayed()
     }
 }
 
@@ -134,7 +135,6 @@ class WorkoutDetailScreenTest {
         setContent(
             WorkoutDetail(
                 id = 1,
-                planId = 1,
                 name = "A",
                 position = 1,
                 isCurrent = true,
@@ -153,7 +153,6 @@ class WorkoutDetailScreenTest {
         setContent(
             WorkoutDetail(
                 id = 1,
-                planId = 1,
                 name = "A",
                 position = 1,
                 isCurrent = true,

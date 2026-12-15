@@ -22,6 +22,7 @@ import com.example.myapplication.R
 @Composable
 fun MoreScreen(
     onProgress: () -> Unit,
+    onCompleted: () -> Unit,
     onData: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -41,6 +42,10 @@ fun MoreScreen(
                 onClick = onProgress,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.title_progress)) }
+            Button(
+                onClick = onCompleted,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Завершённые тренировки") }
             Button(
                 onClick = onData,
                 modifier = Modifier.fillMaxWidth(),

@@ -4,7 +4,6 @@ import com.example.myapplication.data.local.dao.WorkoutDao
 import com.example.myapplication.data.local.entity.ExerciseEntity
 import com.example.myapplication.data.local.entity.ExerciseMaxEntity
 import com.example.myapplication.data.local.entity.MachineEntity
-import com.example.myapplication.data.local.entity.PlanEntity
 import com.example.myapplication.data.local.entity.ProgressionRuleRowEntity
 import com.example.myapplication.data.local.entity.SessionEntity
 import com.example.myapplication.data.local.entity.SessionExerciseEntity
@@ -17,7 +16,7 @@ import kotlinx.coroutines.flow.flowOf
 import com.example.myapplication.data.local.entity.BodyWeightEntity
 
 class FakeWorkoutDao : WorkoutDao() {
-    var plan: PlanEntity? = null
+    var currentWorkoutId: Long? = null
     var workout: WorkoutEntity? = null
     var workoutIds: List<Long> = emptyList()
     var workoutExercises: List<WorkoutExerciseEntity> = emptyList()
@@ -61,12 +60,12 @@ class FakeWorkoutDao : WorkoutDao() {
 
     override suspend fun getWorkout(id: Long): WorkoutEntity? = workout?.takeIf { it.id == id }
 
-    override suspend fun getPlan(id: Long): PlanEntity? = plan?.takeIf { it.id == id }
+    override suspend fun getCurrentWorkoutId(): Long? = currentWorkoutId
 
-    override suspend fun getWorkoutIds(planId: Long): List<Long> = workoutIds
+    override suspend fun getWorkoutIds(): List<Long> = workoutIds
 
-    override suspend fun updateCurrentWorkout(id: Long, workoutId: Long?) {
-        plan = plan?.copy(currentWorkoutId = workoutId)
+    override suspend fun updateCurrentWorkout(workoutId: Long?) {
+        currentWorkoutId = workoutId
     }
 
     override suspend fun getWorkoutExercises(workoutId: Long): List<WorkoutExerciseEntity> =

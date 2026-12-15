@@ -168,7 +168,7 @@ class WorkoutSessionViewModelTest {
         var lastCommand: SaveSetCommand? = null
 
         override fun observeOpenSession(): Flow<OpenSessionInfo?> = flowOf(null)
-        override suspend fun startCurrentWorkout(planId: Long): Result<Long> = Result.success(1)
+        override suspend fun startCurrentWorkout(): Result<Long> = Result.success(1)
         override suspend fun loadSession(sessionId: Long): WorkoutSession? = session
         override suspend fun saveSet(command: SaveSetCommand): Result<Unit> {
             lastCommand = command
@@ -205,7 +205,7 @@ class WorkoutSessionViewModelTest {
     private inner class FakeHistoryRepository : HistoryRepository {
         var history: List<ExerciseHistoryEntry> = emptyList()
 
-        override fun observeCompletedSessions(planId: Long): Flow<List<CompletedSessionSummary>> =
+        override fun observeCompletedSessions(): Flow<List<CompletedSessionSummary>> =
             flowOf(emptyList())
 
         override suspend fun loadSessionDetails(sessionId: Long): HistorySession? = null

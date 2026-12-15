@@ -11,10 +11,10 @@ import com.example.myapplication.data.local.dao.ProgressionDao
 import com.example.myapplication.data.local.dao.ProgressionRuleDao
 import com.example.myapplication.data.local.dao.WorkoutDao
 import com.example.myapplication.data.local.entity.BodyWeightEntity
+import com.example.myapplication.data.local.entity.AppStateEntity
 import com.example.myapplication.data.local.entity.ExerciseEntity
 import com.example.myapplication.data.local.entity.ExerciseMaxEntity
 import com.example.myapplication.data.local.entity.MachineEntity
-import com.example.myapplication.data.local.entity.PlanEntity
 import com.example.myapplication.data.local.entity.ProgressionRuleEntity
 import com.example.myapplication.data.local.entity.ProgressionRuleRowEntity
 import com.example.myapplication.data.local.entity.SessionEntity
@@ -29,8 +29,8 @@ import com.example.myapplication.data.local.entity.WorkoutExerciseEntity
         MachineEntity::class,
         WeightOptionEntity::class,
         ExerciseEntity::class,
-        PlanEntity::class,
         WorkoutEntity::class,
+        AppStateEntity::class,
         WorkoutExerciseEntity::class,
         ProgressionRuleEntity::class,
         ProgressionRuleRowEntity::class,
@@ -40,7 +40,7 @@ import com.example.myapplication.data.local.entity.WorkoutExerciseEntity
         SessionSetEntity::class,
         BodyWeightEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
