@@ -35,8 +35,7 @@ class HistorySessionScreenTest {
                     HistorySet(
                         setNumber = 1,
                         kind = SetKind.CALCULATED,
-                        targetRepsMin = 8,
-                        targetRepsMax = 10,
+                        targetReps = 8,
                         plannedPercent = 70.0,
                         plannedWeightKg = 100.0,
                         weightKg = 100.0,

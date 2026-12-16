@@ -12,8 +12,7 @@ data class ProgressionRuleDraft(
 data class ProgressionRuleRowDraft(
     val setNumber: Int,
     val percent: Double,
-    val repsMin: Int,
-    val repsMax: Int,
+    val reps: Int,
     val kind: SetKind,
 )
 

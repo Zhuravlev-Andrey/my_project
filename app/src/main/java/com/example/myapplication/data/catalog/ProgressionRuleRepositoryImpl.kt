@@ -71,8 +71,7 @@ class ProgressionRuleRepositoryImpl(
                 ruleId = ruleId,
                 setNumber = index + 1,
                 percent = row.percent,
-                repsMin = row.repsMin,
-                repsMax = row.repsMax,
+                reps = row.reps,
                 kind = row.kind,
             )
         }
@@ -87,8 +86,7 @@ internal fun ProgressionRuleWithRows.toDomain(): ProgressionRuleSummary =
             ProgressionRuleRow(
                 setNumber = row.setNumber,
                 percent = row.percent,
-                repsMin = row.repsMin,
-                repsMax = row.repsMax,
+                reps = row.reps,
                 kind = row.kind,
             )
         },

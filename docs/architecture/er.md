@@ -1,4 +1,4 @@
-# ER-диаграмма v3
+# ER-диаграмма v4
 
 Уровень детализации: таблицы, ключи и связи; полные поля — в
 `docs/architecture/data-model.md`. Синхронизировано с R-65…R-83 2026-12-15.
@@ -64,8 +64,7 @@ erDiagram
         int rule_id FK
         int set_number
         real percent
-        int reps_min
-        int reps_max
+        int reps
         string kind
     }
     exercise_max {
@@ -98,8 +97,7 @@ erDiagram
         int progression_rule_row_id FK
         int set_number
         string kind
-        int target_reps_min
-        int target_reps_max
+        int target_reps
         real planned_percent
         real planned_weight_kg
         real weight_kg

@@ -13,8 +13,7 @@ object ProgressionRuleValidation {
         }
         draft.rows.forEach { row ->
             if (row.percent <= 0.0) return "Процент подхода должен быть больше нуля"
-            if (row.repsMin <= 0) return "Минимум повторов должен быть больше нуля"
-            if (row.repsMin > row.repsMax) return "Минимум повторов не больше максимума"
+            if (row.reps <= 0) return "Целевое число повторов должно быть больше нуля"
         }
         return null
     }

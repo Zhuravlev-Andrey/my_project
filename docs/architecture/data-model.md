@@ -1,7 +1,6 @@
 # Модель данных
 
-Схема Room v1 (MVP), перенесённая из прежнего memory bank (история в git) 2026-12-03 и
-синхронизированная с R-62…R-81 2026-12-10. Это единственное место описания таблиц, полей и
+Схема Room v4 (MVP), синхронизированная с решениями владельца (R-62…R-84). Это единственное место описания таблиц, полей и
 связей; требования к данным и правила поведения — в OpenSpec.
 
 ## Общие соглашения
@@ -43,7 +42,7 @@
 
 ### SetKind
 
-- `REQUIRED` — обязательный; провал (ниже `reps_min`) снижает вес на одну ступень сетки.
+- `REQUIRED` — обязательный; провал (ниже целевого числа повторов) снижает вес на одну ступень сетки.
 - `CALCULATED` — расчётный; ровно один на правило, определяет успех и следующий максимальный вес;
   обычно совпадает с самым тяжёлым подходом.
 
@@ -52,16 +51,15 @@
 
 ### ExerciseStatus
 
-- `BELOW` — хотя бы один обязательный подход ниже `reps_min`; вес следует снижать.
-- `NORMAL` — обязательные не ниже `reps_min`, но расчётный подход не достиг `reps_max` или
-  условия повышения не выполнены.
-- `ABOVE` — расчётный подход достиг `reps_max` и набрано нужное число успехов.
+- `BELOW` — хотя бы один обязательный подход ниже целевого числа повторов; вес следует снижать.
+- `NORMAL` — обязательные не ниже целевого числа, но расчётный подход ниже цели.
+- `ABOVE` — все обязательные не ниже цели и расчётный подход достиг цели (за одну тренировку).
 - `null` — упражнение ещё не завершено.
 
 Статус выставляется при завершении и не пересчитывается после правки шаблона. Завершённая сессия
 неизменяема (R-12); до завершения статус может пересчитываться.
 
-Источник: R-07, R-12, R-75.
+Источник: R-12, R-75, R-84, ADR-035.
 
 ## Сущности по группам
 
@@ -73,7 +71,7 @@
 | Данные пользователя | `progression_rule`, `progression_rule_row`, `exercise_max`, `body_weight` | Правила прогрессии, максимумы, вес тела |
 | Журнал | `session`, `session_exercise`, `session_set` | Факт сессии, упражнения и подходы |
 
-## Таблицы v3 (13)
+## Таблицы v4 (13)
 
 | Таблица | Ключ / связи | Назначение |
 |---|---|---|
@@ -84,14 +82,14 @@
 | `app_state` | PK `id` (всегда `1`); FK `current_workout_id` → `workout` SET NULL | Singleton-состояние: текущая тренировка (ADR-034) |
 | `workout_exercise` | FK `workout_id` → `workout` CASCADE, `exercise_id` → `exercise` RESTRICT | Упражнение в шаблоне: `position`; unique(`workout_id`,`position`); строк подходов нет |
 | `progression_rule` | PK `id`; unique `name` | Именованное правило: `name`, `successes_required`; одно правило может использоваться многими упражнениями |
-| `progression_rule_row` | FK `rule_id` → `progression_rule` CASCADE | Строка правила: `set_number`, `percent`, `reps_min`, `reps_max`, `kind` (`SetKind`); unique(`rule_id`,`set_number`); ровно одна `CALCULATED` на правило проверяется в домене |
+| `progression_rule_row` | FK `rule_id` → `progression_rule` CASCADE | Строка правила: `set_number`, `percent`, `reps`, `kind` (`SetKind`); unique(`rule_id`,`set_number`); ровно одна `CALCULATED` на правило проверяется в домене |
 | `exercise_max` | FK `exercise_id` → `exercise` CASCADE | История максимумов: `weight_kg`, `grid_position?`, `set_on` |
 | `session` | FK `workout_id` → `workout` RESTRICT | Факт тренировки: `workout_name` (снимок, R-15), `started_at`, `finished_at?`, `local_date` |
 | `session_exercise` | FK `session_id` → `session` CASCADE, `exercise_id` → `exercise` RESTRICT, `replaced_exercise_id?` → `exercise` SET NULL | Упражнение в сессии: `position`, `exercise_name`, `description?`, `status?`, `skipped` (default `0`), `replaced_exercise_id?`; unique(`session_id`,`position`) |
-| `session_set` | FK `session_exercise_id` → `session_exercise` CASCADE, `progression_rule_row_id?` → `progression_rule_row` SET NULL | Подход: `set_number`, `kind`, снимок целей (`target_reps_min/max?`, `planned_percent?`, `planned_weight_kg?`), `weight_kg`, `reps`; unique(`session_exercise_id`,`set_number`). `rir` в MVP не используется (R-16) |
+| `session_set` | FK `session_exercise_id` → `session_exercise` CASCADE, `progression_rule_row_id?` → `progression_rule_row` SET NULL | Подход: `set_number`, `kind`, снимок целей (`target_reps?`, `planned_percent?`, `planned_weight_kg?`), `weight_kg`, `reps`; unique(`session_exercise_id`,`set_number`). `rir` в MVP не используется (R-16) |
 | `body_weight` | FK `session_id?` → `session` SET NULL | Вес тела: `weight_kg`, `local_date`; append-only, последняя запись — текущий вес (R-73) |
 
-## Индексы v3
+## Индексы v4
 
 Кроме PK и unique:
 
@@ -121,7 +119,7 @@ session_exercise 1 ── N session_set N ── 0..1 progression_rule_row
 session 1 ── 0..N body_weight
 ```
 
-ER-диаграмма v1: `docs/architecture/er.md`.
+ER-диаграмма: `docs/architecture/er.md`.
 
 ## Бизнес-правила → модель данных
 

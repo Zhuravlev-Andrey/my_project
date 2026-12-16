@@ -22,8 +22,8 @@ class ExerciseDetailScreenTest {
             name = "Базовое",
             successesRequired = 2,
             rows = listOf(
-                ProgressionRuleRow(1, 70.0, 8, 12, SetKind.REQUIRED),
-                ProgressionRuleRow(2, 100.0, 6, 8, SetKind.CALCULATED),
+                ProgressionRuleRow(1, 70.0, 8, SetKind.REQUIRED),
+                ProgressionRuleRow(2, 100.0, 6, SetKind.CALCULATED),
             ),
         )
 
@@ -56,6 +56,6 @@ class ExerciseDetailScreenTest {
         composeRule.onNodeWithText("Жим лёжа").assertIsDisplayed()
         composeRule.onNodeWithText("Жим Смита").assertIsDisplayed()
         composeRule.onNodeWithText("Подходов: 2, успехов: 2").assertIsDisplayed()
-        composeRule.onNodeWithText("1. 70 % · 8–12 повторов · обязательный").assertIsDisplayed()
+        composeRule.onNodeWithText("1. 70 % · 8 повторов · обязательный").assertIsDisplayed()
     }
 }

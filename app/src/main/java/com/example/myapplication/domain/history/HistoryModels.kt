@@ -13,8 +13,7 @@ data class CompletedSessionSummary(
 data class HistorySet(
     val setNumber: Int,
     val kind: SetKind,
-    val targetRepsMin: Int?,
-    val targetRepsMax: Int?,
+    val targetReps: Int?,
     val plannedPercent: Double?,
     val plannedWeightKg: Double?,
     val weightKg: Double,

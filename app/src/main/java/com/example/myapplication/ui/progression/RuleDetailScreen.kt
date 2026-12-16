@@ -190,18 +190,9 @@ private fun RuleRowEditor(
                     modifier = Modifier.weight(1f),
                 )
                 OutlinedTextField(
-                    value = row.repsMin,
-                    onValueChange = { onChange(row.copy(repsMin = it)) },
-                    label = { Text("Мин. повт.") },
-                    singleLine = true,
-                    enabled = enabled,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
-                )
-                OutlinedTextField(
-                    value = row.repsMax,
-                    onValueChange = { onChange(row.copy(repsMax = it)) },
-                    label = { Text("Макс. повт.") },
+                    value = row.reps,
+                    onValueChange = { onChange(row.copy(reps = it)) },
+                    label = { Text("Повторы") },
                     singleLine = true,
                     enabled = enabled,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

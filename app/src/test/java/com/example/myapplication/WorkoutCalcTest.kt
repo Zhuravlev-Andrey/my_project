@@ -47,20 +47,20 @@ class WorkoutCalcTest {
     }
 
     @Test
-    fun calculatedSetAtMaxRepsIsSuccess() {
-        val set = set(kind = SetKind.CALCULATED, reps = 10, min = 8, max = 10, weight = 100.0, planned = 100.0)
+    fun calculatedSetAtTargetRepsIsSuccess() {
+        val set = set(kind = SetKind.CALCULATED, reps = 10, target = 8, weight = 100.0, planned = 100.0)
         assertEquals(true, SetStatusCalculator.isCalculatedSuccess(set))
     }
 
     @Test
-    fun calculatedSetBelowMaxRepsIsNotSuccess() {
-        val set = set(kind = SetKind.CALCULATED, reps = 9, min = 8, max = 10)
+    fun calculatedSetBelowTargetRepsIsNotSuccess() {
+        val set = set(kind = SetKind.CALCULATED, reps = 7, target = 8)
         assertEquals(false, SetStatusCalculator.isCalculatedSuccess(set))
     }
 
     @Test
     fun manualLowerWeightIsNotSuccess() {
-        val set = set(kind = SetKind.CALCULATED, reps = 10, min = 8, max = 10, weight = 95.0, planned = 100.0)
+        val set = set(kind = SetKind.CALCULATED, reps = 10, target = 8, weight = 95.0, planned = 100.0)
         assertEquals(false, SetStatusCalculator.isCalculatedSuccess(set))
     }
 
@@ -69,7 +69,7 @@ class WorkoutCalcTest {
         val max = ExerciseMaxPolicy.initialMax(
             startingWeightKg = 40.0,
             sets = listOf(
-                set(kind = SetKind.CALCULATED, reps = 10, min = 8, max = 10, weight = 47.0),
+                set(kind = SetKind.CALCULATED, reps = 10, target = 8, weight = 47.0),
             ),
             baseWeightKg = 7.0,
         )
@@ -81,7 +81,7 @@ class WorkoutCalcTest {
         val max = ExerciseMaxPolicy.initialMax(
             startingWeightKg = 40.0,
             sets = listOf(
-                set(kind = SetKind.CALCULATED, reps = 9, min = 8, max = 10, weight = 47.0),
+                set(kind = SetKind.CALCULATED, reps = 7, target = 8, weight = 47.0),
             ),
             baseWeightKg = 7.0,
         )
@@ -98,8 +98,7 @@ class WorkoutCalcTest {
     private fun set(
         kind: SetKind,
         reps: Int,
-        min: Int,
-        max: Int,
+        target: Int,
         weight: Double = 100.0,
         planned: Double? = null,
     ) = SessionSetView(
@@ -107,8 +106,7 @@ class WorkoutCalcTest {
         progressionRuleRowId = null,
         setNumber = 1,
         kind = kind,
-        targetRepsMin = min,
-        targetRepsMax = max,
+        targetReps = target,
         plannedPercent = null,
         plannedWeightKg = planned,
         weightKg = weight,

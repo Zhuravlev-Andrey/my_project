@@ -87,12 +87,12 @@ class ExerciseDaoTest {
         val db = database.openHelper.writableDatabase
         db.execSQL("INSERT INTO progression_rule (id, name, successes_required) VALUES (1, 'Базовое', 2)")
         db.execSQL(
-            "INSERT INTO progression_rule_row (id, rule_id, set_number, percent, reps_min, reps_max, kind) " +
-                "VALUES (1, 1, 1, 70.0, 8, 12, 'REQUIRED')",
+            "INSERT INTO progression_rule_row (id, rule_id, set_number, percent, reps, kind) " +
+                "VALUES (1, 1, 1, 70.0, 8, 'REQUIRED')",
         )
         db.execSQL(
-            "INSERT INTO progression_rule_row (id, rule_id, set_number, percent, reps_min, reps_max, kind) " +
-                "VALUES (2, 1, 2, 100.0, 6, 8, 'CALCULATED')",
+            "INSERT INTO progression_rule_row (id, rule_id, set_number, percent, reps, kind) " +
+                "VALUES (2, 1, 2, 100.0, 6, 'CALCULATED')",
         )
 
         val rule = database.progressionRuleDao().getById(1)

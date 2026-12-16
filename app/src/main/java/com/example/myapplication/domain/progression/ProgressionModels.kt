@@ -6,8 +6,7 @@ import com.example.myapplication.domain.model.SetKind
 data class ProgressionRow(
     val setNumber: Int,
     val percent: Double,
-    val repsMin: Int,
-    val repsMax: Int,
+    val reps: Int,
     val kind: SetKind,
 )
 
@@ -23,8 +22,7 @@ data class ProgressionRule(
 data class ProgressionSet(
     val setNumber: Int,
     val kind: SetKind,
-    val targetRepsMin: Int?,
-    val targetRepsMax: Int?,
+    val targetReps: Int?,
     val plannedWeightKg: Double?,
     val weightKg: Double,
     val reps: Int,
@@ -90,7 +88,7 @@ sealed interface WeightRecommendation {
         override val currentMaxKg: Double,
         override val recommendedMaxKg: Double,
         val failedReps: Int,
-        val targetRepsMin: Int,
+        val targetReps: Int,
     ) : WeightRecommendation
 }
 
@@ -105,20 +103,12 @@ object ProgressionCalculator {
 
     fun status(
         rule: ProgressionRule?,
-        history: List<HistoricalSession>,
         currentSets: List<ProgressionSet>,
-        seriesFloorMillis: Long,
-        nowMillis: Long,
     ): ExerciseStatus {
         if (rule == null) return ExerciseStatus.NORMAL
         if (isBelow(rule, currentSets)) return ExerciseStatus.BELOW
         if (!isCalculatedSuccess(rule, currentSets)) return ExerciseStatus.NORMAL
-        val prior = consecutiveSuccesses(rule, history, seriesFloorMillis, nowMillis)
-        return if (prior + 1 >= rule.successesRequired) {
-            ExerciseStatus.ABOVE
-        } else {
-            ExerciseStatus.NORMAL
-        }
+        return ExerciseStatus.ABOVE
     }
 
     fun consecutiveSuccesses(
@@ -171,7 +161,7 @@ object ProgressionCalculator {
                     currentMaxKg = max.weightKg,
                     recommendedMaxKg = previous.valueKg,
                     failedReps = failure?.first ?: 0,
-                    targetRepsMin = failure?.second ?: 0,
+                    targetReps = failure?.second ?: 0,
                 )
             }
         }
@@ -192,8 +182,8 @@ object ProgressionCalculator {
     fun isCalculatedSuccess(rule: ProgressionRule?, sets: List<ProgressionSet>): Boolean {
         val calculatedRow = rule?.calculatedRow ?: return false
         val set = sets.firstOrNull { it.kind == SetKind.CALCULATED && it.reps > 0 } ?: return false
-        val repsMax = set.targetRepsMax ?: calculatedRow.repsMax
-        if (set.reps < repsMax) return false
+        val targetReps = set.targetReps ?: calculatedRow.reps
+        if (set.reps < targetReps) return false
         val planned = set.plannedWeightKg
         if (planned != null && set.weightKg < planned) return false
         return true
@@ -206,10 +196,10 @@ object ProgressionCalculator {
             it.kind == SetKind.REQUIRED && it.reps > 0
         }
         for (set in required) {
-            val min = set.targetRepsMin
-                ?: rowByNumber[set.setNumber]?.repsMin
+            val target = set.targetReps
+                ?: rowByNumber[set.setNumber]?.reps
                 ?: continue
-            if (set.reps < min) return set.reps to min
+            if (set.reps < target) return set.reps to target
         }
         return null
     }

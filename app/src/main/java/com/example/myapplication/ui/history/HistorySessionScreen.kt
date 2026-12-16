@@ -126,11 +126,7 @@ private fun HistorySetRow(set: HistorySet) {
 
 private fun targetText(set: HistorySet): String {
     val percent = set.plannedPercent?.let { "${formatWeight(it)}%" }
-    val reps = if (set.targetRepsMin != null && set.targetRepsMax != null) {
-        "${set.targetRepsMin}–${set.targetRepsMax}"
-    } else {
-        null
-    }
+    val reps = set.targetReps?.let { "$it" }
     return listOfNotNull(percent, reps).joinToString(" · ").ifBlank { "цель не задана" }
 }
 

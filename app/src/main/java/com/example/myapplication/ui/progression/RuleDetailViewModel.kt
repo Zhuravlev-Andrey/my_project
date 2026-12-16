@@ -19,8 +19,7 @@ import kotlinx.coroutines.launch
 
 data class RuleRowFormState(
     val percent: String,
-    val repsMin: String,
-    val repsMax: String,
+    val reps: String,
     val kind: SetKind,
 )
 
@@ -28,7 +27,7 @@ data class RuleFormState(
     val name: String = "",
     val successes: String = "2",
     val rows: List<RuleRowFormState> = listOf(
-        RuleRowFormState(percent = "100", repsMin = "8", repsMax = "10", kind = SetKind.CALCULATED),
+        RuleRowFormState(percent = "100", reps = "8", kind = SetKind.CALCULATED),
     ),
     val error: String? = null,
     val isSaving: Boolean = false,
@@ -99,8 +98,7 @@ class RuleDetailViewModel(
             state.copy(
                 rows = state.rows + RuleRowFormState(
                     percent = "70",
-                    repsMin = "8",
-                    repsMax = "10",
+                    reps = "8",
                     kind = SetKind.REQUIRED,
                 ),
                 error = null,
@@ -166,17 +164,15 @@ class RuleDetailViewModel(
         }
         val parsedRows = rows.map { row ->
             val percent = row.percent.trim().toDoubleOrNull()
-            val repsMin = row.repsMin.trim().toIntOrNull()
-            val repsMax = row.repsMax.trim().toIntOrNull()
-            if (percent == null || repsMin == null || repsMax == null) {
+            val reps = row.reps.trim().toIntOrNull()
+            if (percent == null || reps == null) {
                 _form.update { it.copy(error = "Проверьте проценты и повторы в подходах") }
                 return null
             }
             ProgressionRuleRowDraft(
                 setNumber = 0,
                 percent = percent,
-                repsMin = repsMin,
-                repsMax = repsMax,
+                reps = reps,
                 kind = row.kind,
             )
         }
@@ -193,8 +189,7 @@ class RuleDetailViewModel(
         rows = rows.map { row ->
             RuleRowFormState(
                 percent = row.percent.toDisplay(),
-                repsMin = row.repsMin.toString(),
-                repsMax = row.repsMax.toString(),
+                reps = row.reps.toString(),
                 kind = row.kind,
             )
         },

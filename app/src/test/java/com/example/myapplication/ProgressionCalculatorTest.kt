@@ -24,8 +24,8 @@ class ProgressionCalculatorTest {
         name = "Базовое",
         successesRequired = 2,
         rows = listOf(
-            ProgressionRow(1, 70.0, 8, 10, SetKind.REQUIRED),
-            ProgressionRow(2, 100.0, 8, 10, SetKind.CALCULATED),
+            ProgressionRow(1, 70.0, 10, SetKind.REQUIRED),
+            ProgressionRow(2, 100.0, 10, SetKind.CALCULATED),
         ),
     )
 
@@ -39,15 +39,13 @@ class ProgressionCalculatorTest {
         kind: SetKind,
         reps: Int,
         weight: Double = 100.0,
-        min: Int = 8,
-        max: Int = 10,
+        target: Int = 10,
         planned: Double? = 100.0,
         number: Int = if (kind == SetKind.CALCULATED) 2 else 1,
     ) = ProgressionSet(
         setNumber = number,
         kind = kind,
-        targetRepsMin = min,
-        targetRepsMax = max,
+        targetReps = target,
         plannedWeightKg = planned,
         weightKg = weight,
         reps = reps,
@@ -56,65 +54,48 @@ class ProgressionCalculatorTest {
     private fun session(startedAt: Long, sets: List<ProgressionSet>) =
         HistoricalSession(startedAt = startedAt, localDate = "2026-01-01", sets = sets)
 
+    private fun fullSession(startedAt: Long) = session(
+        startedAt,
+        listOf(
+            set(SetKind.REQUIRED, reps = 10),
+            set(SetKind.CALCULATED, reps = 10),
+        ),
+    )
+
     @Test
-    fun belowWhenRequiredSetUnderMinimum() {
+    fun belowWhenRequiredSetUnderTarget() {
         val status = ProgressionCalculator.status(
             rule = rule,
-            history = emptyList(),
             currentSets = listOf(
-                set(SetKind.REQUIRED, reps = 7),
+                set(SetKind.REQUIRED, reps = 9),
                 set(SetKind.CALCULATED, reps = 10),
             ),
-            seriesFloorMillis = 0,
-            nowMillis = now,
         )
         assertEquals(ExerciseStatus.BELOW, status)
     }
 
     @Test
-    fun normalWhenCalculatedNotAtMaximum() {
+    fun normalWhenCalculatedBelowTarget() {
         val status = ProgressionCalculator.status(
             rule = rule,
-            history = emptyList(),
             currentSets = listOf(
-                set(SetKind.REQUIRED, reps = 8),
+                set(SetKind.REQUIRED, reps = 10),
                 set(SetKind.CALCULATED, reps = 9),
             ),
-            seriesFloorMillis = 0,
-            nowMillis = now,
         )
         assertEquals(ExerciseStatus.NORMAL, status)
     }
 
     @Test
-    fun aboveWhenCalculatedAtMaximumAndOneSuccessRequired() {
-        val single = rule.copy(successesRequired = 1)
-        val status = ProgressionCalculator.status(
-            rule = single,
-            history = emptyList(),
-            currentSets = listOf(
-                set(SetKind.REQUIRED, reps = 10),
-                set(SetKind.CALCULATED, reps = 10),
-            ),
-            seriesFloorMillis = 0,
-            nowMillis = now,
-        )
-        assertEquals(ExerciseStatus.ABOVE, status)
-    }
-
-    @Test
-    fun notAboveUntilRequiredSuccessesCollected() {
+    fun aboveWhenAllRequiredAndCalculatedReachTarget() {
         val status = ProgressionCalculator.status(
             rule = rule,
-            history = emptyList(),
             currentSets = listOf(
                 set(SetKind.REQUIRED, reps = 10),
                 set(SetKind.CALCULATED, reps = 10),
             ),
-            seriesFloorMillis = 0,
-            nowMillis = now,
         )
-        assertEquals(ExerciseStatus.NORMAL, status)
+        assertEquals(ExerciseStatus.ABOVE, status)
     }
 
     @Test
@@ -128,10 +109,10 @@ class ProgressionCalculatorTest {
     }
 
     @Test
-    fun seriesCountsSuccessfulSessionsAndSkipsNormal() {
+    fun seriesCountsAboveSessionsAndSkipsNormal() {
         val history = listOf(
             session(now - day, listOf(set(SetKind.CALCULATED, reps = 9))),
-            session(now - 2 * day, listOf(set(SetKind.CALCULATED, reps = 10))),
+            fullSession(now - 2 * day),
         )
         val series = ProgressionCalculator.consecutiveSuccesses(rule, history, 0, now)
         assertEquals(1, series)
@@ -140,8 +121,8 @@ class ProgressionCalculatorTest {
     @Test
     fun belowResetsSeries() {
         val history = listOf(
-            session(now - day, listOf(set(SetKind.REQUIRED, reps = 7))),
-            session(now - 2 * day, listOf(set(SetKind.CALCULATED, reps = 10))),
+            session(now - day, listOf(set(SetKind.REQUIRED, reps = 9))),
+            fullSession(now - 2 * day),
         )
         val series = ProgressionCalculator.consecutiveSuccesses(rule, history, 0, now)
         assertEquals(0, series)
@@ -149,7 +130,7 @@ class ProgressionCalculatorTest {
 
     @Test
     fun longBreakResetsSeries() {
-        val history = listOf(session(now - 15 * day, listOf(set(SetKind.CALCULATED, reps = 10))))
+        val history = listOf(fullSession(now - 15 * day))
         val series = ProgressionCalculator.consecutiveSuccesses(rule, history, 0, now)
         assertEquals(0, series)
     }
@@ -157,8 +138,8 @@ class ProgressionCalculatorTest {
     @Test
     fun rejectionFloorResetsSeries() {
         val history = listOf(
-            session(now - day, listOf(set(SetKind.CALCULATED, reps = 10))),
-            session(now - 2 * day, listOf(set(SetKind.CALCULATED, reps = 10))),
+            fullSession(now - day),
+            fullSession(now - 2 * day),
         )
         val series = ProgressionCalculator.consecutiveSuccesses(rule, history, now - day - 1, now)
         assertEquals(1, series)
@@ -170,8 +151,8 @@ class ProgressionCalculatorTest {
     fun raiseRecommendationAfterRequiredSuccesses() {
         val max = MaxEntry(id = 1, weightKg = 100.0, gridPosition = 1, setOn = 0)
         val history = listOf(
-            session(now - day, listOf(set(SetKind.CALCULATED, reps = 10))),
-            session(now - 2 * day, listOf(set(SetKind.CALCULATED, reps = 10))),
+            fullSession(now - day),
+            fullSession(now - 2 * day),
         )
         val recommendation = ProgressionCalculator.recommendation(
             rule, max, grid, history, seriesFloorMillis = 0, nowMillis = now,
@@ -181,22 +162,35 @@ class ProgressionCalculatorTest {
     }
 
     @Test
+    fun noRaiseRecommendationAfterNormalSessions() {
+        val max = MaxEntry(id = 1, weightKg = 100.0, gridPosition = 1, setOn = 0)
+        val history = listOf(
+            session(now - day, listOf(set(SetKind.CALCULATED, reps = 9))),
+            session(now - 2 * day, listOf(set(SetKind.CALCULATED, reps = 9))),
+        )
+        val recommendation = ProgressionCalculator.recommendation(
+            rule, max, grid, history, seriesFloorMillis = 0, nowMillis = now,
+        )
+        assertNull(recommendation)
+    }
+
+    @Test
     fun lowerRecommendationAfterBelow() {
         val max = MaxEntry(id = 1, weightKg = 102.5, gridPosition = 2, setOn = 0)
-        val history = listOf(session(now - day, listOf(set(SetKind.REQUIRED, reps = 7))))
+        val history = listOf(session(now - day, listOf(set(SetKind.REQUIRED, reps = 9))))
         val recommendation = ProgressionCalculator.recommendation(
             rule, max, grid, history, seriesFloorMillis = 0, nowMillis = now,
         )
         assertTrue(recommendation is WeightRecommendation.Lower)
         assertEquals(100.0, (recommendation as WeightRecommendation.Lower).recommendedMaxKg, 0.001)
-        assertEquals(7, recommendation.failedReps)
-        assertEquals(8, recommendation.targetRepsMin)
+        assertEquals(9, recommendation.failedReps)
+        assertEquals(10, recommendation.targetReps)
     }
 
     @Test
     fun noLowerRecommendationAfterLongBreak() {
         val max = MaxEntry(id = 1, weightKg = 102.5, gridPosition = 2, setOn = 0)
-        val history = listOf(session(now - 20 * day, listOf(set(SetKind.REQUIRED, reps = 7))))
+        val history = listOf(session(now - 20 * day, listOf(set(SetKind.REQUIRED, reps = 9))))
         val recommendation = ProgressionCalculator.recommendation(
             rule, max, grid, history, seriesFloorMillis = 0, nowMillis = now,
         )

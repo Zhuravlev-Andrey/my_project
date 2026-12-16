@@ -1,6 +1,6 @@
 # Текущее состояние
 
-Обновлено: 2026-12-15.
+Обновлено: 2026-12-16.
 
 ## Этап
 
@@ -37,8 +37,12 @@ Change `07-flatten-programs-to-workouts` реализован 2026-12-15: про
 (`openspec/changes/archive/2026-12-13-06-add-app-quality/`, спеки `openspec/specs/app-quality/` и
 `openspec/specs/navigation/`). `07-flatten-programs-to-workouts` реализован 2026-12-15, проверен
 (`build`, `lintDebug`, `test`, `connectedDebugAndroidTest`) и заархивирован в
-`openspec/changes/archive/2026-12-15-07-flatten-programs-to-workouts/`; активных change-ов нет.
-`add-backup` вынесен за MVP.
+`openspec/changes/archive/2026-12-15-07-flatten-programs-to-workouts/`.
+Change `08-single-reps-per-set` реализован 2026-12-16 (одно целевое число повторов в подходе,
+статус `ABOVE` сразу по тренировке, рекомендация по числу `ABOVE`, Room v4 и `MIGRATION_3_4`),
+проверен (`build`, `lintDebug`, `test`, `connectedDebugAndroidTest`), спеки `progression`,
+`workout` и `history` обновлены и заархивирован в
+`openspec/changes/archive/2026-12-16-08-single-reps-per-set/`. `add-backup` вынесен за MVP.
 
 ## Фокус
 
@@ -58,16 +62,16 @@ Change `07-flatten-programs-to-workouts` реализован 2026-12-15: про
 
 - Этапы 0–1 закрыты 2026-11-25; этап 2 закрыт 2026-12-03; этап 3 закрыт 2026-12-09; этап 4 закрыт
   2026-12-10; этап 5 закрыт 2026-12-10.
-- Решения владельца R-01…R-83 зафиксированы в `docs/product/decisions.md`; открытых вопросов
+- Решения владельца R-01…R-84 зафиксированы в `docs/product/decisions.md`; открытых вопросов
   уровня MVP нет (`docs/state/open-questions.md`).
-- 23 user stories (`docs/product/user-stories.md`), FR-01…FR-33, 7 use cases, ADR-001…ADR-034
+- 23 user stories (`docs/product/user-stories.md`), FR-01…FR-33, 7 use cases, ADR-001…ADR-035
   и диаграммы.
-- Архитектура: одномодульная MVVM + UDF, ручной DI; Room-схема v3 (13 таблиц), снимки истории,
+- Архитектура: одномодульная MVVM + UDF, ручной DI; Room-схема v4 (13 таблиц), снимки истории,
   `app_state.current_workout_id`, `session.local_date`.
-- Модель (синхронизирована с R-65…R-83): правило прогрессии владеет строками подходов,
+- Модель (синхронизирована с R-65…R-84): правило прогрессии владеет строками подходов,
   роли `REQUIRED`/`CALCULATED` (ADR-029); `machine` без типа (ADR-032); программы удалены,
   тренировка — верхний уровень (ADR-034); вес тела в отдельной таблице `body_weight` (ADR-030).
-  `session_set.rir` убран из MVP.
+  `session_set.rir` убран из MVP; в подходе одно целевое число повторов (`reps`/`target_reps`, ADR-035).
 - Этап 5 (2026-12-10): подключены Room 2.8.5 + KSP, схема v1 из 13 таблиц экспортируется в
   `app/schemas/…/1.json`; `AppContainer` (ручной DI) в `MyApplication`; сквозной срез
   `MainActivity → AppNavHost → MachineListScreen` → `MachineListViewModel` → `MachineRepository` →

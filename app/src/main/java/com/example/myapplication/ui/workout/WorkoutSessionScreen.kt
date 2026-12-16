@@ -341,7 +341,7 @@ private fun RecommendationBanner(
                     )
                     Text(
                         "Обязательный подход не выполнен: " +
-                            "${recommendation.failedReps} из ${recommendation.targetRepsMin} повторов.",
+                            "${recommendation.failedReps} из ${recommendation.targetReps} повторов.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -404,8 +404,7 @@ private fun buildRows(
                 id = set.progressionRuleRowId ?: 0L,
                 setNumber = set.setNumber,
                 percent = set.plannedPercent ?: 0.0,
-                repsMin = set.targetRepsMin ?: 0,
-                repsMax = set.targetRepsMax ?: 0,
+                reps = set.targetReps ?: 0,
                 kind = set.kind,
                 plannedWeightKg = set.plannedWeightKg,
             ),
@@ -427,14 +426,14 @@ private fun SetRowEditor(
     var weight by remember(row.ruleRow.id, row.existingSetId, maxWeightKg, initialWeight) {
         mutableStateOf(initialWeight?.let { formatWeight(it) } ?: "")
     }
-    val initialReps = row.savedSet?.reps ?: row.ruleRow.repsMin
+    val initialReps = row.savedSet?.reps ?: row.ruleRow.reps
     var reps by remember(row.ruleRow.id, row.existingSetId, initialReps) {
         mutableStateOf(initialReps.toString())
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = "Подход ${row.ruleRow.setNumber}: " +
-                "${formatWeight(row.ruleRow.percent)}% · ${row.ruleRow.repsMin}–${row.ruleRow.repsMax}",
+                "${formatWeight(row.ruleRow.percent)}% · ${row.ruleRow.reps}",
             style = MaterialTheme.typography.bodySmall,
         )
         Row(

@@ -63,15 +63,15 @@ class HistoryDaoTest {
         )
         db.execSQL(
             "INSERT INTO session_set (id, session_exercise_id, progression_rule_row_id, " +
-                "set_number, kind, target_reps_min, target_reps_max, planned_percent, " +
+                "set_number, kind, target_reps, planned_percent, " +
                 "planned_weight_kg, weight_kg, reps) " +
-                "VALUES (1, 1000, NULL, 1, 'CALCULATED', 8, 10, 70.0, 100.0, 100.0, 8)",
+                "VALUES (1, 1000, NULL, 1, 'CALCULATED', 8, 70.0, 100.0, 100.0, 8)",
         )
         db.execSQL(
             "INSERT INTO session_set (id, session_exercise_id, progression_rule_row_id, " +
-                "set_number, kind, target_reps_min, target_reps_max, planned_percent, " +
+                "set_number, kind, target_reps, planned_percent, " +
                 "planned_weight_kg, weight_kg, reps) " +
-                "VALUES (2, 3000, NULL, 1, 'CALCULATED', 8, 10, 70.0, 100.0, 102.5, 9)",
+                "VALUES (2, 3000, NULL, 1, 'CALCULATED', 8, 70.0, 100.0, 102.5, 9)",
         )
     }
 

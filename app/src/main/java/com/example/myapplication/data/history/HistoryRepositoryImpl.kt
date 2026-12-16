@@ -86,8 +86,7 @@ class HistoryRepositoryImpl(
     private fun SessionSetEntity.toHistorySet() = HistorySet(
         setNumber = setNumber,
         kind = kind,
-        targetRepsMin = targetRepsMin,
-        targetRepsMax = targetRepsMax,
+        targetReps = targetReps,
         plannedPercent = plannedPercent,
         plannedWeightKg = plannedWeightKg,
         weightKg = weightKg,

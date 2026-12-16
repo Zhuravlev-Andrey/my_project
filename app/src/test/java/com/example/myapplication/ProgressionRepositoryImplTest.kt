@@ -52,7 +52,7 @@ class ProgressionRepositoryImplTest {
         dao.rows[3] = listOf(
             ProgressionRuleRowEntity(
                 id = 30, ruleId = 3, setNumber = 1, percent = 100.0,
-                repsMin = 8, repsMax = 10, kind = SetKind.CALCULATED,
+                reps = 8, kind = SetKind.CALCULATED,
             ),
         )
         dao.maxes += ExerciseMaxEntity(
@@ -69,8 +69,7 @@ class ProgressionRepositoryImplTest {
             HistorySet(
                 setNumber = 1,
                 kind = SetKind.CALCULATED,
-                targetRepsMin = 8,
-                targetRepsMax = 10,
+                targetReps = 8,
                 plannedPercent = 100.0,
                 plannedWeightKg = 100.0,
                 weightKg = 100.0,
@@ -117,8 +116,7 @@ class ProgressionRepositoryImplTest {
             com.example.myapplication.domain.progression.ProgressionSet(
                 setNumber = 1,
                 kind = SetKind.REQUIRED,
-                targetRepsMin = 8,
-                targetRepsMax = 10,
+                targetReps = 8,
                 plannedWeightKg = 100.0,
                 weightKg = 100.0,
                 reps = 7,

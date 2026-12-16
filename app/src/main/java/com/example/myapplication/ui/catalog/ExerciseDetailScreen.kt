@@ -300,7 +300,7 @@ private fun RuleSummaryCard(rule: ProgressionRuleSummary) {
 private fun RuleRowText(row: ProgressionRuleRow) {
     val kind = if (row.kind == SetKind.CALCULATED) "расчётный" else "обязательный"
     Text(
-        text = "${row.setNumber}. ${formatPercent(row.percent)} · ${row.repsMin}–${row.repsMax} " +
+        text = "${row.setNumber}. ${formatPercent(row.percent)} · ${row.reps} " +
             "повторов · $kind",
         style = MaterialTheme.typography.bodySmall,
     )

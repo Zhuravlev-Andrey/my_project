@@ -11,10 +11,9 @@ import org.junit.Test
 class ProgressionRuleValidationTest {
     private fun row(
         kind: SetKind = SetKind.REQUIRED,
-        repsMin: Int = 8,
-        repsMax: Int = 10,
+        reps: Int = 8,
         percent: Double = 70.0,
-    ) = ProgressionRuleRowDraft(0, percent, repsMin, repsMax, kind)
+    ) = ProgressionRuleRowDraft(0, percent, reps, kind)
 
     private fun draft(
         rows: List<ProgressionRuleRowDraft> = listOf(row(SetKind.CALCULATED)),
@@ -54,11 +53,11 @@ class ProgressionRuleValidationTest {
     }
 
     @Test
-    fun rejectsRepsOrder() {
+    fun rejectsNonPositiveReps() {
         assertEquals(
-            "Минимум повторов не больше максимума",
+            "Целевое число повторов должно быть больше нуля",
             ProgressionRuleValidation.validate(
-                draft(rows = listOf(row(SetKind.CALCULATED, repsMin = 12, repsMax = 10))),
+                draft(rows = listOf(row(SetKind.CALCULATED, reps = 0))),
             ),
         )
     }

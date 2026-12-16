@@ -79,14 +79,9 @@ class ProgressionRepositoryImpl(
         excludeSessionId: Long,
     ): ExerciseStatus {
         val context = loadContext(exerciseId)
-        val history = loadHistory(exerciseId, excludeSessionId)
-        val floor = context?.seriesFloor(rejectionStore.lastRejectedAt(exerciseId)) ?: 0L
         return ProgressionCalculator.status(
             rule = context?.rule,
-            history = history,
             currentSets = currentSets,
-            seriesFloorMillis = floor,
-            nowMillis = clock(),
         )
     }
 
@@ -132,8 +127,7 @@ class ProgressionRepositoryImpl(
                 ProgressionRow(
                     setNumber = it.setNumber,
                     percent = it.percent,
-                    repsMin = it.repsMin,
-                    repsMax = it.repsMax,
+                    reps = it.reps,
                     kind = it.kind,
                 )
             },
@@ -171,8 +165,7 @@ class ProgressionRepositoryImpl(
         ProgressionSet(
             setNumber = setNumber,
             kind = kind,
-            targetRepsMin = targetRepsMin,
-            targetRepsMax = targetRepsMax,
+            targetReps = targetReps,
             plannedWeightKg = plannedWeightKg,
             weightKg = weightKg,
             reps = reps,

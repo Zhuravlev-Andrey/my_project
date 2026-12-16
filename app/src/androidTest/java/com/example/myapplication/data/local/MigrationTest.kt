@@ -112,6 +112,62 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate3To4StoresSingleTargetReps() {
+        helper.createDatabase(TEST_DB, 3).use { db ->
+            db.execSQL(
+                "INSERT INTO machine (id, name, base_weight_kg, note) VALUES (1, 'Жим', 0.0, NULL)",
+            )
+            db.execSQL(
+                "INSERT INTO exercise (id, machine_id, name, technique, rest_seconds, " +
+                    "progression_rule_id) VALUES (1, 1, 'Жим лёжа', NULL, 60, 1)",
+            )
+            db.execSQL(
+                "INSERT INTO progression_rule (id, name, successes_required) " +
+                    "VALUES (1, 'Базовое', 2)",
+            )
+            db.execSQL(
+                "INSERT INTO progression_rule_row (id, rule_id, set_number, percent, " +
+                    "reps_min, reps_max, kind) VALUES (1, 1, 1, 100.0, 8, 10, 'CALCULATED')",
+            )
+            db.execSQL("INSERT INTO workout (id, name, position) VALUES (1, 'A', 1)")
+            db.execSQL(
+                "INSERT INTO session (id, workout_id, workout_name, started_at, finished_at, " +
+                    "local_date) VALUES (1, 1, 'A', 1000, 2000, '2026-12-11')",
+            )
+            db.execSQL(
+                "INSERT INTO session_exercise (id, session_id, exercise_id, position, " +
+                    "exercise_name, description, status, skipped) " +
+                    "VALUES (1, 1, 1, 1, 'Жим лёжа', NULL, 'ABOVE', 0)",
+            )
+            db.execSQL(
+                "INSERT INTO session_set (id, session_exercise_id, progression_rule_row_id, " +
+                    "set_number, kind, target_reps_min, target_reps_max, planned_percent, " +
+                    "planned_weight_kg, weight_kg, reps) " +
+                    "VALUES (1, 1, 1, 1, 'CALCULATED', 8, 10, 100.0, 100.0, 100.0, 9)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            TEST_DB,
+            4,
+            true,
+            DatabaseMigrations.MIGRATION_3_4,
+        ).use { db ->
+            db.query("SELECT reps FROM progression_rule_row WHERE id = 1").use { cursor ->
+                cursor.moveToFirst()
+                assertEquals(8, cursor.getInt(0))
+            }
+            db.query(
+                "SELECT target_reps, reps FROM session_set WHERE id = 1",
+            ).use { cursor ->
+                cursor.moveToFirst()
+                assertEquals(8, cursor.getInt(0))
+                assertEquals(9, cursor.getInt(1))
+            }
+        }
+    }
+
     private companion object {
         const val TEST_DB = "migration-test"
     }
