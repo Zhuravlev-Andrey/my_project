@@ -17,6 +17,11 @@ class ProgramDomainTest {
     }
 
     @Test
+    fun workoutNameAcceptsCyrillic() {
+        assertNull(ProgramValidation.validateWorkoutName("День ног"))
+    }
+
+    @Test
     fun nextAfterLastIsFirst() {
         assertEquals(1L, WorkoutOrdering.next(3L, listOf(1L, 2L, 3L)))
     }

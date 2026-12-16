@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.catalog.ProgressionRuleSummary
-import com.example.myapplication.domain.model.SetKind
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,23 +67,20 @@ fun RuleListScreen(
 
 @Composable
 private fun RuleCard(rule: ProgressionRuleSummary, onClick: () -> Unit) {
-    val calculatedPercent = rule.rows.firstOrNull { it.kind == SetKind.CALCULATED }?.percent
     Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(rule.name, style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = "Подходов: ${rule.setCount}, успехов: ${rule.successesRequired}" +
-                    (calculatedPercent?.let { ", расчётный: ${formatPercent(it)}" } ?: ""),
-                style = MaterialTheme.typography.bodySmall,
-            )
+            ruleSummaryLines(rule).forEach { line ->
+                Text(line, style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }
 
-private fun formatPercent(value: Double): String {
-    val text = if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
-    return "$text %"
-}
+internal fun ruleSummaryLines(rule: ProgressionRuleSummary): List<String> = listOf(
+    "Подходов: ${rule.setCount}",
+    "Полных тренировок для повышения: ${rule.successesRequired}",
+)

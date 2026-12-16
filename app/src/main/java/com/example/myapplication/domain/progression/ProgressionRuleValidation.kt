@@ -6,7 +6,9 @@ import com.example.myapplication.domain.model.SetKind
 object ProgressionRuleValidation {
     fun validate(draft: ProgressionRuleDraft): String? {
         if (draft.name.isBlank()) return "Введите название правила"
-        if (draft.successesRequired <= 0) return "Число успехов должно быть больше нуля"
+        if (draft.successesRequired <= 0) {
+            return "Число полных тренировок для повышения должно быть больше нуля"
+        }
         if (draft.rows.isEmpty()) return "Добавьте хотя бы один подход"
         if (draft.rows.count { it.kind == SetKind.CALCULATED } != 1) {
             return "В правиле должен быть ровно один расчётный подход"

@@ -159,7 +159,9 @@ class RuleDetailViewModel(
     private fun RuleFormState.toDraft(): ProgressionRuleDraft? {
         val parsedSuccesses = successes.trim().toIntOrNull()
         if (parsedSuccesses == null) {
-            _form.update { it.copy(error = "Введите число успехов целым числом") }
+            _form.update {
+                it.copy(error = "Введите число полных тренировок для повышения целым числом")
+            }
             return null
         }
         val parsedRows = rows.map { row ->

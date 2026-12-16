@@ -41,4 +41,10 @@ class CatalogValidationTest {
         )
         assertNull(ExerciseValidation.validate("Жим", 0))
     }
+
+    @Test
+    fun nameFieldsAcceptCyrillic() {
+        assertNull(MachineValidation.validate("Жим лёжа", 20.0))
+        assertNull(ExerciseValidation.validate("Подтягивания на перекладине", 60))
+    }
 }

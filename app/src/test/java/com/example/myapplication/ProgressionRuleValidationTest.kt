@@ -37,9 +37,14 @@ class ProgressionRuleValidationTest {
     @Test
     fun requiresPositiveSuccesses() {
         assertEquals(
-            "Число успехов должно быть больше нуля",
+            "Число полных тренировок для повышения должно быть больше нуля",
             ProgressionRuleValidation.validate(draft(successes = 0)),
         )
+    }
+
+    @Test
+    fun acceptsCyrillicName() {
+        assertNull(ProgressionRuleValidation.validate(draft(name = "Базовое правило")))
     }
 
     @Test

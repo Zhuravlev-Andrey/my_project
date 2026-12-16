@@ -94,7 +94,7 @@ fun RuleDetailScreen(
             OutlinedTextField(
                 value = form.successes,
                 onValueChange = onSuccessesChange,
-                label = { Text("Успехов подряд") },
+                label = { Text("Полных тренировок для повышения") },
                 singleLine = true,
                 enabled = !form.isSaving,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -183,7 +183,13 @@ private fun RuleRowEditor(
                 OutlinedTextField(
                     value = row.percent,
                     onValueChange = { onChange(row.copy(percent = it)) },
-                    label = { Text("Процент") },
+                    label = { Text("Процент от максимума") },
+                    supportingText = {
+                        Text(
+                            "Процент от максимального веса рабочего подхода; " +
+                                "100 % — рабочий максимум",
+                        )
+                    },
                     singleLine = true,
                     enabled = enabled,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -193,6 +199,9 @@ private fun RuleRowEditor(
                     value = row.reps,
                     onValueChange = { onChange(row.copy(reps = it)) },
                     label = { Text("Повторы") },
+                    supportingText = {
+                        Text("Число повторов, которое нужно выполнить в подходе")
+                    },
                     singleLine = true,
                     enabled = enabled,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

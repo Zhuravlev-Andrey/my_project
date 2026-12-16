@@ -43,6 +43,11 @@ Change `08-single-reps-per-set` реализован 2026-12-16 (одно цел
 проверен (`build`, `lintDebug`, `test`, `connectedDebugAndroidTest`), спеки `progression`,
 `workout` и `history` обновлены и заархивирован в
 `openspec/changes/archive/2026-12-16-08-single-reps-per-set/`. `add-backup` вынесен за MVP.
+Change `09-refine-progression-rules` реализован 2026-12-16: подписи и пояснения полей формы
+правила, параметры списка правил отдельными строками без расчётного подхода, подпись «Полных
+тренировок для повышения», тесты на кириллицу; проверен (`build`, `lintDebug`, `test`), спека
+`progression` синхронизирована и change заархивирован в
+`openspec/changes/archive/2026-12-16-09-refine-progression-rules/`.
 
 ## Фокус
 
@@ -169,6 +174,12 @@ Change `08-single-reps-per-set` реализован 2026-12-16 (одно цел
   `domain/program`/`ProgramDao`/`ProgramRepository*` сохранены как техдолг. Тесты: JVM и
   instrumented обновлены; `./gradlew build lintDebug test`, `compileDebugAndroidTestKotlin` и
   `connectedDebugAndroidTest` (55 тестов, 0 падений) зелёные на эмуляторе API 37.
+- Этап 6 / `09-refine-progression-rules` (2026-12-16): форма правила подписывает процент «Процент
+  от максимума» и поясняет процент/повторы; список правил показывает подходы и полные тренировки
+  для повышения отдельными строками и скрывает расчётный подход; сообщения об успехах переименованы.
+  Тесты на кириллицу добавлены в `ProgressionRuleValidationTest`, `CatalogValidationTest`,
+  `ProgramDomainTest`; `RuleListSummaryTest` проверяет две строки без процента. Фильтров по
+  алфавиту в `ui`/`domain` не было — текущее поведение воспроизведено тестами.
 - OpenSpec: схема `spec-driven`, активных change-ов нет и 7 реализованных спек
   (`catalog`, `program`, `workout`, `history`, `progression`, `app-quality`, `navigation`);
   `00-add-walking-skeleton`
