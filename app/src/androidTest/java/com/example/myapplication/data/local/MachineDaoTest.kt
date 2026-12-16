@@ -49,9 +49,9 @@ class MachineDaoTest {
         val dao = database.machineDao()
         val machineId = dao.insert(MachineEntity(name = "Жим", baseWeightKg = 7.0))
 
-        dao.addWeightOptionOrdered(machineId, 25.0).getOrThrow()
-        dao.addWeightOptionOrdered(machineId, 20.0).getOrThrow()
-        dao.addWeightOptionOrdered(machineId, 22.0).getOrThrow()
+        dao.addWeightOptionSorted(machineId, 25.0).getOrThrow()
+        dao.addWeightOptionSorted(machineId, 20.0).getOrThrow()
+        dao.addWeightOptionSorted(machineId, 22.0).getOrThrow()
 
         val options = dao.getWeightOptions(machineId)
         assertEquals(listOf(20.0, 22.0, 25.0), options.map { it.valueKg })
@@ -62,32 +62,34 @@ class MachineDaoTest {
     fun duplicateStepIsRejected() = runBlocking {
         val dao = database.machineDao()
         val machineId = dao.insert(MachineEntity(name = "Жим", baseWeightKg = 7.0))
-        dao.addWeightOptionOrdered(machineId, 20.0).getOrThrow()
+        dao.addWeightOptionSorted(machineId, 20.0).getOrThrow()
 
-        val result = dao.addWeightOptionOrdered(machineId, 20.0)
+        val result = dao.addWeightOptionSorted(machineId, 20.0)
 
         assertTrue(result.isFailure)
         assertEquals(1, dao.getWeightOptions(machineId).size)
     }
 
     @Test
-    fun manualReorderSwapsAdjacentSteps() = runBlocking {
+    fun updatingStepValueResortsGrid() = runBlocking {
         val dao = database.machineDao()
         val machineId = dao.insert(MachineEntity(name = "Жим", baseWeightKg = 7.0))
-        dao.addWeightOptionOrdered(machineId, 20.0).getOrThrow()
-        val id25 = dao.addWeightOptionOrdered(machineId, 25.0).getOrThrow()
+        val id20 = dao.addWeightOptionSorted(machineId, 20.0).getOrThrow()
+        dao.addWeightOptionSorted(machineId, 25.0).getOrThrow()
 
-        dao.moveWeightOptionOrdered(machineId, id25, -1).getOrThrow()
+        dao.updateWeightOptionValueChecked(machineId, id20, 30.0).getOrThrow()
 
-        assertEquals(listOf(25.0, 20.0), dao.getWeightOptions(machineId).map { it.valueKg })
+        val options = dao.getWeightOptions(machineId)
+        assertEquals(listOf(25.0, 30.0), options.map { it.valueKg })
+        assertEquals(listOf(1, 2), options.map { it.position })
     }
 
     @Test
     fun deletingMachineCascadesWeightOptions() = runBlocking {
         val dao = database.machineDao()
         val machineId = dao.insert(MachineEntity(name = "Жим", baseWeightKg = 7.0))
-        dao.addWeightOptionOrdered(machineId, 20.0).getOrThrow()
-        dao.addWeightOptionOrdered(machineId, 22.0).getOrThrow()
+        dao.addWeightOptionSorted(machineId, 20.0).getOrThrow()
+        dao.addWeightOptionSorted(machineId, 22.0).getOrThrow()
 
         dao.deleteById(machineId)
 

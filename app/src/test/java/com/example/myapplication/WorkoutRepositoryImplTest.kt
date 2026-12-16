@@ -11,7 +11,9 @@ import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.domain.workout.SaveSetCommand
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -103,6 +105,19 @@ class WorkoutRepositoryImplTest {
 
         assertEquals(1, dao.createdMaxes.size)
         assertEquals(40.0, dao.createdMaxes.first().weightKg, 0.0001)
+    }
+
+    @Test
+    fun emptyWeightGridIsReportedForRule() = runTest {
+        seedWorkout()
+        dao.weightOptions[1] = emptyList()
+        val sessionId = repository.startCurrentWorkout().getOrThrow()
+
+        val exercise = repository.loadSession(sessionId)!!.exercises.first()
+
+        assertFalse(exercise.hasWeightGrid)
+        assertTrue(exercise.hasRuleWithoutWeightGrid)
+        assertNull(exercise.ruleRows.first().plannedWeightKg)
     }
 
     @Test

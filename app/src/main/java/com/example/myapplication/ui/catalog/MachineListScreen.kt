@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -147,16 +146,7 @@ private fun MachineRow(
             .fillMaxWidth()
             .clickable(onClick = onClick),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(machine.name, style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = "база ${formatWeight(machine.baseWeightKg)}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
+        Text(machine.name, style = MaterialTheme.typography.titleMedium)
         machine.note?.let { note ->
             Text(
                 text = note,
@@ -169,7 +159,3 @@ private fun MachineRow(
     }
 }
 
-private fun formatWeight(value: Double): String {
-    val text = if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
-    return "$text кг"
-}

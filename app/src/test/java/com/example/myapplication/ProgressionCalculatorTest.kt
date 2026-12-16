@@ -211,4 +211,22 @@ class ProgressionCalculatorTest {
             ),
         )
     }
+
+    @Test
+    fun recommendationUsesGridSortedByWeight() {
+        val max = MaxEntry(id = 1, weightKg = 25.0, gridPosition = 1, setOn = 0)
+        val reorderedGrid = listOf(
+            GridStep(2, 25.0),
+            GridStep(1, 30.0),
+        )
+        val history = listOf(
+            fullSession(now - day),
+            fullSession(now - 2 * day),
+        )
+        val recommendation = ProgressionCalculator.recommendation(
+            rule, max, reorderedGrid, history, seriesFloorMillis = 0, nowMillis = now,
+        )
+        assertTrue(recommendation is WeightRecommendation.Raise)
+        assertEquals(30.0, (recommendation as WeightRecommendation.Raise).recommendedMaxKg, 0.001)
+    }
 }

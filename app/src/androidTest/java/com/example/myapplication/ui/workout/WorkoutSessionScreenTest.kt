@@ -20,7 +20,7 @@ class WorkoutSessionScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun session() = WorkoutSession(
+    private fun session(hasWeightGrid: Boolean = true) = WorkoutSession(
         id = 1,
         workoutName = "A",
         startedAt = 1000,
@@ -53,6 +53,7 @@ class WorkoutSessionScreenTest {
                 ),
                 sets = emptyList(),
                 pastWeights = listOf(33.0),
+                hasWeightGrid = hasWeightGrid,
             ),
         ),
     )
@@ -61,11 +62,15 @@ class WorkoutSessionScreenTest {
         onSave: (SessionExerciseView, RuleRowView, Double, Int, Long?, Double?) -> Unit = { _, _, _, _, _, _ -> },
         exerciseHistory: Map<Long, List<ExerciseHistoryEntry>> = emptyMap(),
         recommendations: Map<Long, WeightRecommendation> = emptyMap(),
+        hasWeightGrid: Boolean = true,
     ) {
         composeRule.setContent {
             MyApplicationTheme {
                 WorkoutSessionScreen(
-                    uiState = WorkoutSessionUiState(session = session(), loading = false),
+                    uiState = WorkoutSessionUiState(
+                        session = session(hasWeightGrid),
+                        loading = false,
+                    ),
                     message = null,
                     exercises = emptyList(),
                     restStartedAt = null,
@@ -168,5 +173,14 @@ class WorkoutSessionScreenTest {
         composeRule.onNodeWithText("История подходов").assertIsDisplayed()
         composeRule.onNodeWithText("2026-12-10").assertIsDisplayed()
         composeRule.onNodeWithText("Подход 1: 100 кг × 8").assertIsDisplayed()
+    }
+
+    @Test
+    fun showsWarningWhenRuleHasNoWeightGrid() {
+        setContent(hasWeightGrid = false)
+
+        composeRule.onNodeWithText(
+            "У тренажёра нет сетки весов — расчёт весов и рекомендации недоступны",
+        ).assertIsDisplayed()
     }
 }

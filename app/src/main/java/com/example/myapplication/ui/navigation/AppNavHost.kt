@@ -569,7 +569,6 @@ private fun MachineDetailRoute(
         onAddWeight = viewModel::addWeightOption,
         onUpdateWeight = viewModel::updateWeightOption,
         onDeleteWeight = viewModel::deleteWeightOption,
-        onMoveWeight = viewModel::moveWeightOption,
         onDeleteMachine = viewModel::deleteMachine,
     )
 }
@@ -617,6 +616,7 @@ private fun ExerciseDetailRoute(
     val form by viewModel.form.collectAsStateWithLifecycle()
     val machines by viewModel.machines.collectAsStateWithLifecycle()
     val rules by viewModel.rules.collectAsStateWithLifecycle()
+    val weightOptions by viewModel.weightOptions.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) {
@@ -633,6 +633,7 @@ private fun ExerciseDetailRoute(
         form = form,
         machines = machines,
         rules = rules,
+        weightOptions = weightOptions,
         message = message,
         onMessageShown = viewModel::clearMessage,
         onBack = onBack,

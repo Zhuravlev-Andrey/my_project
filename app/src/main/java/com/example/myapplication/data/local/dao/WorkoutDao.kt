@@ -59,7 +59,7 @@ abstract class WorkoutDao {
     @Query("SELECT * FROM machine WHERE id = :id")
     abstract suspend fun getMachine(id: Long): MachineEntity?
 
-    @Query("SELECT * FROM weight_option WHERE machine_id = :machineId ORDER BY position")
+    @Query("SELECT * FROM weight_option WHERE machine_id = :machineId ORDER BY value_kg, position")
     abstract suspend fun getWeightOptions(machineId: Long): List<WeightOptionEntity>
 
     @Query("SELECT * FROM progression_rule_row WHERE rule_id = :ruleId ORDER BY set_number")

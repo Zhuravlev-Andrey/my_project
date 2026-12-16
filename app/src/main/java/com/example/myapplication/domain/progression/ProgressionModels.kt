@@ -209,25 +209,26 @@ object ProgressionCalculator {
     private fun previousStep(max: MaxEntry, grid: List<GridStep>): GridStep? = stepBefore(max, grid)
 
     private fun stepAfter(max: MaxEntry, grid: List<GridStep>): GridStep? {
-        val sorted = grid.sortedBy { it.position }
+        val sorted = grid.sortedBy { it.valueKg }
         val index = indexOfMax(max, sorted) ?: return null
         return sorted.getOrNull(index + 1)
     }
 
     private fun stepBefore(max: MaxEntry, grid: List<GridStep>): GridStep? {
-        val sorted = grid.sortedBy { it.position }
+        val sorted = grid.sortedBy { it.valueKg }
         val index = indexOfMax(max, sorted) ?: return null
         return sorted.getOrNull(index - 1)
     }
 
     private fun indexOfMax(max: MaxEntry, sorted: List<GridStep>): Int? {
+        val byValue = sorted.indexOfFirst { kotlin.math.abs(it.valueKg - max.weightKg) < 0.001 }
+        if (byValue >= 0) return byValue
         val position = max.gridPosition
         if (position != null) {
             val byPosition = sorted.indexOfFirst { it.position == position }
             if (byPosition >= 0) return byPosition
         }
-        val byValue = sorted.indexOfFirst { kotlin.math.abs(it.valueKg - max.weightKg) < 0.001 }
-        return if (byValue >= 0) byValue else null
+        return null
     }
 
     private fun isLongBreak(elapsedMillis: Long): Boolean =

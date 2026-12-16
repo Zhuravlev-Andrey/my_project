@@ -31,8 +31,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.R
 import com.example.myapplication.domain.catalog.Exercise
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.model.ExerciseStatus
@@ -232,10 +234,17 @@ private fun ExerciseCard(
             exercise.ruleName?.let { name ->
                 Text("Правило: $name", style = MaterialTheme.typography.bodySmall)
             }
-            if (exercise.baseWeightKg > 0.0) {
+            if (exercise.baseWeightKg > 0.0 && exercise.hasWeightGrid) {
                 Text(
                     "У тренажёра базовый вес ${formatWeight(exercise.baseWeightKg)} кг; " +
                         "сетка указана без него",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (exercise.hasRuleWithoutWeightGrid) {
+                Text(
+                    text = stringResource(R.string.warning_no_weight_grid),
+                    color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

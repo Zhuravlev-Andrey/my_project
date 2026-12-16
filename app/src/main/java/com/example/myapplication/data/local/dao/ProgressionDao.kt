@@ -48,7 +48,7 @@ interface ProgressionDao {
     @Query("SELECT * FROM machine WHERE id = :id")
     suspend fun getMachine(id: Long): MachineEntity?
 
-    @Query("SELECT * FROM weight_option WHERE machine_id = :machineId ORDER BY position")
+    @Query("SELECT * FROM weight_option WHERE machine_id = :machineId ORDER BY value_kg, position")
     suspend fun getWeightOptions(machineId: Long): List<WeightOptionEntity>
 
     @Query("SELECT * FROM progression_rule WHERE id = :id")

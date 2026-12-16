@@ -33,11 +33,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.R
 import com.example.myapplication.domain.catalog.Machine
 import com.example.myapplication.domain.catalog.ProgressionRuleSummary
 import com.example.myapplication.domain.catalog.ProgressionRuleRow
+import com.example.myapplication.domain.catalog.WeightOption
 import com.example.myapplication.domain.model.SetKind
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,6 +50,7 @@ fun ExerciseDetailScreen(
     form: ExerciseFormState,
     machines: List<Machine>,
     rules: List<ProgressionRuleSummary>,
+    weightOptions: List<WeightOption>? = null,
     message: String?,
     onMessageShown: () -> Unit,
     onBack: () -> Unit,
@@ -62,6 +66,9 @@ fun ExerciseDetailScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var confirmDelete by remember { mutableStateOf(false) }
     val selectedRule = rules.firstOrNull { it.id == form.progressionRuleId }
+    val noWeightGridForRule = form.progressionRuleId != null &&
+        form.machineId != 0L &&
+        weightOptions?.isEmpty() == true
 
     LaunchedEffect(message) {
         if (message != null) {
@@ -137,6 +144,14 @@ fun ExerciseDetailScreen(
             } else {
                 Text(
                     text = "Правило не выбрано. Упражнение будет без правила прогрессии.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+
+            if (noWeightGridForRule) {
+                Text(
+                    text = stringResource(R.string.warning_no_weight_grid),
+                    color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

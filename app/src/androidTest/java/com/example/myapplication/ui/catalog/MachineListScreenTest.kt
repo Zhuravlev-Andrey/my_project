@@ -35,15 +35,18 @@ class MachineListScreenTest {
     }
 
     @Test
-    fun contentStateShowsMachine() {
+    fun contentStateShowsMachineWithoutBaseWeight() {
         setContent(
             MachineListUiState.Content(
-                listOf(Machine(id = 1, name = "Жим Смита", baseWeightKg = 7.0, note = null)),
+                listOf(
+                    Machine(id = 1, name = "Жим Смита", baseWeightKg = 7.0, note = "настройка сиденья"),
+                ),
             ),
         )
 
         composeRule.onNodeWithText("Жим Смита").assertIsDisplayed()
-        composeRule.onNodeWithText("база 7 кг").assertIsDisplayed()
+        composeRule.onNodeWithText("настройка сиденья").assertIsDisplayed()
+        composeRule.onNodeWithText("база 7 кг").assertDoesNotExist()
     }
 
     @Test

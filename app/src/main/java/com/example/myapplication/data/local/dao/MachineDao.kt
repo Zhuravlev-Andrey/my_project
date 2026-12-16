@@ -35,10 +35,10 @@ abstract class MachineDao {
     @Query("SELECT COUNT(*) FROM exercise WHERE machine_id = :machineId")
     abstract suspend fun countExercises(machineId: Long): Int
 
-    @Query("SELECT * FROM weight_option WHERE machine_id = :machineId ORDER BY position")
+    @Query("SELECT * FROM weight_option WHERE machine_id = :machineId ORDER BY value_kg, position")
     abstract fun observeWeightOptions(machineId: Long): Flow<List<WeightOptionEntity>>
 
-    @Query("SELECT * FROM weight_option WHERE machine_id = :machineId ORDER BY position")
+    @Query("SELECT * FROM weight_option WHERE machine_id = :machineId ORDER BY value_kg, position")
     abstract suspend fun getWeightOptions(machineId: Long): List<WeightOptionEntity>
 
     @Query("SELECT COALESCE(MAX(position), 0) FROM weight_option WHERE machine_id = :machineId")
@@ -62,56 +62,23 @@ abstract class MachineDao {
     @Query("DELETE FROM weight_option WHERE id = :optionId AND machine_id = :machineId")
     abstract suspend fun deleteWeightOption(optionId: Long, machineId: Long)
 
-    @Query(
-        "UPDATE weight_option SET position = -position " +
-            "WHERE machine_id = :machineId AND position >= :fromPosition",
-    )
-    abstract suspend fun negatePositionsFrom(machineId: Long, fromPosition: Int)
-
-    @Query(
-        "UPDATE weight_option SET position = -position + 1 " +
-            "WHERE machine_id = :machineId AND position <= -:fromPosition",
-    )
-    abstract suspend fun restoreNegatedPositionsFrom(machineId: Long, fromPosition: Int)
+    @Query("UPDATE weight_option SET position = -position WHERE machine_id = :machineId")
+    abstract suspend fun negateAllPositions(machineId: Long)
 
     @Transaction
-    open suspend fun addWeightOptionOrdered(machineId: Long, valueKg: Double): Result<Long> {
+    open suspend fun addWeightOptionSorted(machineId: Long, valueKg: Double): Result<Long> {
         if (valueExists(machineId, valueKg)) {
             return Result.failure(IllegalArgumentException("Такая ступень уже есть в сетке"))
         }
-        val options = getWeightOptions(machineId)
-        val isSortedByWeight = options.zipWithNext().all { (a, b) -> a.valueKg <= b.valueKg }
-        val insertionIndex = options.indexOfFirst { it.valueKg > valueKg }
-        val position = when {
-            options.isEmpty() -> 1
-            isSortedByWeight && insertionIndex >= 0 -> options[insertionIndex].position
-            else -> maxPosition(machineId) + 1
-        }
-        if (position <= maxPosition(machineId)) {
-            negatePositionsFrom(machineId, position)
-            restoreNegatedPositionsFrom(machineId, position)
-        }
-        return Result.success(
-            insertWeightOption(
-                WeightOptionEntity(machineId = machineId, valueKg = valueKg, position = position),
+        val id = insertWeightOption(
+            WeightOptionEntity(
+                machineId = machineId,
+                valueKg = valueKg,
+                position = maxPosition(machineId) + 1,
             ),
         )
-    }
-
-    @Transaction
-    open suspend fun moveWeightOptionOrdered(machineId: Long, optionId: Long, offset: Int): Result<Unit> {
-        val options = getWeightOptions(machineId)
-        val index = options.indexOfFirst { it.id == optionId }
-        val targetIndex = index + offset
-        if (index < 0 || targetIndex !in options.indices) {
-            return Result.failure(IllegalStateException("Ступень не найдена"))
-        }
-        val moving = options[index]
-        val target = options[targetIndex]
-        updateWeightOptionPosition(moving.id, -1)
-        updateWeightOptionPosition(target.id, moving.position)
-        updateWeightOptionPosition(moving.id, target.position)
-        return Result.success(Unit)
+        reindexWeightOptions(machineId)
+        return Result.success(id)
     }
 
     @Transaction
@@ -124,6 +91,22 @@ abstract class MachineDao {
             return Result.failure(IllegalArgumentException("Такая ступень уже есть в сетке"))
         }
         updateWeightOptionValue(optionId, valueKg)
+        reindexWeightOptions(machineId)
         return Result.success(Unit)
+    }
+
+    @Transaction
+    open suspend fun deleteWeightOptionSorted(machineId: Long, optionId: Long): Result<Unit> {
+        deleteWeightOption(optionId, machineId)
+        reindexWeightOptions(machineId)
+        return Result.success(Unit)
+    }
+
+    private suspend fun reindexWeightOptions(machineId: Long) {
+        val sorted = getWeightOptions(machineId).sortedBy { it.valueKg }
+        negateAllPositions(machineId)
+        sorted.forEachIndexed { index, option ->
+            updateWeightOptionPosition(option.id, index + 1)
+        }
     }
 }

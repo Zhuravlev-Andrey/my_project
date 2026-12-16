@@ -58,4 +58,48 @@ class ExerciseDetailScreenTest {
         composeRule.onNodeWithText("Подходов: 2, успехов: 2").assertIsDisplayed()
         composeRule.onNodeWithText("1. 70 % · 8 повторов · обязательный").assertIsDisplayed()
     }
+
+    @Test
+    fun warnsWhenRuleSelectedForMachineWithoutWeightGrid() {
+        val rule = ProgressionRuleSummary(
+            id = 1,
+            name = "Базовое",
+            successesRequired = 2,
+            rows = listOf(
+                ProgressionRuleRow(1, 70.0, 8, SetKind.REQUIRED),
+                ProgressionRuleRow(2, 100.0, 6, SetKind.CALCULATED),
+            ),
+        )
+
+        composeRule.setContent {
+            MyApplicationTheme {
+                ExerciseDetailScreen(
+                    isNew = false,
+                    form = ExerciseFormState(
+                        name = "Жим лёжа",
+                        restSeconds = "120",
+                        machineId = 1,
+                        progressionRuleId = 1,
+                    ),
+                    machines = listOf(Machine(1, "Жим Смита", 7.0, null)),
+                    rules = listOf(rule),
+                    weightOptions = emptyList(),
+                    message = null,
+                    onMessageShown = {},
+                    onBack = {},
+                    onNameChange = {},
+                    onTechniqueChange = {},
+                    onRestSecondsChange = {},
+                    onMachineChange = {},
+                    onRuleChange = {},
+                    onSave = {},
+                    onDelete = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(
+            "У тренажёра нет сетки весов — расчёт весов и рекомендации недоступны",
+        ).assertIsDisplayed()
+    }
 }

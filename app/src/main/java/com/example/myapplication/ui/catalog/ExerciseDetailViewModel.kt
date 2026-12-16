@@ -11,6 +11,8 @@ import com.example.myapplication.domain.catalog.Machine
 import com.example.myapplication.domain.catalog.MachineRepository
 import com.example.myapplication.domain.catalog.ProgressionRuleRepository
 import com.example.myapplication.domain.catalog.ProgressionRuleSummary
+import com.example.myapplication.domain.catalog.WeightOption
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -18,8 +20,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -39,10 +45,11 @@ sealed interface ExerciseDetailEvent {
     data class Saved(val exerciseId: Long) : ExerciseDetailEvent
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ExerciseDetailViewModel(
     exerciseId: Long,
     private val exerciseRepository: ExerciseRepository,
-    machineRepository: MachineRepository,
+    private val machineRepository: MachineRepository,
     progressionRuleRepository: ProgressionRuleRepository,
 ) : ViewModel() {
 
@@ -58,6 +65,14 @@ class ExerciseDetailViewModel(
 
     private val _form = MutableStateFlow(ExerciseFormState())
     val form: StateFlow<ExerciseFormState> = _form.asStateFlow()
+
+    val weightOptions: StateFlow<List<WeightOption>?> = _form
+        .map { it.machineId }
+        .distinctUntilChanged()
+        .flatMapLatest { machineId ->
+            if (machineId == 0L) flowOf(emptyList()) else machineRepository.observeWeightOptions(machineId)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     private val _events = MutableSharedFlow<ExerciseDetailEvent>(extraBufferCapacity = 1)
     val events: SharedFlow<ExerciseDetailEvent> = _events.asSharedFlow()

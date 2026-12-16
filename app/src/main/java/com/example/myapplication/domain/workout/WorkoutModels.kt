@@ -48,10 +48,12 @@ data class SessionExerciseView(
     val ruleRows: List<RuleRowView>,
     val sets: List<SessionSetView>,
     val pastWeights: List<Double>,
+    val hasWeightGrid: Boolean = true,
 ) {
     val hasMax: Boolean get() = maxWeightKg != null
     val hasSavedSet: Boolean get() = sets.isNotEmpty()
     val isCompleted: Boolean get() = status != null || skipped
+    val hasRuleWithoutWeightGrid: Boolean get() = ruleRows.isNotEmpty() && !hasWeightGrid
 }
 
 data class WorkoutSession(

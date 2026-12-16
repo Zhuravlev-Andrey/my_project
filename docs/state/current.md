@@ -48,6 +48,12 @@ Change `09-refine-progression-rules` реализован 2026-12-16: подпи
 тренировок для повышения», тесты на кириллицу; проверен (`build`, `lintDebug`, `test`), спека
 `progression` синхронизирована и change заархивирован в
 `openspec/changes/archive/2026-12-16-09-refine-progression-rules/`.
+Change `10-refine-weight-grid` реализован 2026-12-16: автоматическая сортировка ступеней сетки по
+весу, удаление ручной перестановки и кнопки «OK» (сохранение по потере фокуса/IME Done),
+необязательный базовый вес, список тренажёров без базового веса, предупреждение при правиле без
+сетки; проверен (`test`, `lintDebug`, `connectedDebugAndroidTest` — 62 теста, 0 падений), спека
+`catalog` синхронизирована и change заархивирован в
+`openspec/changes/archive/2026-12-16-10-refine-weight-grid/`.
 
 ## Фокус
 
@@ -180,7 +186,18 @@ Change `09-refine-progression-rules` реализован 2026-12-16: подпи
   Тесты на кириллицу добавлены в `ProgressionRuleValidationTest`, `CatalogValidationTest`,
   `ProgramDomainTest`; `RuleListSummaryTest` проверяет две строки без процента. Фильтров по
   алфавиту в `ui`/`domain` не было — текущее поведение воспроизведено тестами.
-- OpenSpec: схема `spec-driven`, активных change-ов нет и 7 реализованных спек
+- Этап 6 / `10-refine-weight-grid` (2026-12-16): ступени сетки весов хранятся и показываются по
+  возрастанию веса с переиндексацией позиций 1..N при добавлении/изменении/удалении; ручная
+  перестановка и кнопка «OK» убраны, значение ступени сохраняется по потере фокуса/IME Done;
+  базовый вес необязателен (пусто = 0 кг) и не показывается в списке тренажёров; при правиле
+  упражнения без сетки форма упражнения и карточка тренировки показывают предупреждение. Схема
+  Room не менялась (v4); чтение сетки и расчёт рекомендаций сортируют ступени по весу.
+  Тесты обновлены и добавлены (`MachineRepositoryImplTest`, `MachineDaoTest`, `MachineDetailViewModelTest`,
+  `ProgressionCalculatorTest`, Compose-тесты каталога/тренировки); `test`, `lintDebug`,
+  `compileDebugAndroidTestKotlin` и `connectedDebugAndroidTest` (62 теста, 0 падений) зелёные на
+  эмуляторе API 37.
+- OpenSpec: схема `spec-driven`, активные change-и `11-unify-entity-ux` и
+  `12-refine-workout-session`, реализовано 7 спек
   (`catalog`, `program`, `workout`, `history`, `progression`, `app-quality`, `navigation`);
   `00-add-walking-skeleton`
   заархивирован в `openspec/changes/archive/2026-12-10-00-add-walking-skeleton/`,
@@ -189,7 +206,11 @@ Change `09-refine-progression-rules` реализован 2026-12-16: подпи
   `openspec/changes/archive/2026-12-12-03-add-workout/`, `04-add-history` — в
   `openspec/changes/archive/2026-12-12-04-add-history/`, `05-add-progression` — в
   `openspec/changes/archive/2026-12-13-05-add-progression/`, `06-add-app-quality` — в
-  `openspec/changes/archive/2026-12-13-06-add-app-quality/`.
+  `openspec/changes/archive/2026-12-13-06-add-app-quality/`, `07-flatten-programs-to-workouts` — в
+  `openspec/changes/archive/2026-12-15-07-flatten-programs-to-workouts/`,
+  `08-single-reps-per-set` — в `openspec/changes/archive/2026-12-16-08-single-reps-per-set/`,
+  `09-refine-progression-rules` — в `openspec/changes/archive/2026-12-16-09-refine-progression-rules/`,
+  `10-refine-weight-grid` — в `openspec/changes/archive/2026-12-16-10-refine-weight-grid/`.
 
 ## Блокеры и известные проблемы
 

@@ -130,6 +130,7 @@ class WorkoutRepositoryImpl(
             restSeconds = exercise?.restSeconds ?: 60,
             machineId = machine?.id ?: 0L,
             baseWeightKg = baseWeight,
+            hasWeightGrid = grid.isNotEmpty(),
             maxWeightKg = maxWeight,
             ruleName = ruleName,
             ruleRows = ruleRows.map { row ->
