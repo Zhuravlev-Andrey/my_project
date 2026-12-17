@@ -12,6 +12,8 @@ import com.example.myapplication.domain.catalog.MachineRepository
 import com.example.myapplication.domain.catalog.ProgressionRuleRepository
 import com.example.myapplication.domain.catalog.ProgressionRuleSummary
 import com.example.myapplication.domain.catalog.WeightOption
+import com.example.myapplication.domain.history.ExerciseHistoryEntry
+import com.example.myapplication.domain.history.HistoryRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,6 +53,7 @@ class ExerciseDetailViewModel(
     private val exerciseRepository: ExerciseRepository,
     private val machineRepository: MachineRepository,
     progressionRuleRepository: ProgressionRuleRepository,
+    private val historyRepository: HistoryRepository,
 ) : ViewModel() {
 
     private val currentId = MutableStateFlow(exerciseId)
@@ -80,8 +83,14 @@ class ExerciseDetailViewModel(
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
+    private val _history = MutableStateFlow<List<ExerciseHistoryEntry>>(emptyList())
+    val history: StateFlow<List<ExerciseHistoryEntry>> = _history.asStateFlow()
+
     init {
         if (exerciseId != 0L) {
+            viewModelScope.launch {
+                _history.value = historyRepository.loadExerciseHistory(exerciseId)
+            }
             viewModelScope.launch {
                 exerciseRepository.observeExercise(exerciseId)
                     .filterNotNull()
@@ -89,6 +98,10 @@ class ExerciseDetailViewModel(
                     .collect { exercise -> _form.value = exercise.toForm() }
             }
         }
+    }
+
+    private suspend fun refreshHistory(id: Long) {
+        if (id != 0L) _history.value = historyRepository.loadExerciseHistory(id)
     }
 
     val selectedRule: ProgressionRuleSummary?
@@ -158,6 +171,7 @@ class ExerciseDetailViewModel(
                     .onSuccess {
                         _form.update { it.copy(isSaving = false) }
                         _message.value = "Изменения сохранены"
+                        refreshHistory(currentId.value)
                     }
                     .onFailure { error ->
                         _form.update {
@@ -207,6 +221,7 @@ fun exerciseDetailViewModelFactory(
     exerciseRepository: ExerciseRepository,
     machineRepository: MachineRepository,
     progressionRuleRepository: ProgressionRuleRepository,
+    historyRepository: HistoryRepository,
 ) = viewModelFactory {
     initializer {
         ExerciseDetailViewModel(
@@ -214,6 +229,7 @@ fun exerciseDetailViewModelFactory(
             exerciseRepository = exerciseRepository,
             machineRepository = machineRepository,
             progressionRuleRepository = progressionRuleRepository,
+            historyRepository = historyRepository,
         )
     }
 }

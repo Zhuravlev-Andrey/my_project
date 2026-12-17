@@ -6,6 +6,8 @@ import androidx.compose.ui.test.onNodeWithText
 import com.example.myapplication.domain.catalog.Machine
 import com.example.myapplication.domain.catalog.ProgressionRuleRow
 import com.example.myapplication.domain.catalog.ProgressionRuleSummary
+import com.example.myapplication.domain.history.ExerciseHistoryEntry
+import com.example.myapplication.domain.history.HistorySet
 import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.ui.theme.MyApplicationTheme
 import org.junit.Rule
@@ -15,7 +17,10 @@ class ExerciseDetailScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun setContent(isNew: Boolean) {
+    private fun setContent(
+        isNew: Boolean,
+        history: List<ExerciseHistoryEntry> = emptyList(),
+    ) {
         composeRule.setContent {
             MyApplicationTheme {
                 ExerciseDetailScreen(
@@ -28,6 +33,7 @@ class ExerciseDetailScreenTest {
                     ),
                     machines = listOf(Machine(1, "Жим Смита", 7.0, null)),
                     rules = emptyList(),
+                    history = history,
                     message = null,
                     onMessageShown = {},
                     onBack = {},
@@ -55,6 +61,43 @@ class ExerciseDetailScreenTest {
         setContent(isNew = false)
 
         composeRule.onNodeWithText("Удалить").assertIsDisplayed()
+    }
+
+    @Test
+    fun existingExerciseShowsHistoryAtBottom() {
+        setContent(
+            isNew = false,
+            history = listOf(
+                ExerciseHistoryEntry(
+                    sessionId = 3,
+                    localDate = "2026-12-10",
+                    startedAt = 1000,
+                    status = null,
+                    sets = listOf(
+                        HistorySet(
+                            setNumber = 1,
+                            kind = SetKind.CALCULATED,
+                            targetReps = 8,
+                            plannedPercent = 70.0,
+                            plannedWeightKg = 70.0,
+                            weightKg = 70.0,
+                            reps = 8,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        composeRule.onNodeWithText("История подходов").assertIsDisplayed()
+        composeRule.onNodeWithText("2026-12-10").assertIsDisplayed()
+        composeRule.onNodeWithText("Подход 1: 70 кг × 8").assertIsDisplayed()
+    }
+
+    @Test
+    fun newExerciseHasNoHistory() {
+        setContent(isNew = true)
+
+        composeRule.onNodeWithText("История подходов").assertDoesNotExist()
     }
 
     @Test

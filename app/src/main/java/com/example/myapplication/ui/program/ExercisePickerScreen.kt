@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -57,6 +58,11 @@ fun ExercisePickerScreen(
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onCreateNew,
+            ) { Text("Создать упражнение") }
+        },
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -64,12 +70,6 @@ fun ExercisePickerScreen(
                 .padding(innerPadding),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                TextButton(
-                    onClick = onCreateNew,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                ) {
-                    Text("Создать новое упражнение")
-                }
                 if (exercises.isEmpty()) {
                     Text(
                         text = "В справочнике пока нет упражнений. Создайте первое.",

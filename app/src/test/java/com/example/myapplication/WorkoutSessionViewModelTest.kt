@@ -250,6 +250,30 @@ class WorkoutSessionViewModelTest {
         assertEquals(true, viewModel.pendingBodyWeight.value)
     }
 
+    @Test
+    fun completingLastExerciseFinishesSessionAndRequestsBodyWeight() = runTest {
+        repository.onComplete = { exerciseId ->
+            repository.session = repository.session?.let { session ->
+                session.copy(
+                    exercises = session.exercises.map {
+                        if (it.id == exerciseId) it.copy(status = ExerciseStatus.NORMAL) else it
+                    },
+                )
+            }
+        }
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+        )
+        advanceUntilIdle()
+
+        viewModel.completeExercise(10, "Последнее")
+        advanceUntilIdle()
+
+        assertEquals(1, repository.finishCount)
+        assertEquals(true, viewModel.pendingBodyWeight.value)
+        assertEquals("Тренировка завершена", viewModel.message.value)
+    }
+
     private fun exercise(
         id: Long = 10,
         exerciseId: Long = 5,
@@ -291,6 +315,7 @@ class WorkoutSessionViewModelTest {
         var onComplete: (Long) -> Unit = {}
         var onSkip: (Long) -> Unit = {}
         var onAddExercise: (Long) -> Long = { 12L }
+        var finishCount = 0
 
         override fun observeOpenSession(): Flow<OpenSessionInfo?> = flowOf(null)
         override suspend fun startCurrentWorkout(): Result<Long> = Result.success(1)
@@ -337,8 +362,10 @@ class WorkoutSessionViewModelTest {
             newExerciseId: Long,
         ): Result<Unit> = Result.success(Unit)
 
-        override suspend fun finishSession(sessionId: Long): Result<FinishSessionResult> =
-            Result.success(FinishSessionResult(null))
+        override suspend fun finishSession(sessionId: Long): Result<FinishSessionResult> {
+            finishCount++
+            return Result.success(FinishSessionResult(null))
+        }
 
         override suspend fun deleteSession(sessionId: Long): Result<Unit> = Result.success(Unit)
         override suspend fun saveBodyWeight(

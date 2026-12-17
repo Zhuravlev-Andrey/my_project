@@ -8,9 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -34,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -90,7 +92,6 @@ fun WorkoutSessionScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val listState = rememberLazyListState()
     var replaceTarget by remember { mutableStateOf<SessionExerciseView?>(null) }
     var showAddExercise by remember { mutableStateOf(false) }
 
@@ -102,11 +103,6 @@ fun WorkoutSessionScreen(
     }
 
     val session = uiState.session
-    LaunchedEffect(uiState.focusedExerciseId, session?.exercises?.size) {
-        val focusedId = uiState.focusedExerciseId ?: return@LaunchedEffect
-        val index = session?.exercises?.indexOfFirst { it.id == focusedId } ?: -1
-        if (index >= 0) listState.animateScrollToItem(index)
-    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -117,10 +113,11 @@ fun WorkoutSessionScreen(
                     TextButton(onClick = onBack) { Text("Назад") }
                 },
                 actions = {
-                    TextButton(
-                        onClick = onFinish,
-                        enabled = uiState.session?.isFinished == false,
-                    ) { Text("Завершить") }
+                    if (uiState.session?.isFinished == false) {
+                        TextButton(onClick = { showAddExercise = true }) {
+                            Text("Добавить упражнение")
+                        }
+                    }
                 },
             )
         },
@@ -132,50 +129,52 @@ fun WorkoutSessionScreen(
                 modifier = Modifier.padding(innerPadding).padding(24.dp),
             )
         } else {
+            val exercises = session.exercises
+            val focusedIndex = exercises.indexOfFirst { it.id == uiState.focusedExerciseId }
+                .takeIf { it >= 0 }
+                ?: exercises.indexOfFirst { !it.isCompleted }.takeIf { it >= 0 }
+                ?: 0
+            val current = exercises.getOrNull(focusedIndex)
             Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
                 RestTimerBanner(
                     restStartedAt = restStartedAt,
                     restSeconds = restSeconds,
                     onStopRest = onStopRest,
                 )
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(session.exercises, key = { it.id }) { exercise ->
+                if (current == null) {
+                    Text(
+                        text = "В тренировке нет упражнений",
+                        modifier = Modifier.padding(24.dp),
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = "Упражнение ${focusedIndex + 1} из ${exercises.size}",
+                            style = MaterialTheme.typography.labelLarge,
+                        )
                         ExerciseCard(
-                            exercise = exercise,
+                            exercise = current,
                             sessionFinished = session.isFinished,
-                            history = exerciseHistory[exercise.id].orEmpty(),
-                            recommendation = recommendations[exercise.id],
+                            history = exerciseHistory[current.id].orEmpty(),
+                            recommendation = recommendations[current.id],
                             onSaveSet = onSaveSet,
                             onSaveMax = onSaveMax,
                             onAddSet = onAddSet,
                             onCompleteExercise = onCompleteExercise,
                             onSkipExercise = onSkipExercise,
                             onNextExercise = onNextExercise,
-                            onReplace = { replaceTarget = exercise },
-                            onApplyRecommendation = { onApplyRecommendation(exercise.exerciseId) },
+                            onReplace = { replaceTarget = current },
+                            onApplyRecommendation = { onApplyRecommendation(current.exerciseId) },
                             onRejectRecommendation = {
-                                onRejectRecommendation(exercise.exerciseId, exercise.id)
+                                onRejectRecommendation(current.exerciseId, current.id)
                             },
                         )
-                    }
-                    if (!session.isFinished && session.exercises.all { it.isCompleted }) {
-                        item(key = "final_actions") {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(
-                                    onClick = onFinish,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) { Text("Завершить тренировку") }
-                                OutlinedButton(
-                                    onClick = { showAddExercise = true },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) { Text("Добавить упражнение") }
-                            }
-                        }
                     }
                 }
             }
@@ -344,7 +343,20 @@ private fun ExerciseCard(
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (hasMax) {
+                            TextButton(
+                                onClick = {
+                                    editingMax = false
+                                    maxError = null
+                                    maxInput = exercise.maxWeightKg?.let { formatWeight(it) } ?: ""
+                                },
+                            ) { Text("Отмена") }
+                        }
                         Button(
                             onClick = {
                                 val value = parseMaxInput(maxInput)
@@ -362,15 +374,6 @@ private fun ExerciseCard(
                                 }
                             },
                         ) { Text("Ок") }
-                        if (hasMax) {
-                            TextButton(
-                                onClick = {
-                                    editingMax = false
-                                    maxError = null
-                                    maxInput = exercise.maxWeightKg?.let { formatWeight(it) } ?: ""
-                                },
-                            ) { Text("Отмена") }
-                        }
                     }
                 } else {
                     OutlinedButton(
@@ -407,9 +410,6 @@ private fun ExerciseCard(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { onCompleteExercise(exercise.id, description) }) {
-                        Text("Завершить упражнение")
-                    }
                     OutlinedButton(onClick = { onSkipExercise(exercise.id) }) {
                         Text("Пропустить")
                     }
@@ -422,6 +422,14 @@ private fun ExerciseCard(
             }
             if (history.isNotEmpty()) {
                 ExerciseHistorySection(entries = history)
+            }
+            if (!locked) {
+                Button(
+                    onClick = { onCompleteExercise(exercise.id, description) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Завершить упражнение")
+                }
             }
         }
     }
@@ -568,6 +576,11 @@ private fun SetRowEditor(
     var reps by remember(row.ruleRow.id, row.existingSetId, initialReps) {
         mutableStateOf(initialReps.toString())
     }
+    val hasSavedSet = row.existingSetId != null
+    var editing by remember(row.ruleRow.id, row.existingSetId) {
+        mutableStateOf(!hasSavedSet)
+    }
+    val fieldsEnabled = !locked && editing
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = "Подход ${row.ruleRow.setNumber}: " +
@@ -584,8 +597,8 @@ private fun SetRowEditor(
                 label = { Text("Вес, кг") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
-                enabled = !locked,
-                modifier = Modifier.weight(1f),
+                enabled = fieldsEnabled,
+                modifier = Modifier.weight(1f).testTag("set_weight_${row.ruleRow.setNumber}"),
             )
             OutlinedTextField(
                 value = reps,
@@ -593,17 +606,24 @@ private fun SetRowEditor(
                 label = { Text("Повторы") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
-                enabled = !locked,
-                modifier = Modifier.weight(1f),
+                enabled = fieldsEnabled,
+                modifier = Modifier.weight(1f).testTag("set_reps_${row.ruleRow.setNumber}"),
             )
             Button(
                 onClick = {
-                    val w = weight.toDoubleOrNull()
-                    val r = reps.toIntOrNull()
-                    if (w != null && r != null) onSave(w, r)
+                    if (hasSavedSet && !editing) {
+                        editing = true
+                    } else {
+                        val w = weight.toDoubleOrNull()
+                        val r = reps.toIntOrNull()
+                        if (w != null && r != null) {
+                            onSave(w, r)
+                            if (hasSavedSet) editing = false
+                        }
+                    }
                 },
                 enabled = !locked,
-            ) { Text(if (row.existingSetId != null) "Обновить" else "Сохранить") }
+            ) { Text(if (hasSavedSet && !editing) "Обновить" else "Сохранить") }
         }
     }
 }

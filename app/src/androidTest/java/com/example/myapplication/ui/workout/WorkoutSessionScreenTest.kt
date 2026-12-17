@@ -1,7 +1,10 @@
 package com.example.myapplication.ui.workout
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.example.myapplication.domain.model.ExerciseStatus
@@ -11,6 +14,7 @@ import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.history.HistorySet
 import com.example.myapplication.domain.workout.RuleRowView
 import com.example.myapplication.domain.workout.SessionExerciseView
+import com.example.myapplication.domain.workout.SessionSetView
 import com.example.myapplication.domain.workout.WorkoutSession
 import com.example.myapplication.ui.theme.MyApplicationTheme
 import org.junit.Assert.assertEquals
@@ -65,6 +69,7 @@ class WorkoutSessionScreenTest {
         recommendations: Map<Long, WeightRecommendation> = emptyMap(),
         hasWeightGrid: Boolean = true,
         sessionOverride: WorkoutSession? = null,
+        focusedExerciseId: Long? = null,
     ) {
         composeRule.setContent {
             MyApplicationTheme {
@@ -72,6 +77,7 @@ class WorkoutSessionScreenTest {
                     uiState = WorkoutSessionUiState(
                         session = sessionOverride ?: session(hasWeightGrid),
                         loading = false,
+                        focusedExerciseId = focusedExerciseId,
                     ),
                     message = null,
                     exercises = emptyList(),
@@ -127,6 +133,25 @@ class WorkoutSessionScreenTest {
         composeRule.onNodeWithText("Жим лёжа").assertIsDisplayed()
         composeRule.onNodeWithText("Правило: Базовое").assertIsDisplayed()
         composeRule.onNodeWithText("Добавить подход").assertIsDisplayed()
+        composeRule.onNodeWithText("Завершить упражнение").assertIsDisplayed()
+    }
+
+    @Test
+    fun showsOnlyCurrentExercisePage() {
+        val base = session()
+        val twoExercises = base.copy(
+            exercises = base.exercises + base.exercises.first().copy(
+                id = 11,
+                exerciseId = 6,
+                name = "Тяга",
+                position = 2,
+            ),
+        )
+        setContent(sessionOverride = twoExercises, focusedExerciseId = 10)
+
+        composeRule.onNodeWithText("Упражнение 1 из 2").assertIsDisplayed()
+        composeRule.onNodeWithText("Жим лёжа").assertIsDisplayed()
+        composeRule.onNodeWithText("Тяга").assertDoesNotExist()
     }
 
     @Test
@@ -164,7 +189,7 @@ class WorkoutSessionScreenTest {
     }
 
     @Test
-    fun showsSkippedChipAndFinalActions() {
+    fun showsSkippedChipAndAddExerciseAction() {
         val base = session()
         setContent(
             sessionOverride = base.copy(
@@ -173,8 +198,56 @@ class WorkoutSessionScreenTest {
         )
 
         composeRule.onNodeWithText("пропущено").assertIsDisplayed()
-        composeRule.onNodeWithText("Завершить тренировку").assertIsDisplayed()
+        composeRule.onNodeWithText("Завершить тренировку").assertDoesNotExist()
+        composeRule.onNodeWithText("Завершить упражнение").assertDoesNotExist()
         composeRule.onNodeWithText("Добавить упражнение").assertIsDisplayed()
+    }
+
+    @Test
+    fun savedSetIsLockedUntilUpdatePressed() {
+        var savedWeight = 0.0
+        var savedReps = 0
+        var savedSetId: Long? = null
+        val base = session()
+        val withSavedSet = base.copy(
+            exercises = base.exercises.map {
+                it.copy(
+                    sets = listOf(
+                        SessionSetView(
+                            id = 7,
+                            progressionRuleRowId = 30,
+                            setNumber = 1,
+                            kind = SetKind.CALCULATED,
+                            targetReps = 8,
+                            plannedPercent = 70.0,
+                            plannedWeightKg = 35.0,
+                            weightKg = 35.0,
+                            reps = 8,
+                        ),
+                    ),
+                )
+            },
+        )
+        setContent(
+            sessionOverride = withSavedSet,
+            onSave = { _, _, weight, reps, setId ->
+                savedWeight = weight
+                savedReps = reps
+                savedSetId = setId
+            },
+        )
+
+        composeRule.onNodeWithTag("set_weight_1").assertIsNotEnabled()
+        composeRule.onNodeWithTag("set_reps_1").assertIsNotEnabled()
+        composeRule.onNodeWithText("Обновить").performClick()
+
+        composeRule.onNodeWithTag("set_weight_1").assertIsEnabled()
+        composeRule.onNodeWithTag("set_reps_1").assertIsEnabled()
+        composeRule.onNodeWithText("Сохранить").performClick()
+
+        assertEquals(35.0, savedWeight, 0.0001)
+        assertEquals(8, savedReps)
+        assertEquals(7L, savedSetId)
     }
 
     @Test

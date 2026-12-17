@@ -198,7 +198,14 @@ class WorkoutSessionViewModel(
     fun completeExercise(exerciseId: Long, description: String) {
         viewModelScope.launch {
             workoutRepository.completeExercise(sessionId, exerciseId, description)
-                .onSuccess { reload(focusAfterId = exerciseId) }
+                .onSuccess {
+                    val session = workoutRepository.loadSession(sessionId)
+                    if (session != null && session.exercises.all { it.isCompleted }) {
+                        finishSessionInternal()
+                    } else {
+                        reload(focusAfterId = exerciseId)
+                    }
+                }
                 .onFailure { _message.value = it.message ?: "Не удалось завершить упражнение" }
         }
     }
@@ -206,7 +213,14 @@ class WorkoutSessionViewModel(
     fun skipExercise(exerciseId: Long) {
         viewModelScope.launch {
             workoutRepository.skipExercise(exerciseId)
-                .onSuccess { reload(focusAfterId = exerciseId) }
+                .onSuccess {
+                    val session = workoutRepository.loadSession(sessionId)
+                    if (session != null && session.exercises.all { it.isCompleted }) {
+                        finishSessionInternal()
+                    } else {
+                        reload(focusAfterId = exerciseId)
+                    }
+                }
                 .onFailure { _message.value = it.message ?: "Не удалось пропустить упражнение" }
         }
     }
@@ -224,14 +238,17 @@ class WorkoutSessionViewModel(
     }
 
     fun finishSession() {
-        viewModelScope.launch {
-            workoutRepository.finishSession(sessionId)
-                .onSuccess {
-                    _restStartedAt.value = null
-                    _pendingBodyWeight.value = true
-                }
-                .onFailure { _message.value = it.message ?: "Не удалось завершить тренировку" }
-        }
+        viewModelScope.launch { finishSessionInternal() }
+    }
+
+    private suspend fun finishSessionInternal() {
+        workoutRepository.finishSession(sessionId)
+            .onSuccess {
+                _restStartedAt.value = null
+                _message.value = "Тренировка завершена"
+                _pendingBodyWeight.value = true
+            }
+            .onFailure { _message.value = it.message ?: "Не удалось завершить тренировку" }
     }
 
     fun saveBodyWeight(weightKg: Double) {

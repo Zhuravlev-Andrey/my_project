@@ -4,8 +4,9 @@ import kotlin.math.abs
 
 object WeightCalculator {
     /**
-     * Считает вес подхода: процент от максимума, ближайшая ступень сетки, при равенстве — верхняя,
-     * вне сетки — крайняя ступень, затем прибавляется базовый вес снаряда.
+     * Считает вес подхода: процент от максимума без базового веса, ближайшая ступень сетки,
+     * при равенстве — верхняя, вне сетки — крайняя ступень, затем прибавляется базовый вес
+     * снаряда. Максимальный вес задан с базовым весом (100% = введённый максимум).
      */
     fun calculateWeight(
         percent: Double,
@@ -14,7 +15,8 @@ object WeightCalculator {
         baseWeightKg: Double,
     ): Double? {
         if (grid.isEmpty()) return null
-        val target = maxWeightKg * percent / 100.0
+        val workingMax = (maxWeightKg - baseWeightKg).coerceAtLeast(0.0)
+        val target = workingMax * percent / 100.0
         val selected = grid.minWithOrNull(
             compareBy(
                 { abs(it.valueKg - target) },

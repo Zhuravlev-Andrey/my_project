@@ -108,6 +108,7 @@ class ProgramRepositoryImplTest {
 
         val ordered = repository.observeWorkout(workout).first()!!.exercises
         assertEquals(listOf(second, first), ordered.map { it.id })
+        assertEquals("Тренажёр 10", ordered.last().machineName)
     }
 
     @Test
@@ -224,5 +225,6 @@ private class FakeProgramDao : ProgramDao() {
         workoutExercise = this,
         exerciseName = "Упражнение $exerciseId",
         ruleName = null,
+        machineName = "Тренажёр $exerciseId",
     )
 }

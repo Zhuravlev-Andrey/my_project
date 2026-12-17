@@ -48,11 +48,25 @@ class ExerciseDetailViewModelTest {
                 2L to listOf(WeightOption(id = 10, machineId = 2, valueKg = 20.0, position = 1)),
             ),
         )
+        val emptyHistory = object : com.example.myapplication.domain.history.HistoryRepository {
+            override fun observeCompletedSessions(): Flow<List<com.example.myapplication.domain.history.CompletedSessionSummary>> =
+                flowOf(emptyList())
+
+            override suspend fun loadSessionDetails(
+                sessionId: Long,
+            ): com.example.myapplication.domain.history.HistorySession? = null
+
+            override suspend fun loadExerciseHistory(
+                exerciseId: Long,
+                excludeSessionId: Long?,
+            ): List<com.example.myapplication.domain.history.ExerciseHistoryEntry> = emptyList()
+        }
         val viewModel = ExerciseDetailViewModel(
             exerciseId = 0L,
             exerciseRepository = ExerciseDetailFakeExerciseRepository(),
             machineRepository = machineRepository,
             progressionRuleRepository = ExerciseDetailFakeRuleRepository(),
+            historyRepository = emptyHistory,
         )
         val job = launch { viewModel.weightOptions.collect { } }
 

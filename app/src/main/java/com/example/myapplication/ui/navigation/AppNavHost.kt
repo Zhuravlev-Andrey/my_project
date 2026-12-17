@@ -612,6 +612,7 @@ private fun ExerciseDetailRoute(
             exerciseRepository = container.exerciseRepository,
             machineRepository = container.machineRepository,
             progressionRuleRepository = container.progressionRuleRepository,
+            historyRepository = container.historyRepository,
         ),
     )
     val isNew by viewModel.isNew.collectAsStateWithLifecycle()
@@ -619,6 +620,7 @@ private fun ExerciseDetailRoute(
     val machines by viewModel.machines.collectAsStateWithLifecycle()
     val rules by viewModel.rules.collectAsStateWithLifecycle()
     val weightOptions by viewModel.weightOptions.collectAsStateWithLifecycle()
+    val history by viewModel.history.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) {
@@ -636,6 +638,7 @@ private fun ExerciseDetailRoute(
         machines = machines,
         rules = rules,
         weightOptions = weightOptions,
+        history = history,
         message = message,
         onMessageShown = viewModel::clearMessage,
         onBack = onBack,

@@ -1,6 +1,7 @@
 package com.example.myapplication.ui.program
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,19 +31,23 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.program.WorkoutDetail
+import com.example.myapplication.domain.program.WorkoutExerciseItem
 import com.example.myapplication.domain.program.WorkoutSummary
 import com.example.myapplication.domain.workout.OpenSessionInfo
-import com.example.myapplication.ui.history.ExerciseHistorySection
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -182,7 +187,6 @@ fun WorkoutListScreen(
                     uiState.selectedWorkout?.let { detail ->
                         WorkoutExercises(
                             workout = detail,
-                            exerciseHistory = exerciseHistory,
                             onEditExercise = { exerciseId -> onEditExercise(detail.id, exerciseId) },
                             onRemoveExercise = onRemoveExercise,
                             onMoveExercise = onMoveExercise,
@@ -212,14 +216,6 @@ fun WorkoutListScreen(
             title = { Text(workout.name) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (!workout.isCurrent) {
-                        TextButton(
-                            onClick = {
-                                workoutMenu = null
-                                onSetCurrentWorkout(workout.id)
-                            },
-                        ) { Text("Сделать текущей") }
-                    }
                     TextButton(
                         onClick = {
                             workoutMenu = null
@@ -229,21 +225,9 @@ fun WorkoutListScreen(
                     TextButton(
                         onClick = {
                             workoutMenu = null
-                            onMoveWorkout(workout.id, -1)
-                        },
-                    ) { Text("Выше") }
-                    TextButton(
-                        onClick = {
-                            workoutMenu = null
-                            onMoveWorkout(workout.id, 1)
-                        },
-                    ) { Text("Ниже") }
-                    TextButton(
-                        onClick = {
-                            workoutMenu = null
                             deletingWorkout = workout
                         },
-                    ) { Text("Удалить тренировку") }
+                    ) { Text("Удалить") }
                 }
             },
             confirmButton = {
@@ -311,12 +295,11 @@ fun WorkoutListScreen(
 @Composable
 private fun WorkoutExercises(
     workout: WorkoutDetail,
-    exerciseHistory: Map<Long, List<ExerciseHistoryEntry>>,
     onEditExercise: (Long) -> Unit,
     onRemoveExercise: (Long) -> Unit,
     onMoveExercise: (Long, Int) -> Unit,
 ) {
-    var expandedExercises by remember { mutableStateOf(setOf<Long>()) }
+    var menuExercise by remember { mutableStateOf<WorkoutExerciseItem?>(null) }
     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
     Text("Упражнения", style = MaterialTheme.typography.titleMedium)
     if (workout.exercises.isEmpty()) {
@@ -326,62 +309,84 @@ private fun WorkoutExercises(
         )
     } else {
         workout.exercises.forEachIndexed { index, item ->
-            val expanded = item.exerciseId in expandedExercises
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        expandedExercises = if (expanded) {
-                            expandedExercises - item.exerciseId
-                        } else {
-                            expandedExercises + item.exerciseId
+            key(item.id) {
+                val thresholdPx = with(LocalDensity.current) { 72.dp.toPx() }
+                var dragOffset by remember(item.id) { mutableStateOf(0f) }
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer { translationY = dragOffset }
+                        .pointerInput(item.id) {
+                            detectDragGesturesAfterLongPress(
+                                onDrag = { change, dragAmount ->
+                                    change.consume()
+                                    dragOffset += dragAmount.y
+                                    if (dragOffset > thresholdPx) {
+                                        onMoveExercise(item.id, 1)
+                                        dragOffset -= thresholdPx
+                                    } else if (dragOffset < -thresholdPx) {
+                                        onMoveExercise(item.id, -1)
+                                        dragOffset += thresholdPx
+                                    }
+                                },
+                                onDragEnd = { dragOffset = 0f },
+                                onDragCancel = { dragOffset = 0f },
+                            )
                         }
-                    },
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                        .clickable { onEditExercise(item.exerciseId) },
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "${index + 1}. ${item.name}",
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            Text(
-                                text = item.progressionRuleName ?: "Без правила прогрессии",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                        TextButton(onClick = { onEditExercise(item.exerciseId) }) {
-                            Text("⋯")
-                        }
-                    }
-                    if (expanded) {
-                        ExerciseHistorySection(
-                            entries = exerciseHistory[item.exerciseId].orEmpty(),
-                            showEmpty = true,
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TextButton(
-                            onClick = { onMoveExercise(item.id, -1) },
-                            enabled = index > 0,
-                        ) { Text("Выше") }
-                        TextButton(
-                            onClick = { onMoveExercise(item.id, 1) },
-                            enabled = index < workout.exercises.lastIndex,
-                        ) { Text("Ниже") }
-                        TextButton(onClick = { onRemoveExercise(item.id) }) {
-                            Text("Убрать")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "${index + 1}. ${item.name}",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                                Text(
+                                    text = item.progressionRuleName ?: "Без правила прогрессии",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                if (item.machineName.isNotBlank()) {
+                                    Text(
+                                        text = "Тренажёр: ${item.machineName}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                            }
+                            TextButton(onClick = { menuExercise = item }) {
+                                Text("⋯")
+                            }
                         }
                     }
                 }
             }
         }
+    }
+
+    menuExercise?.let { item ->
+        AlertDialog(
+            onDismissRequest = { menuExercise = null },
+            title = { Text(item.name) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(
+                        onClick = {
+                            menuExercise = null
+                            onRemoveExercise(item.id)
+                        },
+                    ) { Text("Убрать") }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { menuExercise = null }) { Text("Закрыть") }
+            },
+        )
     }
 }
 

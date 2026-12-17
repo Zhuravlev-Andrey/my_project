@@ -19,9 +19,21 @@ class WorkoutCalcTest {
     )
 
     @Test
-    fun weightAddsBaseWeight() {
+    fun weightIsPercentOfWorkingMaxAndAddsBaseWeight() {
         val weight = WeightCalculator.calculateWeight(70.0, 100.0, grid, 7.0)
-        assertEquals(77.0, weight!!, 0.0001)
+        assertEquals(72.0, weight!!, 0.0001)
+    }
+
+    @Test
+    fun maxIncludesBaseWeight() {
+        val smallGrid = (1..5).map { WeightStep(it.toLong(), it.toDouble(), it) }
+        val percents = listOf(30.0, 70.0, 100.0, 100.0)
+
+        val weights = percents.map {
+            WeightCalculator.calculateWeight(it, 5.0, smallGrid, 1.0)
+        }
+
+        assertEquals(listOf(2.0, 4.0, 5.0, 5.0), weights)
     }
 
     @Test
@@ -93,7 +105,7 @@ class WorkoutCalcTest {
             baseWeightKg = 7.0,
         )
 
-        assertEquals(82.0, recalculated.first().plannedWeightKg!!, 0.0001)
+        assertEquals(77.0, recalculated.first().plannedWeightKg!!, 0.0001)
     }
 
     @Test

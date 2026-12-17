@@ -21,6 +21,7 @@ data class WorkoutExerciseWithName(
     @Embedded val workoutExercise: WorkoutExerciseEntity,
     @ColumnInfo(name = "exercise_name") val exerciseName: String,
     @ColumnInfo(name = "rule_name") val ruleName: String?,
+    @ColumnInfo(name = "machine_name") val machineName: String?,
 )
 
 @Dao
@@ -85,9 +86,10 @@ abstract class ProgramDao {
     abstract fun observeSessionCount(workoutId: Long): Flow<Int>
 
     @Query(
-        "SELECT we.*, e.name AS exercise_name, pr.name AS rule_name " +
+        "SELECT we.*, e.name AS exercise_name, m.name AS machine_name, pr.name AS rule_name " +
             "FROM workout_exercise we " +
             "JOIN exercise e ON e.id = we.exercise_id " +
+            "LEFT JOIN machine m ON m.id = e.machine_id " +
             "LEFT JOIN progression_rule pr ON pr.id = e.progression_rule_id " +
             "WHERE we.workout_id = :workoutId ORDER BY we.position",
     )

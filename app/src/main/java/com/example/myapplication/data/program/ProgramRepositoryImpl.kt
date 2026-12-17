@@ -127,6 +127,7 @@ internal fun WorkoutExerciseWithName.toDomain(): WorkoutExerciseItem = WorkoutEx
     name = exerciseName,
     position = workoutExercise.position,
     progressionRuleName = ruleName,
+    machineName = machineName.orEmpty(),
 )
 
 internal fun WorkoutEntity.toDetail(

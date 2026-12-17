@@ -41,7 +41,9 @@ import com.example.myapplication.domain.catalog.Machine
 import com.example.myapplication.domain.catalog.ProgressionRuleSummary
 import com.example.myapplication.domain.catalog.ProgressionRuleRow
 import com.example.myapplication.domain.catalog.WeightOption
+import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.model.SetKind
+import com.example.myapplication.ui.history.ExerciseHistorySection
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,6 +53,7 @@ fun ExerciseDetailScreen(
     machines: List<Machine>,
     rules: List<ProgressionRuleSummary>,
     weightOptions: List<WeightOption>? = null,
+    history: List<ExerciseHistoryEntry> = emptyList(),
     message: String?,
     onMessageShown: () -> Unit,
     onBack: () -> Unit,
@@ -168,6 +171,10 @@ fun ExerciseDetailScreen(
 
             Button(onClick = onSave, enabled = !form.isSaving) {
                 Text(if (form.isSaving) "Сохраняем…" else "Сохранить")
+            }
+
+            if (!isNew) {
+                ExerciseHistorySection(entries = history, showEmpty = true)
             }
         }
     }

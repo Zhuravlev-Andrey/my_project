@@ -187,10 +187,7 @@ private fun RuleRowEditor(
                     onValueChange = { onChange(row.copy(percent = it)) },
                     label = { Text("Процент от максимума") },
                     supportingText = {
-                        Text(
-                            "Процент от максимального веса рабочего подхода; " +
-                                "100 % — рабочий максимум",
-                        )
+                        Text("100% - рабочий максимум")
                     },
                     singleLine = true,
                     enabled = enabled,

@@ -14,6 +14,7 @@ data class WorkoutExerciseItem(
     val name: String,
     val position: Int,
     val progressionRuleName: String?,
+    val machineName: String = "",
 )
 
 data class WorkoutDetail(
