@@ -15,6 +15,48 @@ class ExerciseDetailScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private fun setContent(isNew: Boolean) {
+        composeRule.setContent {
+            MyApplicationTheme {
+                ExerciseDetailScreen(
+                    isNew = isNew,
+                    form = ExerciseFormState(
+                        name = "Жим лёжа",
+                        restSeconds = "120",
+                        machineId = 1,
+                        progressionRuleId = null,
+                    ),
+                    machines = listOf(Machine(1, "Жим Смита", 7.0, null)),
+                    rules = emptyList(),
+                    message = null,
+                    onMessageShown = {},
+                    onBack = {},
+                    onNameChange = {},
+                    onTechniqueChange = {},
+                    onRestSecondsChange = {},
+                    onMachineChange = {},
+                    onRuleChange = {},
+                    onSave = {},
+                    onDelete = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun newExerciseShowsNoDeleteAction() {
+        setContent(isNew = true)
+
+        composeRule.onNodeWithText("Удалить").assertDoesNotExist()
+    }
+
+    @Test
+    fun existingExerciseShowsDeleteAction() {
+        setContent(isNew = false)
+
+        composeRule.onNodeWithText("Удалить").assertIsDisplayed()
+    }
+
     @Test
     fun ruleSummaryIsShownUnderSelector() {
         val rule = ProgressionRuleSummary(

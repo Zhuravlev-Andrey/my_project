@@ -1,6 +1,6 @@
 # Текущее состояние
 
-Обновлено: 2026-12-16.
+Обновлено: 2026-12-17.
 
 ## Этап
 
@@ -54,6 +54,14 @@ Change `10-refine-weight-grid` реализован 2026-12-16: автомати
 сетки; проверен (`test`, `lintDebug`, `connectedDebugAndroidTest` — 62 теста, 0 падений), спека
 `catalog` синхронизирована и change заархивирован в
 `openspec/changes/archive/2026-12-16-10-refine-weight-grid/`.
+Change `11-unify-entity-ux` реализован 2026-12-17: Extended FAB «Создать тренажёр»/«Создать
+упражнение»/«Создать правило»; на «Тренировках» при пустом списке — Extended FAB «Создать
+тренировку», при наличии тренировок — круглая FAB «+» рядом с чипами, при выбранной тренировке —
+Extended FAB «Добавить упражнение» в правом нижнем углу; карточки в списках
+тренажёров/упражнений/упражнений тренировки, удаление только на экране существующей сущности,
+корневой список правил без «Назад», центрированные и переписанные описания пустых состояний;
+проверен (`build`, `lintDebug`, `test`, `connectedDebugAndroidTest`), спеки синхронизированы и
+change заархивирован в `openspec/changes/archive/2026-12-17-11-unify-entity-ux/`.
 
 ## Фокус
 
@@ -196,8 +204,19 @@ Change `10-refine-weight-grid` реализован 2026-12-16: автомати
   `ProgressionCalculatorTest`, Compose-тесты каталога/тренировки); `test`, `lintDebug`,
   `compileDebugAndroidTestKotlin` и `connectedDebugAndroidTest` (62 теста, 0 падений) зелёные на
   эмуляторе API 37.
-- OpenSpec: схема `spec-driven`, активные change-и `11-unify-entity-ux` и
-  `12-refine-workout-session`, реализовано 7 спек
+- Этап 6 / `11-unify-entity-ux` (2026-12-17): единый UX создания/удаления/возврата на четырёх
+  вкладках — FAB с подписями «Создать тренажёр», «Создать упражнение», «Создать правило»; на
+  «Тренировках» пустой список создаётся через Extended FAB «Создать тренировку», при наличии
+  тренировок — через круглую FAB «+» рядом с чипами, добавление упражнения — Extended FAB
+  «Добавить упражнение» в правом нижнем углу; списки тренажёров/упражнений и упражнения тренировки
+  оформлены `Card`; inline-«Удалить» из списков убрано, «Удалить» в шапке показывается только у
+  существующей сущности; у списка правил убрана кнопка «Назад»; описания пустых состояний
+  переписаны и в «Тренировках»/«Правилах» центрированы. Тесты добавлены/обновлены
+  (`MachineListScreenTest`, `ExerciseListScreenTest`, `MachineDetailScreenTest`,
+  `ExerciseDetailScreenTest`, `RuleListScreenTest`, `RuleDetailScreenTest`, `WorkoutScreenTest`);
+  `build`, `lintDebug`, `test`, `connectedDebugAndroidTest` зелёные на эмуляторе API 37.
+- OpenSpec: схема `spec-driven`, активный change `12-refine-workout-session`
+  (`11-unify-entity-ux` заархивирован), реализовано 7 спек
   (`catalog`, `program`, `workout`, `history`, `progression`, `app-quality`, `navigation`);
   `00-add-walking-skeleton`
   заархивирован в `openspec/changes/archive/2026-12-10-00-add-walking-skeleton/`,
@@ -210,7 +229,8 @@ Change `10-refine-weight-grid` реализован 2026-12-16: автомати
   `openspec/changes/archive/2026-12-15-07-flatten-programs-to-workouts/`,
   `08-single-reps-per-set` — в `openspec/changes/archive/2026-12-16-08-single-reps-per-set/`,
   `09-refine-progression-rules` — в `openspec/changes/archive/2026-12-16-09-refine-progression-rules/`,
-  `10-refine-weight-grid` — в `openspec/changes/archive/2026-12-16-10-refine-weight-grid/`.
+  `10-refine-weight-grid` — в `openspec/changes/archive/2026-12-16-10-refine-weight-grid/`,
+  `11-unify-entity-ux` — в `openspec/changes/archive/2026-12-17-11-unify-entity-ux/`.
 
 ## Блокеры и известные проблемы
 

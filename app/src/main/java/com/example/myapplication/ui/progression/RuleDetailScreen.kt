@@ -69,7 +69,9 @@ fun RuleDetailScreen(
                 title = { Text(if (isNew) "Новое правило" else "Правило прогрессии") },
                 navigationIcon = { TextButton(onClick = onBack) { Text("Назад") } },
                 actions = {
-                    TextButton(onClick = { confirmDelete = true }) { Text("Удалить") }
+                    if (!isNew) {
+                        TextButton(onClick = { confirmDelete = true }) { Text("Удалить") }
+                    }
                 },
             )
         },

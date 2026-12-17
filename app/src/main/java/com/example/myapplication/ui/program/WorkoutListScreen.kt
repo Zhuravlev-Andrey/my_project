@@ -2,6 +2,7 @@ package com.example.myapplication.ui.program
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,8 +12,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -30,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.program.WorkoutDetail
@@ -78,84 +83,106 @@ fun WorkoutListScreen(
         modifier = modifier.fillMaxSize(),
         topBar = { TopAppBar(title = { Text("Тренировки") }) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            val selected = uiState.selectedWorkout
+            when {
+                uiState.workouts.isEmpty() -> ExtendedFloatingActionButton(
+                    onClick = { showCreateWorkout = true },
+                ) { Text("Создать тренировку") }
+
+                selected != null -> ExtendedFloatingActionButton(
+                    onClick = { onAddExercise(selected.id) },
+                ) { Text("Добавить упражнение") }
+            }
+        },
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(innerPadding),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                uiState.workouts.forEach { workout ->
-                    FilterChip(
-                        selected = workout.id == uiState.selectedWorkoutId,
-                        onClick = { onSelectWorkout(workout.id) },
-                        label = {
-                            Text(
-                                if (workout.isCurrent) "● ${workout.name}" else workout.name,
-                            )
-                        },
-                    )
-                }
-                TextButton(onClick = { showCreateWorkout = true }) { Text("+") }
-            }
-
             if (uiState.workouts.isEmpty()) {
                 Text(
-                    text = "Пока нет тренировок. Создайте первую.",
+                    text = "Здесь будут ваши тренировки. Создайте первую, чтобы подобрать " +
+                        "упражнения и начать занятия.",
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(24.dp),
                 )
             } else {
-                uiState.workouts
-                    .firstOrNull { it.id == uiState.selectedWorkoutId }
-                    ?.let { selected ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = selected.name,
-                                style = MaterialTheme.typography.titleMedium,
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        uiState.workouts.forEach { workout ->
+                            FilterChip(
+                                selected = workout.id == uiState.selectedWorkoutId,
+                                onClick = { onSelectWorkout(workout.id) },
+                                label = {
+                                    Text(
+                                        if (workout.isCurrent) "● ${workout.name}" else workout.name,
+                                    )
+                                },
                             )
-                            TextButton(onClick = { workoutMenu = selected }) { Text("⋯") }
+                        }
+                        FloatingActionButton(
+                            onClick = { showCreateWorkout = true },
+                            modifier = Modifier.testTag("workout_create_fab"),
+                        ) { Text("+") }
+                    }
+
+                    uiState.workouts
+                        .firstOrNull { it.id == uiState.selectedWorkoutId }
+                        ?.let { selected ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = selected.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                TextButton(onClick = { workoutMenu = selected }) { Text("⋯") }
+                            }
+                        }
+
+                    if (openSession != null) {
+                        Button(
+                            onClick = onContinueSession,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Продолжить «${openSession.workoutName}»")
+                        }
+                    } else if (uiState.selectedWorkout?.isCurrent == true) {
+                        Button(
+                            onClick = onStartWorkout,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Начать тренировку")
                         }
                     }
 
-                if (openSession != null) {
-                    Button(
-                        onClick = onContinueSession,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Продолжить «${openSession.workoutName}»")
+                    uiState.selectedWorkout?.let { detail ->
+                        WorkoutExercises(
+                            workout = detail,
+                            onEditExercise = { exerciseId -> onEditExercise(detail.id, exerciseId) },
+                            onRemoveExercise = onRemoveExercise,
+                            onMoveExercise = onMoveExercise,
+                        )
                     }
-                } else if (uiState.selectedWorkout?.isCurrent == true) {
-                    Button(
-                        onClick = onStartWorkout,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Начать тренировку")
-                    }
-                }
-
-                uiState.selectedWorkout?.let { detail ->
-                    WorkoutExercises(
-                        workout = detail,
-                        onAddExercise = { onAddExercise(detail.id) },
-                        onEditExercise = { exerciseId -> onEditExercise(detail.id, exerciseId) },
-                        onRemoveExercise = onRemoveExercise,
-                        onMoveExercise = onMoveExercise,
-                    )
                 }
             }
         }
@@ -279,19 +306,12 @@ fun WorkoutListScreen(
 @Composable
 private fun WorkoutExercises(
     workout: WorkoutDetail,
-    onAddExercise: () -> Unit,
     onEditExercise: (Long) -> Unit,
     onRemoveExercise: (Long) -> Unit,
     onMoveExercise: (Long, Int) -> Unit,
 ) {
     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text("Упражнения", style = MaterialTheme.typography.titleMedium)
-        TextButton(onClick = onAddExercise) { Text("Добавить") }
-    }
+    Text("Упражнения", style = MaterialTheme.typography.titleMedium)
     if (workout.exercises.isEmpty()) {
         Text(
             text = "Добавьте упражнения из справочника или создайте новое.",
@@ -299,39 +319,43 @@ private fun WorkoutExercises(
         )
     } else {
         workout.exercises.forEachIndexed { index, item ->
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "${index + 1}. ${item.name}",
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        Text(
-                            text = item.progressionRuleName ?: "Без правила прогрессии",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${index + 1}. ${item.name}",
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                            Text(
+                                text = item.progressionRuleName ?: "Без правила прогрессии",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        TextButton(onClick = { onEditExercise(item.exerciseId) }) {
+                            Text("⋯")
+                        }
                     }
-                    TextButton(onClick = { onEditExercise(item.exerciseId) }) {
-                        Text("⋯")
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(
+                            onClick = { onMoveExercise(item.id, -1) },
+                            enabled = index > 0,
+                        ) { Text("Выше") }
+                        TextButton(
+                            onClick = { onMoveExercise(item.id, 1) },
+                            enabled = index < workout.exercises.lastIndex,
+                        ) { Text("Ниже") }
+                        TextButton(onClick = { onRemoveExercise(item.id) }) {
+                            Text("Убрать")
+                        }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(
-                        onClick = { onMoveExercise(item.id, -1) },
-                        enabled = index > 0,
-                    ) { Text("Выше") }
-                    TextButton(
-                        onClick = { onMoveExercise(item.id, 1) },
-                        enabled = index < workout.exercises.lastIndex,
-                    ) { Text("Ниже") }
-                    TextButton(onClick = { onRemoveExercise(item.id) }) {
-                        Text("Убрать")
-                    }
-                }
-                HorizontalDivider()
             }
         }
     }

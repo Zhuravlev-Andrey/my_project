@@ -248,7 +248,6 @@ fun AppNavHost(container: AppContainer) {
 
                 AppScreen.RULES -> RuleListRoute(
                     container = container,
-                    onBack = { screen = AppScreen.WORKOUTS },
                     onCreate = {
                         selectedRuleId = 0L
                         ruleFormToken += 1
@@ -525,7 +524,6 @@ private fun MachineListRoute(
         onMessageShown = viewModel::clearMessage,
         onMachineClick = onMachineClick,
         onAddClick = onAddClick,
-        onDeleteMachine = viewModel::deleteMachine,
     )
 }
 
@@ -591,7 +589,6 @@ private fun ExerciseListRoute(
         onMessageShown = viewModel::clearMessage,
         onExerciseClick = onExerciseClick,
         onAddClick = onAddClick,
-        onDeleteExercise = viewModel::deleteExercise,
     )
 }
 
@@ -651,7 +648,6 @@ private fun ExerciseDetailRoute(
 @Composable
 private fun RuleListRoute(
     container: AppContainer,
-    onBack: () -> Unit,
     onCreate: () -> Unit,
     onOpen: (Long) -> Unit,
 ) {
@@ -671,7 +667,6 @@ private fun RuleListRoute(
 
     RuleListScreen(
         rules = rules,
-        onBack = onBack,
         onCreate = viewModel::create,
         onOpen = viewModel::open,
     )

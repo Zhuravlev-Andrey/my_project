@@ -47,6 +47,20 @@ class MachineDetailScreenTest {
     }
 
     @Test
+    fun newMachineShowsNoDeleteAction() {
+        setContent(isNew = true)
+
+        composeRule.onNodeWithText("Удалить").assertDoesNotExist()
+    }
+
+    @Test
+    fun existingMachineShowsDeleteAction() {
+        setContent(isNew = false)
+
+        composeRule.onNodeWithText("Удалить").assertIsDisplayed()
+    }
+
+    @Test
     fun newMachineShowsGridHint() {
         setContent(isNew = true)
 

@@ -2,22 +2,25 @@ package com.example.myapplication.ui.progression
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.catalog.ProgressionRuleSummary
 
@@ -25,7 +28,6 @@ import com.example.myapplication.domain.catalog.ProgressionRuleSummary
 @Composable
 fun RuleListScreen(
     rules: List<ProgressionRuleSummary>,
-    onBack: () -> Unit,
     onCreate: () -> Unit,
     onOpen: (Long) -> Unit,
     modifier: Modifier = Modifier,
@@ -33,32 +35,40 @@ fun RuleListScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text("Правила прогрессии") },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Назад") } },
-            )
+            TopAppBar(title = { Text("Правила прогрессии") })
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(onClick = onCreate) {
+                Text("Создать правило")
+            }
         },
     ) { innerPadding ->
-        Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            Button(
-                onClick = onCreate,
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-            ) { Text("Создать правило") }
-
-            if (rules.isEmpty()) {
+        if (rules.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+            ) {
                 Text(
-                    text = "Правил ещё нет. Создайте правило, чтобы упражнения прогрессировали.",
-                    modifier = Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "Здесь настраиваются правила прогрессии. Создайте первое правило, " +
+                        "чтобы упражнения подсказывали, когда повышать вес.",
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(24.dp),
                 )
-            } else {
-                LazyColumn(
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(rules, key = { it.id }) { rule ->
-                        RuleCard(rule = rule, onClick = { onOpen(rule.id) })
-                    }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(rules, key = { it.id }) { rule ->
+                    RuleCard(rule = rule, onClick = { onOpen(rule.id) })
                 }
             }
         }

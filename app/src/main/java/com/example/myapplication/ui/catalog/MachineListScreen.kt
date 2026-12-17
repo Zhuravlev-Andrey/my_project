@@ -10,24 +10,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -42,11 +37,9 @@ fun MachineListScreen(
     onMessageShown: () -> Unit,
     onMachineClick: (Long) -> Unit,
     onAddClick: () -> Unit,
-    onDeleteMachine: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    var pendingDelete by remember { mutableStateOf<Machine?>(null) }
 
     LaunchedEffect(message) {
         if (message != null) {
@@ -61,7 +54,7 @@ fun MachineListScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = onAddClick) {
-                Text("Добавить")
+                Text("Создать тренажёр")
             }
         },
     ) { innerPadding ->
@@ -76,7 +69,8 @@ fun MachineListScreen(
                 )
 
                 MachineListUiState.Empty -> Text(
-                    text = "Пока нет тренажёров. Добавьте первый.",
+                    text = "Здесь хранятся тренажёры и их сетки весов. Добавьте первый " +
+                        "тренажёр, чтобы создавать упражнения.",
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
@@ -103,35 +97,11 @@ fun MachineListScreen(
                         MachineRow(
                             machine = machine,
                             onClick = { onMachineClick(machine.id) },
-                            onDelete = { pendingDelete = machine },
                         )
                     }
                 }
             }
         }
-    }
-
-    pendingDelete?.let { machine ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text("Удалить тренажёр?") },
-            text = {
-                Text("«${machine.name}» будет удалён вместе с сеткой весов. Действие нельзя отменить.")
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onDeleteMachine(machine.id)
-                        pendingDelete = null
-                    },
-                ) {
-                    Text("Удалить")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("Отмена") }
-            },
-        )
     }
 }
 
@@ -139,23 +109,26 @@ fun MachineListScreen(
 private fun MachineRow(
     machine: Machine,
     onClick: () -> Unit,
-    onDelete: () -> Unit,
 ) {
-    Column(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
     ) {
-        Text(machine.name, style = MaterialTheme.typography.titleMedium)
-        machine.note?.let { note ->
-            Text(
-                text = note,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 4.dp),
-            )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(machine.name, style = MaterialTheme.typography.titleMedium)
+            machine.note?.let { note ->
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
-        TextButton(onClick = onDelete) { Text("Удалить") }
-        HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
     }
 }
 

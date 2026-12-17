@@ -98,7 +98,7 @@ fun WorkoutDetailScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text("Упражнения", style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = onAddExercise) { Text("Добавить") }
+                TextButton(onClick = onAddExercise) { Text("Добавить упражнение") }
             }
 
             val exercises = workout?.exercises.orEmpty()
