@@ -2,6 +2,7 @@ package com.example.myapplication
 
 import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.domain.workout.ExerciseMaxPolicy
+import com.example.myapplication.domain.workout.RuleRowView
 import com.example.myapplication.domain.workout.SessionSetView
 import com.example.myapplication.domain.workout.SetStatusCalculator
 import com.example.myapplication.domain.workout.WeightCalculator
@@ -65,34 +66,57 @@ class WorkoutCalcTest {
     }
 
     @Test
-    fun firstMaxUsesMaxActualWithoutBase() {
-        val max = ExerciseMaxPolicy.initialMax(
-            startingWeightKg = 40.0,
-            sets = listOf(
-                set(kind = SetKind.CALCULATED, reps = 10, target = 8, weight = 47.0),
-            ),
-            baseWeightKg = 7.0,
-        )
-        assertEquals(40.0, max, 0.0001)
+    fun maxValidationRejectsNonPositiveAndNonNumeric() {
+        assertEquals("Введите максимальный вес больше 0", ExerciseMaxPolicy.validateWeight(0.0))
+        assertEquals("Введите максимальный вес больше 0", ExerciseMaxPolicy.validateWeight(-5.0))
+        assertEquals("Максимальный вес должен быть числом", ExerciseMaxPolicy.validateWeight(Double.NaN))
+        assertNull(ExerciseMaxPolicy.validateWeight(40.0))
     }
 
     @Test
-    fun failedCalculatedSetKeepsStartingWeight() {
-        val max = ExerciseMaxPolicy.initialMax(
-            startingWeightKg = 40.0,
-            sets = listOf(
-                set(kind = SetKind.CALCULATED, reps = 7, target = 8, weight = 47.0),
+    fun recalculatesPlannedWeightsFromMax() {
+        val rows = listOf(
+            RuleRowView(
+                id = 30,
+                setNumber = 1,
+                percent = 70.0,
+                reps = 8,
+                kind = SetKind.CALCULATED,
+                plannedWeightKg = 47.0,
             ),
+        )
+
+        val recalculated = ExerciseMaxPolicy.recalculatePlannedWeights(
+            rows = rows,
+            maxWeightKg = 105.0,
+            grid = grid,
             baseWeightKg = 7.0,
         )
-        assertEquals(40.0, max, 0.0001)
+
+        assertEquals(82.0, recalculated.first().plannedWeightKg!!, 0.0001)
     }
 
     @Test
-    fun maxIsCreatedOnlyForFirstSetWithoutMax() {
-        assertEquals(true, ExerciseMaxPolicy.shouldCreateMax(null, 0))
-        assertEquals(false, ExerciseMaxPolicy.shouldCreateMax(null, 1))
-        assertEquals(false, ExerciseMaxPolicy.shouldCreateMax(40.0, 0))
+    fun plannedWeightsAreEmptyWithoutMax() {
+        val rows = listOf(
+            RuleRowView(
+                id = 30,
+                setNumber = 1,
+                percent = 70.0,
+                reps = 8,
+                kind = SetKind.CALCULATED,
+                plannedWeightKg = 47.0,
+            ),
+        )
+
+        val recalculated = ExerciseMaxPolicy.recalculatePlannedWeights(
+            rows = rows,
+            maxWeightKg = null,
+            grid = grid,
+            baseWeightKg = 7.0,
+        )
+
+        assertNull(recalculated.first().plannedWeightKg)
     }
 
     private fun set(

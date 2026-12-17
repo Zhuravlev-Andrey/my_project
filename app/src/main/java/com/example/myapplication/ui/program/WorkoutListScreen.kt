@@ -1,5 +1,6 @@
 package com.example.myapplication.ui.program
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,9 +38,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.program.WorkoutDetail
 import com.example.myapplication.domain.program.WorkoutSummary
 import com.example.myapplication.domain.workout.OpenSessionInfo
+import com.example.myapplication.ui.history.ExerciseHistorySection
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -64,6 +67,7 @@ fun WorkoutListScreen(
     onEditExercise: (Long, Long) -> Unit,
     onRemoveExercise: (Long) -> Unit,
     onMoveExercise: (Long, Int) -> Unit,
+    exerciseHistory: Map<Long, List<ExerciseHistoryEntry>> = emptyMap(),
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -178,6 +182,7 @@ fun WorkoutListScreen(
                     uiState.selectedWorkout?.let { detail ->
                         WorkoutExercises(
                             workout = detail,
+                            exerciseHistory = exerciseHistory,
                             onEditExercise = { exerciseId -> onEditExercise(detail.id, exerciseId) },
                             onRemoveExercise = onRemoveExercise,
                             onMoveExercise = onMoveExercise,
@@ -306,10 +311,12 @@ fun WorkoutListScreen(
 @Composable
 private fun WorkoutExercises(
     workout: WorkoutDetail,
+    exerciseHistory: Map<Long, List<ExerciseHistoryEntry>>,
     onEditExercise: (Long) -> Unit,
     onRemoveExercise: (Long) -> Unit,
     onMoveExercise: (Long, Int) -> Unit,
 ) {
+    var expandedExercises by remember { mutableStateOf(setOf<Long>()) }
     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
     Text("Упражнения", style = MaterialTheme.typography.titleMedium)
     if (workout.exercises.isEmpty()) {
@@ -319,7 +326,18 @@ private fun WorkoutExercises(
         )
     } else {
         workout.exercises.forEachIndexed { index, item ->
-            Card(modifier = Modifier.fillMaxWidth()) {
+            val expanded = item.exerciseId in expandedExercises
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        expandedExercises = if (expanded) {
+                            expandedExercises - item.exerciseId
+                        } else {
+                            expandedExercises + item.exerciseId
+                        }
+                    },
+            ) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -341,6 +359,12 @@ private fun WorkoutExercises(
                         TextButton(onClick = { onEditExercise(item.exerciseId) }) {
                             Text("⋯")
                         }
+                    }
+                    if (expanded) {
+                        ExerciseHistorySection(
+                            entries = exerciseHistory[item.exerciseId].orEmpty(),
+                            showEmpty = true,
+                        )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         TextButton(

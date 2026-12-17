@@ -344,6 +344,7 @@ private fun WorkoutListRoute(
         factory = workoutListViewModelFactory(
             container.programRepository,
             container.workoutRepository,
+            container.historyRepository,
         ),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -376,6 +377,7 @@ private fun WorkoutListRoute(
         onEditExercise = onEditExercise,
         onRemoveExercise = viewModel::removeExercise,
         onMoveExercise = viewModel::moveExercise,
+        exerciseHistory = uiState.exerciseHistory,
     )
 }
 
@@ -421,12 +423,15 @@ private fun WorkoutSessionRoute(
         exerciseHistory = exerciseHistory,
         recommendations = recommendations,
         onMessageShown = viewModel::clearMessage,
-        onSaveSet = { exercise, row, weight, reps, existingSetId, startingWeight ->
-            viewModel.saveSet(exercise, row, weight, reps, existingSetId, startingWeight)
+        onSaveSet = viewModel::saveSet,
+        onSaveMax = { exercise, maxWeightKg ->
+            viewModel.saveExerciseMax(exercise.id, maxWeightKg)
         },
         onAddSet = viewModel::addSet,
         onCompleteExercise = viewModel::completeExercise,
         onSkipExercise = viewModel::skipExercise,
+        onNextExercise = viewModel::moveToNextExercise,
+        onAddExercise = viewModel::addExercise,
         onReplaceExercise = viewModel::replaceExercise,
         onApplyRecommendation = viewModel::applyRecommendation,
         onRejectRecommendation = viewModel::rejectRecommendation,

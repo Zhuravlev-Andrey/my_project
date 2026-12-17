@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.example.myapplication.domain.model.ExerciseStatus
 import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.domain.progression.WeightRecommendation
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
@@ -59,16 +60,17 @@ class WorkoutSessionScreenTest {
     )
 
     private fun setContent(
-        onSave: (SessionExerciseView, RuleRowView, Double, Int, Long?, Double?) -> Unit = { _, _, _, _, _, _ -> },
+        onSave: (SessionExerciseView, RuleRowView, Double, Int, Long?) -> Unit = { _, _, _, _, _ -> },
         exerciseHistory: Map<Long, List<ExerciseHistoryEntry>> = emptyMap(),
         recommendations: Map<Long, WeightRecommendation> = emptyMap(),
         hasWeightGrid: Boolean = true,
+        sessionOverride: WorkoutSession? = null,
     ) {
         composeRule.setContent {
             MyApplicationTheme {
                 WorkoutSessionScreen(
                     uiState = WorkoutSessionUiState(
-                        session = session(hasWeightGrid),
+                        session = sessionOverride ?: session(hasWeightGrid),
                         loading = false,
                     ),
                     message = null,
@@ -80,9 +82,12 @@ class WorkoutSessionScreenTest {
                     recommendations = recommendations,
                     onMessageShown = {},
                     onSaveSet = onSave,
+                    onSaveMax = { _, _ -> },
                     onAddSet = {},
                     onCompleteExercise = { _, _ -> },
                     onSkipExercise = {},
+                    onNextExercise = {},
+                    onAddExercise = {},
                     onReplaceExercise = { _, _ -> },
                     onApplyRecommendation = {},
                     onRejectRecommendation = { _, _ -> },
@@ -137,11 +142,46 @@ class WorkoutSessionScreenTest {
     @Test
     fun saveInvokesCallback() {
         var savedExerciseId = 0L
-        setContent(onSave = { exercise, _, _, _, _, _ -> savedExerciseId = exercise.id })
+        setContent(onSave = { exercise, _, _, _, _ -> savedExerciseId = exercise.id })
 
         composeRule.onNodeWithText("Сохранить").performClick()
 
         assertEquals(10L, savedExerciseId)
+    }
+
+    @Test
+    fun showsStatusChipText() {
+        val base = session()
+        setContent(
+            sessionOverride = base.copy(
+                exercises = base.exercises.map {
+                    it.copy(status = ExerciseStatus.NORMAL, skipped = false)
+                },
+            ),
+        )
+
+        composeRule.onNodeWithText("норма").assertIsDisplayed()
+    }
+
+    @Test
+    fun showsSkippedChipAndFinalActions() {
+        val base = session()
+        setContent(
+            sessionOverride = base.copy(
+                exercises = base.exercises.map { it.copy(skipped = true) },
+            ),
+        )
+
+        composeRule.onNodeWithText("пропущено").assertIsDisplayed()
+        composeRule.onNodeWithText("Завершить тренировку").assertIsDisplayed()
+        composeRule.onNodeWithText("Добавить упражнение").assertIsDisplayed()
+    }
+
+    @Test
+    fun showsMaxWeightAndEditAction() {
+        setContent()
+
+        composeRule.onNodeWithText("Изменить максимальный вес").assertIsDisplayed()
     }
 
     @Test

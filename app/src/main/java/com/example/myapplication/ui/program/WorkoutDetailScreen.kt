@@ -1,5 +1,6 @@
 package com.example.myapplication.ui.program
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,7 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.program.WorkoutDetail
+import com.example.myapplication.ui.history.ExerciseHistorySection
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,8 +48,10 @@ fun WorkoutDetailScreen(
     onRemoveExercise: (Long) -> Unit,
     onMoveExercise: (Long, Int) -> Unit,
     onDeleteWorkout: () -> Unit,
+    exerciseHistory: Map<Long, List<ExerciseHistoryEntry>> = emptyMap(),
     modifier: Modifier = Modifier,
 ) {
+    var expandedExercises by remember { mutableStateOf(setOf<Long>()) }
     val snackbarHostState = remember { SnackbarHostState() }
     var confirmDelete by remember { mutableStateOf(false) }
 
@@ -109,7 +114,18 @@ fun WorkoutDetailScreen(
                 )
             } else {
                 exercises.forEachIndexed { index, item ->
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    val expanded = item.exerciseId in expandedExercises
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                expandedExercises = if (expanded) {
+                                    expandedExercises - item.exerciseId
+                                } else {
+                                    expandedExercises + item.exerciseId
+                                }
+                            },
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -127,6 +143,12 @@ fun WorkoutDetailScreen(
                             TextButton(onClick = { onEditExercise(item.exerciseId) }) {
                                 Text("⋯")
                             }
+                        }
+                        if (expanded) {
+                            ExerciseHistorySection(
+                                entries = exerciseHistory[item.exerciseId].orEmpty(),
+                                showEmpty = true,
+                            )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             TextButton(

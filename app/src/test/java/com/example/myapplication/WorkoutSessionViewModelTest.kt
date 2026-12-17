@@ -6,6 +6,7 @@ import com.example.myapplication.domain.history.CompletedSessionSummary
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.history.HistoryRepository
 import com.example.myapplication.domain.history.HistorySession
+import com.example.myapplication.domain.model.ExerciseStatus
 import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.domain.workout.FinishSessionResult
 import com.example.myapplication.domain.workout.OpenSessionInfo
@@ -113,12 +114,127 @@ class WorkoutSessionViewModelTest {
         val exercise = viewModel.uiState.value.session!!.exercises.first()
         val row = exercise.ruleRows.first()
 
-        viewModel.saveSet(exercise, row, 47.0, 10, null, 40.0)
+        viewModel.saveSet(exercise, row, 47.0, 10, null)
         advanceUntilIdle()
 
         assertNotNull(repository.lastCommand)
         assertNotNull(viewModel.restStartedAt.value)
         assertEquals(60, viewModel.restSeconds.value)
+    }
+
+    @Test
+    fun savingMaxDelegatesToRepository() = runTest {
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+        )
+        advanceUntilIdle()
+
+        viewModel.saveExerciseMax(10, 42.5)
+        advanceUntilIdle()
+
+        assertEquals(10L, repository.savedMaxExerciseId)
+        assertEquals(42.5, repository.savedMaxWeight!!, 0.0001)
+    }
+
+    @Test
+    fun completeMovesFocusToNextIncompleteExercise() = runTest {
+        repository.session = WorkoutSession(
+            id = 1,
+            workoutName = "A",
+            startedAt = 1000,
+            finishedAt = null,
+            localDate = "2026-12-11",
+            exercises = listOf(
+                exercise(id = 10, position = 1),
+                exercise(id = 11, position = 2, exerciseId = 6, name = "Тяга"),
+            ),
+        )
+        repository.onComplete = { exerciseId ->
+            repository.session = repository.session?.let { session ->
+                session.copy(
+                    exercises = session.exercises.map {
+                        if (it.id == exerciseId) it.copy(status = ExerciseStatus.NORMAL) else it
+                    },
+                )
+            }
+        }
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+        )
+        advanceUntilIdle()
+        assertEquals(10L, viewModel.uiState.value.focusedExerciseId)
+
+        viewModel.completeExercise(10, "Описание")
+        advanceUntilIdle()
+
+        assertEquals(11L, viewModel.uiState.value.focusedExerciseId)
+    }
+
+    @Test
+    fun skipMovesFocusToNextIncompleteExercise() = runTest {
+        repository.session = WorkoutSession(
+            id = 1,
+            workoutName = "A",
+            startedAt = 1000,
+            finishedAt = null,
+            localDate = "2026-12-11",
+            exercises = listOf(
+                exercise(id = 10, position = 1),
+                exercise(id = 11, position = 2, exerciseId = 6, name = "Тяга"),
+            ),
+        )
+        repository.onSkip = { exerciseId ->
+            repository.session = repository.session?.let { session ->
+                session.copy(
+                    exercises = session.exercises.map {
+                        if (it.id == exerciseId) it.copy(skipped = true) else it
+                    },
+                )
+            }
+        }
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+        )
+        advanceUntilIdle()
+
+        viewModel.skipExercise(10)
+        advanceUntilIdle()
+
+        assertEquals(11L, viewModel.uiState.value.focusedExerciseId)
+    }
+
+    @Test
+    fun addExerciseFocusesNewExercise() = runTest {
+        repository.session = WorkoutSession(
+            id = 1,
+            workoutName = "A",
+            startedAt = 1000,
+            finishedAt = null,
+            localDate = "2026-12-11",
+            exercises = listOf(exercise(id = 10, position = 1)),
+        )
+        repository.onAddExercise = { id ->
+            repository.session = repository.session?.let { session ->
+                session.copy(
+                    exercises = session.exercises + exercise(
+                        id = 12,
+                        position = 2,
+                        exerciseId = 7,
+                        name = "Тяга",
+                    ),
+                )
+            }
+            12L
+        }
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+        )
+        advanceUntilIdle()
+
+        viewModel.addExercise(7)
+        advanceUntilIdle()
+
+        assertEquals(12L, viewModel.uiState.value.focusedExerciseId)
     }
 
     @Test
@@ -134,11 +250,16 @@ class WorkoutSessionViewModelTest {
         assertEquals(true, viewModel.pendingBodyWeight.value)
     }
 
-    private fun exercise() = SessionExerciseView(
-        id = 10,
-        exerciseId = 5,
-        name = "Жим лёжа",
-        position = 1,
+    private fun exercise(
+        id: Long = 10,
+        exerciseId: Long = 5,
+        name: String = "Жим лёжа",
+        position: Int = 1,
+    ) = SessionExerciseView(
+        id = id,
+        exerciseId = exerciseId,
+        name = name,
+        position = position,
         description = "",
         status = null,
         skipped = false,
@@ -165,6 +286,11 @@ class WorkoutSessionViewModelTest {
     private inner class FakeWorkoutRepository : WorkoutRepository {
         var session: WorkoutSession? = null
         var lastCommand: SaveSetCommand? = null
+        var savedMaxExerciseId: Long? = null
+        var savedMaxWeight: Double? = null
+        var onComplete: (Long) -> Unit = {}
+        var onSkip: (Long) -> Unit = {}
+        var onAddExercise: (Long) -> Long = { 12L }
 
         override fun observeOpenSession(): Flow<OpenSessionInfo?> = flowOf(null)
         override suspend fun startCurrentWorkout(): Result<Long> = Result.success(1)
@@ -177,13 +303,34 @@ class WorkoutSessionViewModelTest {
         override suspend fun addSet(sessionId: Long, sessionExerciseId: Long): Result<Unit> =
             Result.success(Unit)
 
+        override suspend fun saveExerciseMax(
+            sessionId: Long,
+            sessionExerciseId: Long,
+            maxWeightKg: Double,
+        ): Result<Unit> {
+            savedMaxExerciseId = sessionExerciseId
+            savedMaxWeight = maxWeightKg
+            return Result.success(Unit)
+        }
+
+        override suspend fun addExerciseToSession(
+            sessionId: Long,
+            exerciseId: Long,
+        ): Result<Long> = Result.success(onAddExercise(exerciseId))
+
         override suspend fun completeExercise(
             sessionId: Long,
             sessionExerciseId: Long,
             description: String,
-        ): Result<Unit> = Result.success(Unit)
+        ): Result<Unit> {
+            onComplete(sessionExerciseId)
+            return Result.success(Unit)
+        }
 
-        override suspend fun skipExercise(sessionExerciseId: Long): Result<Unit> = Result.success(Unit)
+        override suspend fun skipExercise(sessionExerciseId: Long): Result<Unit> {
+            onSkip(sessionExerciseId)
+            return Result.success(Unit)
+        }
         override suspend fun replaceExercise(
             sessionId: Long,
             sessionExerciseId: Long,

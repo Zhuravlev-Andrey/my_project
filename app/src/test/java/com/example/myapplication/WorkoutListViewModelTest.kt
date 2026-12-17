@@ -1,8 +1,14 @@
 package com.example.myapplication
 
 import androidx.lifecycle.viewModelScope
+import com.example.myapplication.domain.history.CompletedSessionSummary
+import com.example.myapplication.domain.history.ExerciseHistoryEntry
+import com.example.myapplication.domain.history.HistoryRepository
+import com.example.myapplication.domain.history.HistorySession
+import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.domain.program.ProgramRepository
 import com.example.myapplication.domain.program.WorkoutDetail
+import com.example.myapplication.domain.program.WorkoutExerciseItem
 import com.example.myapplication.domain.program.WorkoutSummary
 import com.example.myapplication.domain.workout.OpenSessionInfo
 import com.example.myapplication.domain.workout.WorkoutRepository
@@ -46,6 +52,7 @@ class WorkoutListViewModelTest {
         val viewModel = WorkoutListViewModel(
             repository = FakeProgramRepository(),
             workoutRepository = FakeWorkoutRepository(),
+            historyRepository = FakeHistoryRepository(),
         )
         val job = launch { viewModel.uiState.collect { } }
         advanceUntilIdle()
@@ -62,6 +69,7 @@ class WorkoutListViewModelTest {
         val viewModel = WorkoutListViewModel(
             repository = FakeProgramRepository(),
             workoutRepository = FakeWorkoutRepository(),
+            historyRepository = FakeHistoryRepository(),
         )
         val job = launch { viewModel.uiState.collect { } }
         advanceUntilIdle()
@@ -76,6 +84,54 @@ class WorkoutListViewModelTest {
         viewModel.viewModelScope.cancel()
     }
 
+    @Test
+    fun loadsHistoryForSelectedWorkoutExercises() = runTest(dispatcher.scheduler) {
+        val historyRepository = FakeHistoryRepository()
+        val viewModel = WorkoutListViewModel(
+            repository = FakeProgramRepository(),
+            workoutRepository = FakeWorkoutRepository(),
+            historyRepository = historyRepository,
+        )
+        val job = launch { viewModel.uiState.collect { } }
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.exerciseHistory[2]?.size)
+        assertEquals("2026-12-10", viewModel.uiState.value.exerciseHistory[2]?.first()?.localDate)
+
+        job.cancel()
+        viewModel.viewModelScope.cancel()
+    }
+
+    private inner class FakeHistoryRepository : HistoryRepository {
+        override fun observeCompletedSessions(): Flow<List<CompletedSessionSummary>> =
+            flowOf(emptyList())
+
+        override suspend fun loadSessionDetails(sessionId: Long): HistorySession? = null
+
+        override suspend fun loadExerciseHistory(
+            exerciseId: Long,
+            excludeSessionId: Long?,
+        ): List<ExerciseHistoryEntry> = listOf(
+            ExerciseHistoryEntry(
+                sessionId = 5,
+                localDate = "2026-12-10",
+                startedAt = 100,
+                status = null,
+                sets = listOf(
+                    com.example.myapplication.domain.history.HistorySet(
+                        setNumber = 1,
+                        kind = SetKind.CALCULATED,
+                        targetReps = 8,
+                        plannedPercent = 70.0,
+                        plannedWeightKg = 70.0,
+                        weightKg = 70.0,
+                        reps = 8,
+                    ),
+                ),
+            ),
+        )
+    }
+
     private inner class FakeProgramRepository : ProgramRepository {
         override fun observeWorkouts(): Flow<List<WorkoutSummary>> = flowOf(workouts)
         override fun observeWorkout(id: Long): Flow<WorkoutDetail?> = flowOf(
@@ -86,7 +142,19 @@ class WorkoutListViewModelTest {
                     position = it.position,
                     isCurrent = it.isCurrent,
                     hasSessions = false,
-                    exercises = emptyList(),
+                    exercises = if (it.id == 2L) {
+                        listOf(
+                            WorkoutExerciseItem(
+                                id = 1,
+                                exerciseId = 2,
+                                name = "Жим лёжа",
+                                position = 1,
+                                progressionRuleName = "Базовое",
+                            ),
+                        )
+                    } else {
+                        emptyList()
+                    },
                 )
             },
         )
@@ -124,6 +192,17 @@ class WorkoutListViewModelTest {
 
         override suspend fun addSet(sessionId: Long, sessionExerciseId: Long): Result<Unit> =
             Result.success(Unit)
+
+        override suspend fun saveExerciseMax(
+            sessionId: Long,
+            sessionExerciseId: Long,
+            maxWeightKg: Double,
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun addExerciseToSession(
+            sessionId: Long,
+            exerciseId: Long,
+        ): Result<Long> = Result.success(1)
 
         override suspend fun completeExercise(
             sessionId: Long,

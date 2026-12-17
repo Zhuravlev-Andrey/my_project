@@ -8,18 +8,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -31,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -39,9 +42,22 @@ import com.example.myapplication.domain.catalog.Exercise
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.model.ExerciseStatus
 import com.example.myapplication.domain.progression.WeightRecommendation
+import com.example.myapplication.domain.workout.ExerciseMaxPolicy
 import com.example.myapplication.domain.workout.RuleRowView
 import com.example.myapplication.domain.workout.SessionExerciseView
 import com.example.myapplication.domain.workout.SessionSetView
+import com.example.myapplication.ui.history.ExerciseHistorySection
+import com.example.myapplication.ui.history.statusLabel
+import com.example.myapplication.ui.theme.StatusAboveContainer
+import com.example.myapplication.ui.theme.StatusAboveContent
+import com.example.myapplication.ui.theme.StatusBelowContainer
+import com.example.myapplication.ui.theme.StatusBelowContent
+import com.example.myapplication.ui.theme.StatusCompletedContainer
+import com.example.myapplication.ui.theme.StatusCompletedContent
+import com.example.myapplication.ui.theme.StatusNormalContainer
+import com.example.myapplication.ui.theme.StatusNormalContent
+import com.example.myapplication.ui.theme.StatusSkippedContainer
+import com.example.myapplication.ui.theme.StatusSkippedContent
 import kotlin.math.ceil
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,10 +72,13 @@ fun WorkoutSessionScreen(
     exerciseHistory: Map<Long, List<ExerciseHistoryEntry>> = emptyMap(),
     recommendations: Map<Long, WeightRecommendation> = emptyMap(),
     onMessageShown: () -> Unit,
-    onSaveSet: (SessionExerciseView, RuleRowView, Double, Int, Long?, Double?) -> Unit,
+    onSaveSet: (SessionExerciseView, RuleRowView, Double, Int, Long?) -> Unit,
+    onSaveMax: (SessionExerciseView, Double) -> Unit,
     onAddSet: (Long) -> Unit,
     onCompleteExercise: (Long, String) -> Unit,
     onSkipExercise: (Long) -> Unit,
+    onNextExercise: (Long) -> Unit,
+    onAddExercise: (Long) -> Unit,
     onReplaceExercise: (Long, Long) -> Unit,
     onApplyRecommendation: (Long) -> Unit,
     onRejectRecommendation: (Long, Long) -> Unit,
@@ -71,13 +90,22 @@ fun WorkoutSessionScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
     var replaceTarget by remember { mutableStateOf<SessionExerciseView?>(null) }
+    var showAddExercise by remember { mutableStateOf(false) }
 
     LaunchedEffect(message) {
         if (message != null) {
             snackbarHostState.showSnackbar(message)
             onMessageShown()
         }
+    }
+
+    val session = uiState.session
+    LaunchedEffect(uiState.focusedExerciseId, session?.exercises?.size) {
+        val focusedId = uiState.focusedExerciseId ?: return@LaunchedEffect
+        val index = session?.exercises?.indexOfFirst { it.id == focusedId } ?: -1
+        if (index >= 0) listState.animateScrollToItem(index)
     }
 
     Scaffold(
@@ -98,7 +126,6 @@ fun WorkoutSessionScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
-        val session = uiState.session
         if (session == null) {
             Text(
                 text = if (uiState.loading) "Загрузка…" else "Сессия не найдена",
@@ -112,6 +139,7 @@ fun WorkoutSessionScreen(
                     onStopRest = onStopRest,
                 )
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -123,15 +151,31 @@ fun WorkoutSessionScreen(
                             history = exerciseHistory[exercise.id].orEmpty(),
                             recommendation = recommendations[exercise.id],
                             onSaveSet = onSaveSet,
+                            onSaveMax = onSaveMax,
                             onAddSet = onAddSet,
                             onCompleteExercise = onCompleteExercise,
                             onSkipExercise = onSkipExercise,
+                            onNextExercise = onNextExercise,
                             onReplace = { replaceTarget = exercise },
                             onApplyRecommendation = { onApplyRecommendation(exercise.exerciseId) },
                             onRejectRecommendation = {
                                 onRejectRecommendation(exercise.exerciseId, exercise.id)
                             },
                         )
+                    }
+                    if (!session.isFinished && session.exercises.all { it.isCompleted }) {
+                        item(key = "final_actions") {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = onFinish,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { Text("Завершить тренировку") }
+                                OutlinedButton(
+                                    onClick = { showAddExercise = true },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { Text("Добавить упражнение") }
+                            }
+                        }
                     }
                 }
             }
@@ -146,6 +190,17 @@ fun WorkoutSessionScreen(
             onSelect = { newId ->
                 replaceTarget = null
                 onReplaceExercise(target.id, newId)
+            },
+        )
+    }
+
+    if (showAddExercise) {
+        AddExerciseDialog(
+            exercises = exercises,
+            onDismiss = { showAddExercise = false },
+            onSelect = { exerciseId ->
+                showAddExercise = false
+                onAddExercise(exerciseId)
             },
         )
     }
@@ -195,16 +250,22 @@ private fun ExerciseCard(
     sessionFinished: Boolean,
     history: List<ExerciseHistoryEntry>,
     recommendation: WeightRecommendation?,
-    onSaveSet: (SessionExerciseView, RuleRowView, Double, Int, Long?, Double?) -> Unit,
+    onSaveSet: (SessionExerciseView, RuleRowView, Double, Int, Long?) -> Unit,
+    onSaveMax: (SessionExerciseView, Double) -> Unit,
     onAddSet: (Long) -> Unit,
     onCompleteExercise: (Long, String) -> Unit,
     onSkipExercise: (Long) -> Unit,
+    onNextExercise: (Long) -> Unit,
     onReplace: () -> Unit,
     onApplyRecommendation: () -> Unit,
     onRejectRecommendation: () -> Unit,
 ) {
     var description by remember(exercise.id) { mutableStateOf(exercise.description) }
-    var startingWeight by remember(exercise.id) { mutableStateOf("") }
+    var editingMax by remember(exercise.id) { mutableStateOf(false) }
+    var maxInput by remember(exercise.id, exercise.maxWeightKg) {
+        mutableStateOf(exercise.maxWeightKg?.let { formatWeight(it) } ?: "")
+    }
+    var maxError by remember(exercise.id) { mutableStateOf<String?>(null) }
 
     val rows = remember(exercise.ruleRows, exercise.sets) {
         buildRows(exercise.ruleRows, exercise.sets)
@@ -223,12 +284,13 @@ private fun ExerciseCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(exercise.name, style = MaterialTheme.typography.titleMedium)
-                val shownStatus = exercise.status ?: exercise.computedStatus
-                if (shownStatus != null) {
-                    Text(statusText(shownStatus), style = MaterialTheme.typography.labelLarge)
-                } else if (exercise.skipped) {
-                    Text("Пропущено", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    exercise.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                exerciseStatusChip(exercise)?.let { chip ->
+                    ExerciseStatusChip(chip)
                 }
             }
             exercise.ruleName?.let { name ->
@@ -261,15 +323,64 @@ private fun ExerciseCard(
                     onReject = onRejectRecommendation,
                 )
             }
-            if (exercise.maxWeightKg == null) {
-                OutlinedTextField(
-                    value = startingWeight,
-                    onValueChange = { startingWeight = it },
-                    label = { Text("Стартовый вес, кг") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    enabled = !locked,
-                )
+            if (!locked) {
+                val hasMax = exercise.maxWeightKg != null
+                if (!hasMax || editingMax) {
+                    OutlinedTextField(
+                        value = maxInput,
+                        onValueChange = {
+                            maxInput = it
+                            maxError = null
+                        },
+                        label = { Text("Максимальный вес, кг") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        enabled = !locked,
+                    )
+                    maxError?.let { error ->
+                        Text(
+                            text = error,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                val value = parseMaxInput(maxInput)
+                                val error = if (value == null) {
+                                    "Введите максимальный вес больше 0"
+                                } else {
+                                    ExerciseMaxPolicy.validateWeight(value)
+                                }
+                                if (error != null || value == null) {
+                                    maxError = error ?: "Введите максимальный вес больше 0"
+                                } else {
+                                    maxError = null
+                                    editingMax = false
+                                    onSaveMax(exercise, value)
+                                }
+                            },
+                        ) { Text("Ок") }
+                        if (hasMax) {
+                            TextButton(
+                                onClick = {
+                                    editingMax = false
+                                    maxError = null
+                                    maxInput = exercise.maxWeightKg?.let { formatWeight(it) } ?: ""
+                                },
+                            ) { Text("Отмена") }
+                        }
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = {
+                            maxInput = exercise.maxWeightKg?.let { formatWeight(it) } ?: ""
+                            maxError = null
+                            editingMax = true
+                        },
+                    ) { Text("Изменить максимальный вес") }
+                }
             }
             rows.forEach { row ->
                 SetRowEditor(
@@ -283,7 +394,6 @@ private fun ExerciseCard(
                             weight,
                             reps,
                             row.existingSetId,
-                            startingWeight.toDoubleOrNull(),
                         )
                     },
                 )
@@ -305,16 +415,61 @@ private fun ExerciseCard(
                     }
                     OutlinedButton(onClick = onReplace) { Text("Заменить") }
                 }
+            } else if (exercise.isCompleted && !sessionFinished) {
+                OutlinedButton(onClick = { onNextExercise(exercise.id) }) {
+                    Text("Перейти к следующему упражнению")
+                }
             }
             if (history.isNotEmpty()) {
-                HorizontalDivider()
-                Text("История подходов", style = MaterialTheme.typography.titleSmall)
-                history.forEach { entry ->
-                    ExerciseHistoryBlock(entry)
-                }
+                ExerciseHistorySection(entries = history)
             }
         }
     }
+}
+
+private data class StatusChipModel(
+    val label: String,
+    val container: Color,
+    val content: Color,
+)
+
+@Composable
+private fun ExerciseStatusChip(model: StatusChipModel) {
+    Surface(
+        color = model.container,
+        contentColor = model.content,
+        shape = RoundedCornerShape(50),
+    ) {
+        Text(
+            text = model.label,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        )
+    }
+}
+
+private fun exerciseStatusChip(exercise: SessionExerciseView): StatusChipModel? {
+    if (exercise.skipped) {
+        return StatusChipModel("пропущено", StatusSkippedContainer, StatusSkippedContent)
+    }
+    val status = exercise.status ?: exercise.computedStatus
+    if (status != null) {
+        return when (status) {
+            ExerciseStatus.BELOW -> StatusChipModel(
+                statusLabel(status), StatusBelowContainer, StatusBelowContent,
+            )
+            ExerciseStatus.NORMAL -> StatusChipModel(
+                statusLabel(status), StatusNormalContainer, StatusNormalContent,
+            )
+            ExerciseStatus.ABOVE -> StatusChipModel(
+                statusLabel(status), StatusAboveContainer, StatusAboveContent,
+            )
+        }
+    }
+    if (exercise.isCompleted) {
+        return StatusChipModel("завершено", StatusCompletedContainer, StatusCompletedContent)
+    }
+    return null
 }
 
 @Composable
@@ -358,32 +513,6 @@ private fun RecommendationBanner(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onApply) { Text("Применить") }
                 TextButton(onClick = onReject) { Text("Отклонить") }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ExerciseHistoryBlock(entry: ExerciseHistoryEntry) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(entry.localDate, style = MaterialTheme.typography.bodySmall)
-            entry.status?.let {
-                Text(statusText(it), style = MaterialTheme.typography.labelSmall)
-            }
-        }
-        if (entry.sets.isEmpty()) {
-            Text("Подходов нет", style = MaterialTheme.typography.bodySmall)
-        } else {
-            entry.sets.forEach { set ->
-                Text(
-                    text = "Подход ${set.setNumber}: " +
-                        "${formatWeight(set.weightKg)} кг × ${set.reps}",
-                    style = MaterialTheme.typography.bodySmall,
-                )
             }
         }
     }
@@ -508,6 +637,37 @@ private fun ReplaceExerciseDialog(
 }
 
 @Composable
+private fun AddExerciseDialog(
+    exercises: List<Exercise>,
+    onDismiss: () -> Unit,
+    onSelect: (Long) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Добавить упражнение") },
+        text = {
+            if (exercises.isEmpty()) {
+                Text("В справочнике пока нет упражнений")
+            } else {
+                LazyColumn {
+                    items(exercises, key = { it.id }) { exercise ->
+                        TextButton(
+                            onClick = { onSelect(exercise.id) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(exercise.name)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Отмена") }
+        },
+    )
+}
+
+@Composable
 private fun BodyWeightDialog(
     onSave: (Double) -> Unit,
     onSkip: () -> Unit,
@@ -540,11 +700,8 @@ private fun BodyWeightDialog(
     )
 }
 
-private fun statusText(status: ExerciseStatus): String = when (status) {
-    ExerciseStatus.BELOW -> "Статус: ниже"
-    ExerciseStatus.NORMAL -> "Статус: норма"
-    ExerciseStatus.ABOVE -> "Статус: выше"
-}
+private fun parseMaxInput(raw: String): Double? =
+    raw.trim().replace(',', '.').toDoubleOrNull()
 
 private fun formatWeight(value: Double): String {
     val rounded = kotlin.math.round(value * 10.0) / 10.0

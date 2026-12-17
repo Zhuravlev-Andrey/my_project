@@ -90,5 +90,4 @@ data class SaveSetCommand(
     val reps: Int,
     val existingSetId: Long?,
     val baseWeightKg: Double,
-    val startingWeightKg: Double?,
 )

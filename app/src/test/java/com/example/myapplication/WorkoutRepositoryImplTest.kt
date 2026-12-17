@@ -80,7 +80,7 @@ class WorkoutRepositoryImplTest {
     }
 
     @Test
-    fun savingFirstSetCreatesMaxWithoutBaseWeight() = runTest {
+    fun savingSetDoesNotCreateMax() = runTest {
         seedWorkout()
         val sessionId = repository.startCurrentWorkout().getOrThrow()
         val exercise = repository.loadSession(sessionId)!!.exercises.first()
@@ -99,12 +99,104 @@ class WorkoutRepositoryImplTest {
                 reps = 10,
                 existingSetId = null,
                 baseWeightKg = 7.0,
-                startingWeightKg = 40.0,
             ),
         ).getOrThrow()
 
-        assertEquals(1, dao.createdMaxes.size)
-        assertEquals(40.0, dao.createdMaxes.first().weightKg, 0.0001)
+        assertTrue(dao.createdMaxes.isEmpty())
+    }
+
+    @Test
+    fun savingMaxRecalculatesUnsavedPlannedWeightsAndKeepsSavedSet() = runTest {
+        seedWorkout()
+        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val exercise = repository.loadSession(sessionId)!!.exercises.first()
+        repository.saveSet(
+            SaveSetCommand(
+                sessionId = sessionId,
+                sessionExerciseId = exercise.id,
+                setNumber = 1,
+                progressionRuleRowId = 30,
+                kind = SetKind.CALCULATED,
+                targetReps = 8,
+                plannedPercent = 70.0,
+                plannedWeightKg = 47.0,
+                weightKg = 47.0,
+                reps = 10,
+                existingSetId = null,
+                baseWeightKg = 7.0,
+            ),
+        ).getOrThrow()
+
+        repository.saveExerciseMax(sessionId, exercise.id, 105.0).getOrThrow()
+
+        val updated = repository.loadSession(sessionId)!!.exercises.first()
+        assertEquals(105.0, updated.maxWeightKg!!, 0.0001)
+        assertEquals(82.0, updated.ruleRows.first().plannedWeightKg!!, 0.0001)
+        assertEquals(47.0, updated.sets.first().weightKg, 0.0001)
+    }
+
+    @Test
+    fun maxIsStoredWithoutBaseWeightAndUpdatedAppendOnly() = runTest {
+        seedWorkout()
+        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val exercise = repository.loadSession(sessionId)!!.exercises.first()
+
+        repository.saveExerciseMax(sessionId, exercise.id, 40.0).getOrThrow()
+        repository.saveExerciseMax(sessionId, exercise.id, 42.5).getOrThrow()
+
+        assertEquals(listOf(40.0, 42.5), dao.createdMaxes.map { it.weightKg })
+        assertEquals(5L, dao.createdMaxes.last().exerciseId)
+        assertEquals(42.5, repository.loadSession(sessionId)!!.exercises.first().maxWeightKg!!, 0.0001)
+    }
+
+    @Test
+    fun savingMaxRejectsInvalidWeightAndFinishedSession() = runTest {
+        seedWorkout()
+        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val exercise = repository.loadSession(sessionId)!!.exercises.first()
+
+        assertTrue(repository.saveExerciseMax(sessionId, exercise.id, 0.0).isFailure)
+        repository.finishSession(sessionId).getOrThrow()
+        assertTrue(repository.saveExerciseMax(sessionId, exercise.id, 40.0).isFailure)
+        assertTrue(dao.createdMaxes.isEmpty())
+    }
+
+    @Test
+    fun addingExerciseToSessionDoesNotChangeWorkoutTemplate() = runTest {
+        seedWorkout()
+        dao.exercises[6] = ExerciseEntity(
+            id = 6,
+            machineId = 1,
+            name = "Тяга",
+            restSeconds = 90,
+            progressionRuleId = null,
+        )
+        val sessionId = repository.startCurrentWorkout().getOrThrow()
+
+        val newId = repository.addExerciseToSession(sessionId, 6).getOrThrow()
+
+        val session = repository.loadSession(sessionId)!!
+        assertEquals(2, session.exercises.size)
+        assertEquals("Тяга", session.exercises.last().name)
+        assertEquals(2, session.exercises.last().position)
+        assertEquals(newId, session.exercises.last().id)
+        assertEquals(1, dao.workoutExercises.size)
+    }
+
+    @Test
+    fun addingExerciseToFinishedSessionFails() = runTest {
+        seedWorkout()
+        dao.exercises[6] = ExerciseEntity(
+            id = 6,
+            machineId = 1,
+            name = "Тяга",
+            restSeconds = 90,
+            progressionRuleId = null,
+        )
+        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        repository.finishSession(sessionId).getOrThrow()
+
+        assertTrue(repository.addExerciseToSession(sessionId, 6).isFailure)
     }
 
     @Test
@@ -153,7 +245,6 @@ class WorkoutRepositoryImplTest {
                 reps = 10,
                 existingSetId = null,
                 baseWeightKg = 7.0,
-                startingWeightKg = 40.0,
             ),
         )
 

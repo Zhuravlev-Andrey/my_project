@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 data class WorkoutSessionUiState(
     val session: WorkoutSession? = null,
     val loading: Boolean = true,
+    val focusedExerciseId: Long? = null,
 )
 
 sealed interface WorkoutSessionEvent {
@@ -77,9 +78,21 @@ class WorkoutSessionViewModel(
     }
 
     fun refresh() {
+        reload()
+    }
+
+    private fun reload(
+        focusAfterId: Long? = null,
+        focusOnId: Long? = null,
+    ) {
         viewModelScope.launch {
             val session = workoutRepository.loadSession(sessionId)
-            _uiState.value = WorkoutSessionUiState(session = session, loading = false)
+            val focused = resolveFocusedExercise(session, focusAfterId, focusOnId)
+            _uiState.value = WorkoutSessionUiState(
+                session = session,
+                loading = false,
+                focusedExerciseId = focused,
+            )
             if (session != null) {
                 _exerciseHistory.value = session.exercises.associate { exercise ->
                     exercise.id to historyRepository.loadExerciseHistory(
@@ -99,13 +112,36 @@ class WorkoutSessionViewModel(
         }
     }
 
+    private fun resolveFocusedExercise(
+        session: WorkoutSession?,
+        focusAfterId: Long?,
+        focusOnId: Long?,
+    ): Long? {
+        if (session == null) return null
+        if (focusOnId != null && session.exercises.any { it.id == focusOnId }) return focusOnId
+        if (focusAfterId != null) {
+            val incomplete = session.exercises.filter { !it.isCompleted }
+            if (incomplete.isEmpty()) return null
+            val currentIndex = session.exercises.indexOfFirst { it.id == focusAfterId }
+            val next = session.exercises.drop(currentIndex + 1).firstOrNull { !it.isCompleted }
+            return (next ?: incomplete.first()).id
+        }
+        val previous = _uiState.value.focusedExerciseId
+        if (previous != null &&
+            session.exercises.any { it.id == previous && !it.isCompleted }
+        ) {
+            return previous
+        }
+        return session.exercises.firstOrNull { !it.isCompleted }?.id
+            ?: session.exercises.firstOrNull()?.id
+    }
+
     fun saveSet(
         exercise: com.example.myapplication.domain.workout.SessionExerciseView,
         row: RuleRowView,
         weightKg: Double,
         reps: Int,
         existingSetId: Long?,
-        startingWeightKg: Double?,
     ) {
         viewModelScope.launch {
             val command = SaveSetCommand(
@@ -121,7 +157,6 @@ class WorkoutSessionViewModel(
                 reps = reps,
                 existingSetId = existingSetId,
                 baseWeightKg = exercise.baseWeightKg,
-                startingWeightKg = startingWeightKg,
             )
             workoutRepository.saveSet(command)
                 .onSuccess {
@@ -130,6 +165,25 @@ class WorkoutSessionViewModel(
                     refresh()
                 }
                 .onFailure { _message.value = it.message ?: "Не удалось сохранить подход" }
+        }
+    }
+
+    fun saveExerciseMax(exerciseId: Long, maxWeightKg: Double) {
+        viewModelScope.launch {
+            workoutRepository.saveExerciseMax(sessionId, exerciseId, maxWeightKg)
+                .onSuccess {
+                    _message.value = "Максимальный вес сохранён"
+                    refresh()
+                }
+                .onFailure { _message.value = it.message ?: "Не удалось сохранить максимальный вес" }
+        }
+    }
+
+    fun addExercise(exerciseId: Long) {
+        viewModelScope.launch {
+            workoutRepository.addExerciseToSession(sessionId, exerciseId)
+                .onSuccess { newId -> reload(focusOnId = newId) }
+                .onFailure { _message.value = it.message ?: "Не удалось добавить упражнение" }
         }
     }
 
@@ -144,7 +198,7 @@ class WorkoutSessionViewModel(
     fun completeExercise(exerciseId: Long, description: String) {
         viewModelScope.launch {
             workoutRepository.completeExercise(sessionId, exerciseId, description)
-                .onSuccess { refresh() }
+                .onSuccess { reload(focusAfterId = exerciseId) }
                 .onFailure { _message.value = it.message ?: "Не удалось завершить упражнение" }
         }
     }
@@ -152,9 +206,13 @@ class WorkoutSessionViewModel(
     fun skipExercise(exerciseId: Long) {
         viewModelScope.launch {
             workoutRepository.skipExercise(exerciseId)
-                .onSuccess { refresh() }
+                .onSuccess { reload(focusAfterId = exerciseId) }
                 .onFailure { _message.value = it.message ?: "Не удалось пропустить упражнение" }
         }
+    }
+
+    fun moveToNextExercise(exerciseId: Long) {
+        reload(focusAfterId = exerciseId)
     }
 
     fun replaceExercise(exerciseId: Long, newExerciseId: Long) {

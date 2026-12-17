@@ -1,24 +1,24 @@
 package com.example.myapplication.domain.workout
 
-import com.example.myapplication.domain.model.SetKind
-
 object ExerciseMaxPolicy {
-    /**
-     * Первичный максимум после первого сохранённого подхода. Максимум хранится без базового веса.
-     * Если расчётный подход выполнен на все повторы, максимум — максимальный фактический рабочий
-     * вес без базового веса; иначе — введённый стартовый вес.
-     */
-    fun initialMax(
-        startingWeightKg: Double,
-        sets: List<SessionSetView>,
-        baseWeightKg: Double,
-    ): Double {
-        val calculated = sets.firstOrNull { it.kind == SetKind.CALCULATED } ?: return startingWeightKg
-        if (!SetStatusCalculator.isCalculatedSuccess(calculated)) return startingWeightKg
-        val maxActualWithBase = sets.maxOf { it.weightKg }
-        return WeightCalculator.weightWithoutBase(maxActualWithBase, baseWeightKg)
+    fun validateWeight(maxWeightKg: Double): String? {
+        if (maxWeightKg.isNaN() || maxWeightKg.isInfinite()) {
+            return "Максимальный вес должен быть числом"
+        }
+        if (maxWeightKg <= 0.0) return "Введите максимальный вес больше 0"
+        return null
     }
 
-    fun shouldCreateMax(existingMaxWeightKg: Double?, setCountBeforeSave: Int): Boolean =
-        existingMaxWeightKg == null && setCountBeforeSave == 0
+    fun recalculatePlannedWeights(
+        rows: List<RuleRowView>,
+        maxWeightKg: Double?,
+        grid: List<WeightStep>,
+        baseWeightKg: Double,
+    ): List<RuleRowView> = rows.map { row ->
+        row.copy(
+            plannedWeightKg = maxWeightKg?.let {
+                WeightCalculator.calculateWeight(row.percent, it, grid, baseWeightKg)
+            },
+        )
+    }
 }

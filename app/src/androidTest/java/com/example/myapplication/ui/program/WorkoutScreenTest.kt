@@ -2,13 +2,20 @@ package com.example.myapplication.ui.program
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.example.myapplication.domain.history.ExerciseHistoryEntry
+import com.example.myapplication.domain.history.HistorySet
+import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.domain.program.WorkoutDetail
 import com.example.myapplication.domain.program.WorkoutExerciseItem
 import com.example.myapplication.domain.program.WorkoutSummary
 import com.example.myapplication.ui.theme.MyApplicationTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -18,7 +25,10 @@ class WorkoutListScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun setContent(uiState: WorkoutListUiState) {
+    private fun setContent(
+        uiState: WorkoutListUiState,
+        onEditExercise: (Long, Long) -> Unit = { _, _ -> },
+    ) {
         composeRule.setContent {
             MyApplicationTheme {
                 WorkoutListScreen(
@@ -36,9 +46,10 @@ class WorkoutListScreenTest {
                     onMoveWorkout = { _, _ -> },
                     onSetCurrentWorkout = {},
                     onAddExercise = {},
-                    onEditExercise = { _, _ -> },
+                    onEditExercise = onEditExercise,
                     onRemoveExercise = {},
                     onMoveExercise = { _, _ -> },
+                    exerciseHistory = uiState.exerciseHistory,
                 )
             }
         }
@@ -108,6 +119,112 @@ class WorkoutListScreenTest {
         )
 
         composeRule.onNodeWithText("● A").assertIsDisplayed()
+    }
+
+    @Test
+    fun tappingExerciseShowsHistory() {
+        setContent(
+            WorkoutListUiState(
+                workouts = listOf(
+                    WorkoutSummary(
+                        id = 10,
+                        name = "A",
+                        position = 1,
+                        exerciseCount = 1,
+                        isCurrent = true,
+                    ),
+                ),
+                selectedWorkoutId = 10,
+                selectedWorkout = WorkoutDetail(
+                    id = 10,
+                    name = "A",
+                    position = 1,
+                    isCurrent = true,
+                    hasSessions = false,
+                    exercises = listOf(
+                        WorkoutExerciseItem(
+                            id = 5,
+                            exerciseId = 2,
+                            name = "Жим лёжа",
+                            position = 1,
+                            progressionRuleName = "Базовое",
+                        ),
+                    ),
+                ),
+                exerciseHistory = mapOf(
+                    2L to listOf(
+                        ExerciseHistoryEntry(
+                            sessionId = 3,
+                            localDate = "2026-12-10",
+                            startedAt = 1000,
+                            status = null,
+                            sets = listOf(
+                                HistorySet(
+                                    setNumber = 1,
+                                    kind = SetKind.CALCULATED,
+                                    targetReps = 8,
+                                    plannedPercent = 70.0,
+                                    plannedWeightKg = 70.0,
+                                    weightKg = 70.0,
+                                    reps = 8,
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        composeRule.onNodeWithText("История подходов").assertDoesNotExist()
+        composeRule.onNodeWithText("1. Жим лёжа").performClick()
+        composeRule.onNodeWithText("История подходов").assertIsDisplayed()
+        composeRule.onNodeWithText("Подход 1: 70 кг × 8").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun ellipsisOpensExerciseEditorWithoutExpandingHistory() {
+        var editedWorkoutId = 0L
+        var editedExerciseId = 0L
+        setContent(
+            uiState = WorkoutListUiState(
+                workouts = listOf(
+                    WorkoutSummary(
+                        id = 10,
+                        name = "A",
+                        position = 1,
+                        exerciseCount = 1,
+                        isCurrent = true,
+                    ),
+                ),
+                selectedWorkoutId = 10,
+                selectedWorkout = WorkoutDetail(
+                    id = 10,
+                    name = "A",
+                    position = 1,
+                    isCurrent = true,
+                    hasSessions = false,
+                    exercises = listOf(
+                        WorkoutExerciseItem(
+                            id = 5,
+                            exerciseId = 2,
+                            name = "Жим лёжа",
+                            position = 1,
+                            progressionRuleName = "Базовое",
+                        ),
+                    ),
+                ),
+            ),
+            onEditExercise = { workoutId, exerciseId ->
+                editedWorkoutId = workoutId
+                editedExerciseId = exerciseId
+            },
+        )
+
+        composeRule.onAllNodesWithText("⋯")[1].performClick()
+
+        assertEquals(10L, editedWorkoutId)
+        assertEquals(2L, editedExerciseId)
+        composeRule.onNodeWithText("История подходов").assertDoesNotExist()
     }
 
     @Test

@@ -13,6 +13,14 @@ interface WorkoutRepository {
 
     suspend fun addSet(sessionId: Long, sessionExerciseId: Long): Result<Unit>
 
+    suspend fun saveExerciseMax(
+        sessionId: Long,
+        sessionExerciseId: Long,
+        maxWeightKg: Double,
+    ): Result<Unit>
+
+    suspend fun addExerciseToSession(sessionId: Long, exerciseId: Long): Result<Long>
+
     suspend fun completeExercise(
         sessionId: Long,
         sessionExerciseId: Long,

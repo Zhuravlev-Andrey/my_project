@@ -17,7 +17,6 @@ import com.example.myapplication.domain.workout.RuleRowView
 import com.example.myapplication.domain.workout.SaveSetCommand
 import com.example.myapplication.domain.workout.SessionExerciseView
 import com.example.myapplication.domain.workout.SessionSetView
-import com.example.myapplication.domain.workout.WeightCalculator
 import com.example.myapplication.domain.workout.WeightStep
 import com.example.myapplication.domain.workout.WorkoutRepository
 import com.example.myapplication.domain.workout.WorkoutSession
@@ -133,18 +132,21 @@ class WorkoutRepositoryImpl(
             hasWeightGrid = grid.isNotEmpty(),
             maxWeightKg = maxWeight,
             ruleName = ruleName,
-            ruleRows = ruleRows.map { row ->
-                RuleRowView(
-                    id = row.id,
-                    setNumber = row.setNumber,
-                    percent = row.percent,
-                    reps = row.reps,
-                    kind = row.kind,
-                    plannedWeightKg = maxWeight?.let {
-                        WeightCalculator.calculateWeight(row.percent, it, grid, baseWeight)
-                    },
-                )
-            },
+            ruleRows = ExerciseMaxPolicy.recalculatePlannedWeights(
+                rows = ruleRows.map { row ->
+                    RuleRowView(
+                        id = row.id,
+                        setNumber = row.setNumber,
+                        percent = row.percent,
+                        reps = row.reps,
+                        kind = row.kind,
+                        plannedWeightKg = null,
+                    )
+                },
+                maxWeightKg = maxWeight,
+                grid = grid,
+                baseWeightKg = baseWeight,
+            ),
             sets = sets.map { it.toView() },
             pastWeights = pastWeights,
         )
@@ -156,7 +158,6 @@ class WorkoutRepositoryImpl(
         if (session.finishedAt != null) {
             throw IllegalStateException("Завершённую тренировку нельзя изменить")
         }
-        val setsBefore = workoutDao.getSetsForExercise(command.sessionExerciseId).map { it.toView() }
         val entity = SessionSetEntity(
             id = command.existingSetId ?: 0,
             sessionExerciseId = command.sessionExerciseId,
@@ -174,25 +175,6 @@ class WorkoutRepositoryImpl(
         } else {
             workoutDao.insertSet(entity)
         }
-        val existingMax = workoutDao.getLatestMax(
-            workoutDao.getSessionExercise(command.sessionExerciseId)?.exerciseId ?: return@runCatching,
-        )
-        if (ExerciseMaxPolicy.shouldCreateMax(existingMax?.weightKg, setsBefore.size)) {
-            val startingWeight = command.startingWeightKg
-                ?: WeightCalculator.weightWithoutBase(command.weightKg, command.baseWeightKg)
-            val maxWeight = ExerciseMaxPolicy.initialMax(
-                startingWeightKg = startingWeight,
-                sets = setsBefore + entity.toView(),
-                baseWeightKg = command.baseWeightKg,
-            )
-            workoutDao.insertMax(
-                ExerciseMaxEntity(
-                    exerciseId = workoutDao.getSessionExercise(command.sessionExerciseId)?.exerciseId ?: 0,
-                    weightKg = maxWeight,
-                    setOn = System.currentTimeMillis(),
-                ),
-            )
-        }
     }
 
     override suspend fun addSet(sessionId: Long, sessionExerciseId: Long): Result<Unit> = runCatching {
@@ -209,6 +191,48 @@ class WorkoutRepositoryImpl(
                 kind = SetKind.REQUIRED,
                 weightKg = 0.0,
                 reps = 0,
+            ),
+        )
+    }
+
+    override suspend fun saveExerciseMax(
+        sessionId: Long,
+        sessionExerciseId: Long,
+        maxWeightKg: Double,
+    ): Result<Unit> = runCatching {
+        ensureSessionEditable(sessionId)
+        val sessionExercise = workoutDao.getSessionExercise(sessionExerciseId)
+            ?: throw IllegalArgumentException("Упражнение не найдено")
+        if (sessionExercise.sessionId != sessionId) {
+            throw IllegalArgumentException("Упражнение не найдено")
+        }
+        ExerciseMaxPolicy.validateWeight(maxWeightKg)?.let {
+            throw IllegalArgumentException(it)
+        }
+        workoutDao.insertMax(
+            ExerciseMaxEntity(
+                exerciseId = sessionExercise.exerciseId,
+                weightKg = maxWeightKg,
+                setOn = System.currentTimeMillis(),
+            ),
+        )
+    }
+
+    override suspend fun addExerciseToSession(
+        sessionId: Long,
+        exerciseId: Long,
+    ): Result<Long> = runCatching {
+        ensureSessionEditable(sessionId)
+        val exercise = workoutDao.getExercise(exerciseId)
+            ?: throw IllegalArgumentException("Упражнение не найдено")
+        val nextPosition = (workoutDao.getSessionExercises(sessionId)
+            .maxOfOrNull { it.position } ?: 0) + 1
+        workoutDao.insertSessionExercise(
+            SessionExerciseEntity(
+                sessionId = sessionId,
+                exerciseId = exercise.id,
+                position = nextPosition,
+                exerciseName = exercise.name,
             ),
         )
     }

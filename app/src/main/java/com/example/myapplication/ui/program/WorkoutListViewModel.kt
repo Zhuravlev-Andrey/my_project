@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.myapplication.domain.history.ExerciseHistoryEntry
+import com.example.myapplication.domain.history.HistoryRepository
 import com.example.myapplication.domain.program.ProgramRepository
 import com.example.myapplication.domain.program.WorkoutDetail
 import com.example.myapplication.domain.program.WorkoutSummary
@@ -26,6 +28,7 @@ data class WorkoutListUiState(
     val workouts: List<WorkoutSummary> = emptyList(),
     val selectedWorkoutId: Long = 0L,
     val selectedWorkout: WorkoutDetail? = null,
+    val exerciseHistory: Map<Long, List<ExerciseHistoryEntry>> = emptyMap(),
 )
 
 sealed interface WorkoutListEvent {
@@ -36,6 +39,7 @@ sealed interface WorkoutListEvent {
 class WorkoutListViewModel(
     private val repository: ProgramRepository,
     private val workoutRepository: WorkoutRepository,
+    private val historyRepository: HistoryRepository,
 ) : ViewModel() {
 
     private val selectedWorkoutId = MutableStateFlow(0L)
@@ -49,9 +53,12 @@ class WorkoutListViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
+    private val exerciseHistory = MutableStateFlow<Map<Long, List<ExerciseHistoryEntry>>>(emptyMap())
+
     val uiState: StateFlow<WorkoutListUiState> =
-        combine(workouts, selectedWorkoutId, selectedWorkout) { list, selected, detail ->
-            WorkoutListUiState(list, selected, detail)
+        combine(workouts, selectedWorkoutId, selectedWorkout, exerciseHistory) {
+                list, selected, detail, history ->
+            WorkoutListUiState(list, selected, detail, history)
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -75,6 +82,17 @@ class WorkoutListViewModel(
                     selectedWorkoutId.value = list.firstOrNull { it.isCurrent }?.id
                         ?: list.firstOrNull()?.id
                         ?: 0L
+                }
+            }
+        }
+        viewModelScope.launch {
+            selectedWorkout.collect { detail ->
+                exerciseHistory.value = if (detail == null) {
+                    emptyMap()
+                } else {
+                    detail.exercises.associate { item ->
+                        item.exerciseId to historyRepository.loadExerciseHistory(item.exerciseId)
+                    }
                 }
             }
         }
@@ -178,6 +196,7 @@ class WorkoutListViewModel(
 fun workoutListViewModelFactory(
     repository: ProgramRepository,
     workoutRepository: WorkoutRepository,
+    historyRepository: HistoryRepository,
 ) = viewModelFactory {
-    initializer { WorkoutListViewModel(repository, workoutRepository) }
+    initializer { WorkoutListViewModel(repository, workoutRepository, historyRepository) }
 }

@@ -62,6 +62,14 @@ Extended FAB «Добавить упражнение» в правом нижн�
 корневой список правил без «Назад», центрированные и переписанные описания пустых состояний;
 проверен (`build`, `lintDebug`, `test`, `connectedDebugAndroidTest`), спеки синхронизированы и
 change заархивирован в `openspec/changes/archive/2026-12-17-11-unify-entity-ux/`.
+Change `12-refine-workout-session` реализован 2026-12-17: явный «Максимальный вес, кг» вместо
+стартового (append-only `exercise_max`, пересчёт несохранённых подходов по «Ок», `saveSet` не
+создаёт максимум), автопереход к следующему упражнению, финальные действия «Завершить
+тренировку»/«Добавить упражнение», цветные статусные чипы и история подходов по тапу в списке
+тренировки через общий `ExerciseHistorySection`; ADR-036 (принято), R-85 заменяет R-45 и
+часть R-54; проверен (`build`, `lintDebug`, `test`, `connectedDebugAndroidTest` — 81 тест),
+спеки `workout` и `history` синхронизированы и change заархивирован в
+`openspec/changes/archive/2026-12-17-12-refine-workout-session/`.
 
 ## Фокус
 
@@ -81,13 +89,13 @@ change заархивирован в `openspec/changes/archive/2026-12-17-11-uni
 
 - Этапы 0–1 закрыты 2026-11-25; этап 2 закрыт 2026-12-03; этап 3 закрыт 2026-12-09; этап 4 закрыт
   2026-12-10; этап 5 закрыт 2026-12-10.
-- Решения владельца R-01…R-84 зафиксированы в `docs/product/decisions.md`; открытых вопросов
+- Решения владельца R-01…R-85 зафиксированы в `docs/product/decisions.md`; открытых вопросов
   уровня MVP нет (`docs/state/open-questions.md`).
-- 23 user stories (`docs/product/user-stories.md`), FR-01…FR-33, 7 use cases, ADR-001…ADR-035
+- 23 user stories (`docs/product/user-stories.md`), FR-01…FR-33, 7 use cases, ADR-001…ADR-036
   и диаграммы.
 - Архитектура: одномодульная MVVM + UDF, ручной DI; Room-схема v4 (13 таблиц), снимки истории,
   `app_state.current_workout_id`, `session.local_date`.
-- Модель (синхронизирована с R-65…R-84): правило прогрессии владеет строками подходов,
+- Модель (синхронизирована с R-65…R-85): правило прогрессии владеет строками подходов,
   роли `REQUIRED`/`CALCULATED` (ADR-029); `machine` без типа (ADR-032); программы удалены,
   тренировка — верхний уровень (ADR-034); вес тела в отдельной таблице `body_weight` (ADR-030).
   `session_set.rir` убран из MVP; в подходе одно целевое число повторов (`reps`/`target_reps`, ADR-035).
