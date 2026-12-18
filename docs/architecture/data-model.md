@@ -10,11 +10,12 @@
   кодом через TypeConverter (не именем константы).
 - Календарная дата сессии — `session.local_date`, `yyyy-MM-dd` по локальному часовому поясу;
   смена часового пояса не меняет уже сохранённую дату (BR-02, ADR-016).
-- В факте (`session_set`) вес — снимок числом с базовым весом снаряда: правка сетки не меняет
-  историю (ADR-003, R-06).
-- `exercise_max` хранит снимок `weight_kg` и `grid_position` без базового веса; ссылки на
-  `weight_option` нет (ADR-014, R-06).
-- `session_set.weight_kg` и `planned_weight_kg` хранят вес с базовым весом снаряда (R-06).
+- В факте (`session_set`) вес — снимок числом: правка сетки не меняет историю (ADR-003, R-06,
+  R-91).
+- `exercise_max` хранит снимок `weight_kg` и `grid_position`; ссылки на `weight_option` нет
+  (ADR-014, R-06).
+- `session_set.weight_kg` и `planned_weight_kg` хранят рассчитанный или введённый вес;
+  базовый вес снаряда справочный и в расчёте не участвует (R-91).
 - `weight_option.position` — порядок ступени, назначается системой и меняется перестановкой;
   не вычисляется из веса (R-46). Значение ступени редактируется (R-69).
 - У тренажёра нет типа: поля `type` и enum `MachineType` удалены (R-69).
@@ -133,7 +134,7 @@ ER-диаграмма: `docs/architecture/er.md`.
 | BR-01, BR-02 | `docs/architecture/data-model.md` | Зафиксировано |
 | BR-03 | `machine.base_weight_kg` | Зафиксировано |
 | BR-04 | `progression_rule_row.kind` | Закрыто: R-65, R-66, R-75 |
-| BR-05 | расчёт веса в `domain` | Закрыто: R-06, R-09 |
+| BR-05 | расчёт веса в `domain` | Закрыто: R-06, R-09, R-91 |
 | BR-06 | `weight_option.position` | Закрыто: R-46, R-69 |
 | BR-07 | поток тренировки (`docs/ux/flows.md`) | Требует проектирования |
 | BR-08 | `exercise_max` | Закрыто: R-06, R-25, R-45, R-75 |

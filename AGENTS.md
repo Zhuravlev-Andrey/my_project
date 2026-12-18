@@ -1,7 +1,7 @@
 # my_project
 
-Android-приложение на Kotlin и Jetpack Compose; сейчас стартовый шаблон Empty Activity,
-продуктовый код ещё не реализован.
+Android-приложение «Треня» на Kotlin и Jetpack Compose; MVP реализован, сейчас этап 8
+«Подготовка к релизу» (документы, подпись, материалы магазина — `docs/release/`).
 
 ## Стек
 
@@ -18,6 +18,7 @@ Android-приложение на Kotlin и Jetpack Compose; сейчас ста
 - `docs/architecture/` — обзор, модель данных, ADR (`docs/architecture/adr/README.md`)
 - `docs/ux/` — потоки, дизайн-система, экраны, карта use cases
 - `docs/state/` — текущий этап, статусы, roadmap, вопросы
+- `docs/release/` — чек-лист релиза, юридические документы, FAQ, листинг, бета-отчёт
 - `openspec/changes/` — запланированные изменения (`<NN>-add-<area>`)
 - `openspec/specs/` — поведение реализованных функций
 
@@ -29,6 +30,7 @@ Android-приложение на Kotlin и Jetpack Compose; сейчас ста
 - Юнит-тесты: `./gradlew test`
 - Инструментальные тесты: `./gradlew connectedAndroidTest`
 - Линт: `./gradlew lint`
+- Release с R8: `./gradlew assembleRelease`; AAB для Google Play: `./gradlew bundleRelease`
 - Проверка change: `openspec validate <change> --strict --no-interactive`
 
 ## Правила

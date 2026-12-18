@@ -21,44 +21,46 @@ class WorkoutCalcTest {
     )
 
     @Test
-    fun weightIsPercentOfWorkingMaxAndAddsBaseWeight() {
-        val weight = WeightCalculator.calculateWeight(70.0, 100.0, grid, 7.0)
-        assertEquals(72.0, weight!!, 0.0001)
+    fun weightIsPercentOfMaxRoundedToGrid() {
+        val weight = WeightCalculator.calculateWeight(70.0, 100.0, grid)
+        assertEquals(70.0, weight!!, 0.0001)
     }
 
     @Test
-    fun maxIncludesBaseWeight() {
-        val smallGrid = (1..5).map { WeightStep(it.toLong(), it.toDouble(), it) }
-        val percents = listOf(30.0, 70.0, 100.0, 100.0)
+    fun ownerScenarioIgnoresBaseWeight() {
+        val grid = listOf(10.0, 20.0, 30.0, 40.0, 50.0).mapIndexed { index, value ->
+            WeightStep((index + 1).toLong(), value, index + 1)
+        }
+        val percents = listOf(25.0, 50.0, 100.0)
 
         val weights = percents.map {
-            WeightCalculator.calculateWeight(it, 5.0, smallGrid, 1.0)
+            WeightCalculator.calculateWeight(it, 50.0, grid)
         }
 
-        assertEquals(listOf(2.0, 4.0, 5.0, 5.0), weights)
+        assertEquals(listOf(10.0, 30.0, 50.0), weights)
     }
 
     @Test
     fun tieRoundsUp() {
-        val weight = WeightCalculator.calculateWeight(67.5, 100.0, grid, 0.0)
+        val weight = WeightCalculator.calculateWeight(67.5, 100.0, grid)
         assertEquals(70.0, weight!!, 0.0001)
     }
 
     @Test
     fun aboveGridUsesLastStep() {
-        val weight = WeightCalculator.calculateWeight(80.0, 100.0, grid, 0.0)
+        val weight = WeightCalculator.calculateWeight(80.0, 100.0, grid)
         assertEquals(75.0, weight!!, 0.0001)
     }
 
     @Test
     fun belowGridUsesFirstStep() {
-        val weight = WeightCalculator.calculateWeight(50.0, 100.0, grid, 0.0)
+        val weight = WeightCalculator.calculateWeight(50.0, 100.0, grid)
         assertEquals(65.0, weight!!, 0.0001)
     }
 
     @Test
     fun emptyGridHasNoWeight() {
-        assertNull(WeightCalculator.calculateWeight(70.0, 100.0, emptyList(), 0.0))
+        assertNull(WeightCalculator.calculateWeight(70.0, 100.0, emptyList()))
     }
 
     @Test
@@ -104,10 +106,9 @@ class WorkoutCalcTest {
             rows = rows,
             maxWeightKg = 105.0,
             grid = grid,
-            baseWeightKg = 7.0,
         )
 
-        assertEquals(77.0, recalculated.first().plannedWeightKg!!, 0.0001)
+        assertEquals(75.0, recalculated.first().plannedWeightKg!!, 0.0001)
     }
 
     @Test
@@ -127,7 +128,6 @@ class WorkoutCalcTest {
             rows = rows,
             maxWeightKg = null,
             grid = grid,
-            baseWeightKg = 7.0,
         )
 
         assertNull(recalculated.first().plannedWeightKg)

@@ -261,7 +261,7 @@ class WorkoutSessionScreenTest {
         setContent()
 
         composeRule.onNodeWithText(
-            "У тренажёра базовый вес 7 кг; сетка указана без него",
+            "У тренажёра базовый вес 7 кг; в расчёте веса не участвует",
         ).assertIsDisplayed()
         composeRule.onNodeWithText("Прошлые веса: 33").assertIsDisplayed()
     }

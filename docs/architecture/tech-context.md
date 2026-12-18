@@ -74,9 +74,22 @@ com.example.myapplication
 - Keep-правила — в `app/src/main/keepRules/*.keep`, не в `proguard-rules.pro`.
 - Release с R8 и `lintVital` проверен на этапе 7 (`./gradlew assembleRelease`); при добавлении
   kotlinx.serialization/Room-правил перепроверять release.
-- `versionCode = 1`, `versionName = "1.0"` в `app/build.gradle.kts`.
+- `versionCode = 1`, `versionName = "1.0"` в `app/build.gradle.kts`. Правило: перед каждой
+  загрузкой в Google Play `versionCode` увеличивается на 1 (монотонно), `versionName` —
+  человекочитаемая версия (`1.0`, `1.0.1`, `1.1`); `applicationId` после первой публикации не
+  меняется (до публикации — Q-37, сейчас `com.example.myapplication`).
+- Подпись release настраивается во `app/build.gradle.kts` только из внешних источников:
+  Gradle-свойства или переменные среды `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`,
+  `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`. Если заданы все четыре — создаётся
+  `signingConfig` `release`; если нет — release собирается неподписанным (как в CI без секретов).
+  Keystore и пароли в репозиторий не попадают (`*.jks`/`*.keystore` в `.gitignore`, проверка
+  `.githooks/pre-commit`); резервная копия ключа хранится у владельца вне репозитория.
+- Артефакты: `./gradlew assembleRelease` → `app/build/outputs/apk/release/` (MVP-релиз —
+  подписанный APK для установки вручную); `./gradlew bundleRelease` →
+  `app/build/outputs/bundle/release/app-release.aab` (для Google Play после MVP, R-90).
 
-Источник: `app/build.gradle.kts`, `app/src/main/keepRules/rules.keep`.
+Источник: `app/build.gradle.kts`, `app/src/main/keepRules/rules.keep`,
+`docs/release/release-checklist.md`.
 
 ## Команды
 
@@ -88,6 +101,7 @@ com.example.myapplication
   на API 37); `./gradlew connectedAndroidTest` — общий алиас.
 - Линт: `./gradlew lint` / `./gradlew lintDebug`
 - Release с R8: `./gradlew assembleRelease`
+- AAB для Google Play: `./gradlew bundleRelease`
 - Проверка change: `openspec validate <change> --strict --no-interactive`
 - Выборочный instrumented-прогон одного класса:
   `./gradlew connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.myapplication.ui.e2e.WorkoutCycleE2ETest'`
@@ -96,11 +110,48 @@ com.example.myapplication
 
 ## Окружения
 
-- `debug` — разработка и устройство/эмулятор; `release` — R8, подпись, магазин.
-- `staging` как отдельное окружение не используется: сервера нет. При необходимости —
-  internal-трек Google Play на этапе 8.
+- `debug` — разработка и устройство/эмулятор; `release` — R8, подпись.
+- MVP-релиз (R-90) — подписанный release APK, устанавливаемый на устройство вручную; серверной
+  части и отдельного production-окружения нет. Google Play (AAB, internal/closed testing,
+  production, поэтапный rollout) — после MVP.
 
-Источник: прежний memory bank (история в git).
+Источник: прежний memory bank (история в git), `docs/release/release-checklist.md`,
+`docs/product/decisions.md` (R-90).
+
+## Процесс релиза и откат
+
+1. Закрыть MVP-часть `docs/release/release-checklist.md` и ручные проверки этапа 7 (API 24,
+   TalkBack, реальное устройство).
+2. Проверить `./gradlew build lintDebug test`, при доступном эмуляторе —
+   `connectedDebugAndroidTest`; собрать и подписать `./gradlew assembleRelease` (APK).
+3. Установить подписанный APK на устройство, проверить запуск, полный цикл тренировки и
+   обновление поверх предыдущей версии.
+4. Передать APK пользователям (для личного использования — владельцу); замечания
+   фиксировать в `docs/state/current.md`.
+5. После MVP — публикация в Google Play: AAB (`./gradlew bundleRelease`), internal testing,
+   closed testing (закрытая бета, `docs/release/beta-report.md`), production с поэтапным
+   rollout; первые 24–72 часа следить за отзывами и Android vitals (этап 9).
+6. Изменения схемы Room — только с явной миграцией (ADR-011); перед релизом схемы
+   версионируются, destructive fallback запрещён. Данные хранятся только на устройстве, backup и
+   перенос отключены (ADR-012): откат версии приложения на устройстве не вернёт данные.
+
+План отката при инциденте: для APK — выпустить исправленную сборку с повышенным `versionCode`
+(понижение версии Android не устанавливает); схему БД назад не откатывать. Для Google Play (после
+MVP) — остановить rollout и выпустить hotfix с повышенным `versionCode`. Если проблема затрагивает
+данные — предупредить пользователей и зафиксировать инцидент в `docs/state/current.md`.
+
+Мониторинг: телеметрии, аналитики и crash-reporting в приложении нет (ADR-004); используются
+logcat, глобальный обработчик необработанных исключений, а после MVP — отзывы Google Play,
+Android vitals и сообщения на контакт поддержки (Q-38).
+
+## Данные и приватность при релизе
+
+- `allowBackup="false"`, `fullBackupContent="false"`, `dataExtractionRules` исключают все домены
+  для cloud-backup и device-transfer (ADR-012).
+- Разрешений нет, `INTERNET` отсутствует, сетевых/аналитических зависимостей нет
+  (`ManifestPolicyTest`).
+- Юридические материалы и ответы Data Safety: `docs/release/privacy-policy.md`,
+  `docs/release/terms-of-use.md`, `docs/release/store-listing.md`.
 
 ## Ограничения и грабли
 
@@ -139,5 +190,6 @@ com.example.myapplication
 - Архитектура: `docs/architecture/overview.md`
 - Модель данных: `docs/architecture/data-model.md`
 - Качество: OpenSpec `06-add-app-quality`
+- Подготовка к релизу: `docs/release/README.md`
 - ADR: `docs/architecture/adr/`
 - Открытые вопросы: `docs/state/open-questions.md`

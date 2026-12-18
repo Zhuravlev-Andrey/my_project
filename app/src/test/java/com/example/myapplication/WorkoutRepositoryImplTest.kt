@@ -152,7 +152,7 @@ class WorkoutRepositoryImplTest {
 
         val updated = repository.loadSession(sessionId)!!.exercises.first()
         assertEquals(105.0, updated.maxWeightKg!!, 0.0001)
-        assertEquals(77.0, updated.ruleRows.first().plannedWeightKg!!, 0.0001)
+        assertEquals(75.0, updated.ruleRows.first().plannedWeightKg!!, 0.0001)
         assertEquals(47.0, updated.sets.first().weightKg, 0.0001)
     }
 
