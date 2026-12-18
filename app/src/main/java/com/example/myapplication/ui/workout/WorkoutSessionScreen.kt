@@ -53,6 +53,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -469,6 +471,7 @@ private fun ExerciseCard(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         enabled = !locked,
+                        modifier = Modifier.testTag("exercise_max_input"),
                     )
                     maxError?.let { error ->
                         Text(
@@ -648,6 +651,7 @@ private fun ExerciseStatusChip(model: StatusChipModel) {
         color = model.container,
         contentColor = model.content,
         shape = RoundedCornerShape(50),
+        modifier = Modifier.semantics { contentDescription = "Статус: ${model.label}" },
     ) {
         Text(
             text = model.label,
@@ -884,6 +888,7 @@ private fun BodyWeightDialog(
                     label = { Text("Вес, кг") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
+                    modifier = Modifier.testTag("body_weight_input"),
                 )
             }
         },
@@ -891,10 +896,14 @@ private fun BodyWeightDialog(
             TextButton(
                 onClick = { value.toDoubleOrNull()?.let(onSave) },
                 enabled = value.toDoubleOrNull() != null,
+                modifier = Modifier.testTag("body_weight_save"),
             ) { Text("Сохранить") }
         },
         dismissButton = {
-            TextButton(onClick = onSkip) { Text("Пропустить") }
+            TextButton(
+                onClick = onSkip,
+                modifier = Modifier.testTag("body_weight_skip"),
+            ) { Text("Пропустить") }
         },
     )
 }

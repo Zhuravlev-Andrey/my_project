@@ -56,11 +56,11 @@ com.example.myapplication
 
 ## Room и схемы
 
-- `AppDatabase` — `version = 1`, `exportSchema = true`; 13 таблиц схемы v1.
+- `AppDatabase` — `version = 6`, `exportSchema = true`; 13 таблиц; схема v6.
 - Схемы коммитятся в `app/schemas/com.example.myapplication.data.local.AppDatabase/` (каталог
-  задаётся KSP-аргументом `room.schemaLocation`); текущая — `1.json`.
+  задаётся KSP-аргументом `room.schemaLocation`); сохранены `1.json`…`6.json`.
 - Миграции — явные `Migration(n, n+1)` в `DatabaseMigrations`; destructive fallback запрещён
-  (ADR-011). Каждый шаг покрывается `MigrationTestHelper` в `androidTest`.
+  (ADR-011). Каждый шаг v1→v6 покрывается `MigrationTestHelper` в `androidTest` (`MigrationTest`).
 - Экспорт/импорт — после MVP (R-44): JSON через SAF (ADR-010); формат и версия — в
   `docs/architecture/data-model.md`.
 - Сущности — в `data/local/entity`, enum-ы `SetKind`/`ExerciseStatus` хранятся стабильным
@@ -72,7 +72,8 @@ com.example.myapplication
 - Release включает R8 (`optimization.enable = true`) с `packageScope` для
   `androidx.**`, `kotlin.**`, `kotlinx.**`.
 - Keep-правила — в `app/src/main/keepRules/*.keep`, не в `proguard-rules.pro`.
-- Для kotlinx.serialization и Room при необходимости добавить правила и проверить release.
+- Release с R8 и `lintVital` проверен на этапе 7 (`./gradlew assembleRelease`); при добавлении
+  kotlinx.serialization/Room-правил перепроверять release.
 - `versionCode = 1`, `versionName = "1.0"` в `app/build.gradle.kts`.
 
 Источник: `app/build.gradle.kts`, `app/src/main/keepRules/rules.keep`.
@@ -83,10 +84,15 @@ com.example.myapplication
 - Debug: `./gradlew assembleDebug`
 - Установка: `./gradlew installDebug`
 - Юнит-тесты: `./gradlew test`
-- Инструментальные: `./gradlew connectedAndroidTest`
-- Линт: `./gradlew lint`
+- Инструментальные: `./gradlew connectedDebugAndroidTest` (нужен эмулятор/устройство; проверено
+  на API 37); `./gradlew connectedAndroidTest` — общий алиас.
+- Линт: `./gradlew lint` / `./gradlew lintDebug`
+- Release с R8: `./gradlew assembleRelease`
+- Проверка change: `openspec validate <change> --strict --no-interactive`
+- Выборочный instrumented-прогон одного класса:
+  `./gradlew connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.myapplication.ui.e2e.WorkoutCycleE2ETest'`
 
-Источник: `AGENTS.md`, `openspec/config.yaml`.
+Источник: `AGENTS.md`, `openspec/config.yaml`, `docs/state/testing-report.md`.
 
 ## Окружения
 
@@ -112,11 +118,18 @@ com.example.myapplication
 - Границы слоёв проверяются JVM-тестом `ArchitectureBoundaryTest` (ADR-026).
 - pre-commit хук — `.githooks/pre-commit` (включается `git config core.hooksPath .githooks`);
   блокирует служебные/секретные файлы и возможные секреты.
-- Тесты: JVM — конвертеры, валидация, репозиторий и ViewModel; instrumented — DAO, схема/FK и
-  Compose-экран списка тренажёров. Все проходят локально на эмуляторе API 37.
+- Тесты и качество (этап 7): JVM — конвертеры, валидация, расчёты/прогрессия, маппинг
+  репозиториев и ViewModel, архитектура, политики манифеста/безопасности (`ManifestPolicyTest`),
+  контраст WCAG AA (`ThemeContrastTest`); instrumented — DAO и схема/FK, миграции v1→v6,
+  Compose-экраны, E2E-сценарии (`ui/e2e`: полный цикл тренировки, восстановление сессии,
+  удаление тренировки с историей), доступность (`ui/a11y`: цели касания 48 dp, подписи, шрифт
+  200 %), `PerformanceSmokeTest` (in-memory Room). Тестовые контейнеры изолированы
+  (`support/TestAppContainer`: in-memory Room и `RecommendationRejectionStore`); тесты проходят
+  на эмуляторе API 37 — JVM 146, instrumented 112, 0 падений. Отчёт и матрица ручной
+  проверки — `docs/state/testing-report.md`.
 - `local.properties`, `.gradle/`, `build/` не коммитить; `*.jks`/`*.keystore` игнорируются.
-- Шаблон темы поддерживает динамические цвета и `darkColorScheme`, но тёмная тема вне MVP
-  (R-42): ни системного, ни ручного переключения нет. Статус динамического цвета не решён.
+- Тема только светлая (R-42), динамический цвет отключён (R-58): `darkColorScheme` и
+  динамические цвета не подключены.
 
 Источник: прежний memory bank (история в git), `AndroidManifest.xml`, `app/src/main/start.kts`,
 `app/src/main/java/com/example/myapplication/ui/theme/Theme.kt`.

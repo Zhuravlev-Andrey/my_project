@@ -18,11 +18,16 @@ import com.example.myapplication.domain.catalog.ProgressionRuleRepository
 import com.example.myapplication.domain.history.HistoryRepository
 import com.example.myapplication.domain.program.ProgramRepository
 import com.example.myapplication.domain.progression.ProgressionRepository
+import com.example.myapplication.domain.progression.RecommendationRejectionStore
 import com.example.myapplication.domain.workout.WorkoutRepository
 
-class AppContainer(context: Context) {
+class AppContainer(
+    context: Context,
+    databaseOverride: AppDatabase? = null,
+    rejectionStoreOverride: RecommendationRejectionStore? = null,
+) {
     private val database: AppDatabase by lazy {
-        Room.databaseBuilder(
+        databaseOverride ?: Room.databaseBuilder(
             context.applicationContext,
             AppDatabase::class.java,
             DATABASE_NAME,
@@ -59,7 +64,7 @@ class AppContainer(context: Context) {
     }
 
     private val rejectionStore by lazy {
-        SharedPreferencesRejectionStore(context)
+        rejectionStoreOverride ?: SharedPreferencesRejectionStore(context)
     }
 
     val progressionRepository: ProgressionRepository by lazy {

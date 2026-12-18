@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -137,7 +138,7 @@ fun AppNavHost(container: AppContainer) {
                         screen == AppScreen.WORKOUT_SESSION ||
                         screen == AppScreen.EXERCISE_PICKER,
                     onClick = { screen = AppScreen.WORKOUTS },
-                    icon = { Text("Т") },
+                    icon = { Text("Т", modifier = Modifier.clearAndSetSemantics {}) },
                     label = { Text(stringResource(R.string.nav_today)) },
                     modifier = Modifier.testTag("nav_today"),
                 )
@@ -145,7 +146,7 @@ fun AppNavHost(container: AppContainer) {
                     selected = screen == AppScreen.EXERCISES ||
                         screen == AppScreen.EXERCISE_DETAIL,
                     onClick = { screen = AppScreen.EXERCISES },
-                    icon = { Text("У") },
+                    icon = { Text("У", modifier = Modifier.clearAndSetSemantics {}) },
                     label = { Text(stringResource(R.string.nav_exercises)) },
                     modifier = Modifier.testTag("nav_exercises"),
                 )
@@ -153,7 +154,7 @@ fun AppNavHost(container: AppContainer) {
                     selected = screen == AppScreen.MACHINES ||
                         screen == AppScreen.MACHINE_DETAIL,
                     onClick = { screen = AppScreen.MACHINES },
-                    icon = { Text("С") },
+                    icon = { Text("С", modifier = Modifier.clearAndSetSemantics {}) },
                     label = { Text(stringResource(R.string.nav_machines)) },
                     modifier = Modifier.testTag("nav_machines"),
                 )
@@ -161,7 +162,7 @@ fun AppNavHost(container: AppContainer) {
                     selected = screen == AppScreen.RULES ||
                         screen == AppScreen.RULE_DETAIL,
                     onClick = { screen = AppScreen.RULES },
-                    icon = { Text("П") },
+                    icon = { Text("П", modifier = Modifier.clearAndSetSemantics {}) },
                     label = { Text(stringResource(R.string.nav_rules)) },
                     modifier = Modifier.testTag("nav_rules"),
                 )
@@ -172,7 +173,7 @@ fun AppNavHost(container: AppContainer) {
                         screen == AppScreen.COMPLETED_WORKOUTS ||
                         screen == AppScreen.HISTORY_SESSION,
                     onClick = { screen = AppScreen.MORE },
-                    icon = { Text("Е") },
+                    icon = { Text("Е", modifier = Modifier.clearAndSetSemantics {}) },
                     label = { Text(stringResource(R.string.menu_more)) },
                     modifier = Modifier.testTag("nav_more"),
                 )

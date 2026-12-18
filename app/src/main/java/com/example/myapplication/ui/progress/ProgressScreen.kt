@@ -34,6 +34,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.progression.BodyWeightEntry
 import com.example.myapplication.domain.progression.ChartPoint
@@ -141,7 +143,7 @@ private fun ProgressContent(progress: ExerciseProgress) {
                 style = MaterialTheme.typography.bodyLarge,
             )
             if (progress.chartPoints.isNotEmpty()) {
-                MaxChart(progress.chartPoints)
+                MaxChart(progress.chartPoints, progress.exerciseName, progress.currentMaxKg)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -164,10 +166,22 @@ private fun ProgressContent(progress: ExerciseProgress) {
 }
 
 @Composable
-private fun MaxChart(points: List<ChartPoint>) {
+private fun MaxChart(
+    points: List<ChartPoint>,
+    exerciseName: String,
+    currentMaxKg: Double?,
+) {
     val lineColor = MaterialTheme.colorScheme.primary
     val pointColor = MaterialTheme.colorScheme.secondary
-    Canvas(modifier = Modifier.fillMaxWidth().height(160.dp)) {
+    val description = "График максимума упражнения $exerciseName: " +
+        "${points.firstOrNull()?.localDate.orEmpty()} — ${points.lastOrNull()?.localDate.orEmpty()}, " +
+        "текущий максимум " + (currentMaxKg?.let { "${formatWeight(it)} кг" } ?: "нет")
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(160.dp)
+            .semantics { contentDescription = description },
+    ) {
         if (points.isEmpty()) return@Canvas
         val min = points.minOf { it.weightKg }
         val max = points.maxOf { it.weightKg }

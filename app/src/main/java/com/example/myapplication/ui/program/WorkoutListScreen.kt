@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
@@ -148,7 +150,9 @@ fun WorkoutListScreen(
                         }
                         FloatingActionButton(
                             onClick = { showCreateWorkout = true },
-                            modifier = Modifier.testTag("workout_create_fab"),
+                            modifier = Modifier
+                                .testTag("workout_create_fab")
+                                .semantics { contentDescription = "Создать тренировку" },
                         ) { Text("+") }
                     }
 
@@ -164,7 +168,12 @@ fun WorkoutListScreen(
                                     text = selected.name,
                                     style = MaterialTheme.typography.titleMedium,
                                 )
-                                TextButton(onClick = { workoutMenu = selected }) { Text("⋯") }
+                                TextButton(
+                                    onClick = { workoutMenu = selected },
+                                    modifier = Modifier.semantics {
+                                        contentDescription = "Меню тренировки"
+                                    },
+                                ) { Text("⋯") }
                             }
                         }
 
@@ -356,7 +365,12 @@ private fun WorkoutExercises(
                                 style = MaterialTheme.typography.bodyLarge,
                                 modifier = Modifier.weight(1f),
                             )
-                            TextButton(onClick = { menuExercise = item }) {
+                            TextButton(
+                                onClick = { menuExercise = item },
+                                modifier = Modifier.semantics {
+                                    contentDescription = "Меню упражнения ${item.name}"
+                                },
+                            ) {
                                 Text("⋯")
                             }
                         }

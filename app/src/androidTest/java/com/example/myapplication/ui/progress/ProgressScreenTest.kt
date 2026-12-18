@@ -2,6 +2,7 @@ package com.example.myapplication.ui.progress
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import com.example.myapplication.domain.progression.BodyWeightEntry
 import com.example.myapplication.domain.progression.BodyWeightOverview
@@ -47,6 +48,8 @@ class ProgressScreenTest {
         composeRule.onNodeWithText("Текущий максимум: 102.5 кг").assertIsDisplayed()
         composeRule.onNodeWithText("История максимумов").assertIsDisplayed()
         composeRule.onNodeWithText("2026-11-01").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("График максимума", substring = true)
+            .assertIsDisplayed()
     }
 
     @Test

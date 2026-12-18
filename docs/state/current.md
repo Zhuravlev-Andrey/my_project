@@ -4,7 +4,9 @@
 
 ## Этап
 
-Этап 6 «Разработка MVP по change-ам» — `done` 2026-12-13; все change-и MVP
+Этап 7 «Тестирование и качество» — `done` 2026-12-18; change
+`17-testing-and-quality` реализован, проверен и заархивирован в
+`openspec/changes/archive/2026-12-18-17-testing-and-quality/`. Этап 6 «Разработка MVP по change-ам» — `done` 2026-12-13; все change-и MVP
 заархивированы, Exit-критерий выполнен. Первый change
 `01-add-catalog` реализован и заархивирован (справочники тренажёров, сеток весов и упражнений),
 спека `catalog` добавлена в `openspec/specs/`. Второй change `02-add-program` реализован и
@@ -25,6 +27,13 @@ Change `07-flatten-programs-to-workouts` реализован 2026-12-15: про
 
 ## Активные changes
 
+Активных changes нет. Этап 7 / `17-testing-and-quality` заархивирован 2026-12-18 в
+`openspec/changes/archive/2026-12-18-17-testing-and-quality/`: E2E-сценарии
+(`WorkoutCycleE2ETest`, `SessionRecoveryAndHistoryDeletionE2ETest`), a11y-аудит и контраст
+WCAG AA, policy-тесты безопасности, `PerformanceSmokeTest`, отчёт
+`docs/state/testing-report.md`, обновлены `docs/architecture/tech-context.md`. Итоговые
+проверки: `build lintDebug test compileDebugAndroidTestKotlin` — успех, JVM 146/0 падений;
+`connectedDebugAndroidTest` на API 37 — 112/0 падений; `assembleRelease` с R8 — успех.
 `00-add-walking-skeleton` заархивирован 2026-12-10, `01-add-catalog` — 2026-12-11
 (`openspec/changes/archive/2026-12-11-01-add-catalog/`, спека `openspec/specs/catalog/`),
 `02-add-program` — 2026-12-11 (`openspec/changes/archive/2026-12-11-02-add-program/`, спека
@@ -129,8 +138,11 @@ validate 16-remove-replace-exercise --strict --no-interactive` зелёные; �
 статусы/серия, рекомендации, правила прогрессии, экран прогресса и вес тела. `06-add-app-quality`
 реализован и заархивирован 2026-12-13 (полная навигация R-81, экран «Данные»,
 офлайн/backup/тема/доступность). `07-flatten-programs-to-workouts` реализован 2026-12-15:
-плоский список тренировок, `app_state`, раздел «Завершённые тренировки». Следующий этап — 7
-«Тестирование и качество».
+плоский список тренировок, `app_state`, раздел «Завершённые тренировки». Этап 7 «Тестирование и
+качество» закрыт 2026-12-18: change `17-testing-and-quality` заархивирован, отчёт —
+`docs/state/testing-report.md`; Exit-критерий по автоматизированным проверкам выполнен,
+ручные пункты матрицы (API 24, живой TalkBack, прокрутка на реальном устройстве) остаются в
+известных проблемах. Следующий этап — 8 «Подготовка к релизу».
 
 ## Что есть в проекте
 
@@ -273,7 +285,10 @@ validate 16-remove-replace-exercise --strict --no-interactive` зелёные; �
   (`MachineListScreenTest`, `ExerciseListScreenTest`, `MachineDetailScreenTest`,
   `ExerciseDetailScreenTest`, `RuleListScreenTest`, `RuleDetailScreenTest`, `WorkoutScreenTest`);
   `build`, `lintDebug`, `test`, `connectedDebugAndroidTest` зелёные на эмуляторе API 37.
-- OpenSpec: схема `spec-driven`, `16-remove-replace-exercise` заархивирован в
+- OpenSpec: схема `spec-driven`, `17-testing-and-quality` заархивирован в
+  `openspec/changes/archive/2026-12-18-17-testing-and-quality/` 2026-12-18 (отчёт
+  `docs/state/testing-report.md`);
+  `16-remove-replace-exercise` заархивирован в
   `openspec/changes/archive/2026-12-18-16-remove-replace-exercise/` 2026-12-18 (Room v6,
   ADR-038, R-89);
   `15-start-any-workout` заархивирован в
@@ -318,13 +333,25 @@ validate 16-remove-replace-exercise --strict --no-interactive` зелёные; �
 - `06-add-app-quality`: часть старых строк интерфейса остаётся захардкоженной в Compose, а не в
   `strings.xml`; миграция — отдельный техдолг. Иконки вкладок — текстовые заглушки, не Material
   Symbols (подписи доступны TalkBack).
-- Room+KSP, R8/сериализация и миграции: Room+KSP и release-R8 проверены на этапе 5; миграции — при
-  первой смене схемы на этапе 6/7.
+- Room+KSP, release-R8 и миграции v1→v6 проверены (`MigrationTest`, `./gradlew assembleRelease` на
+  этапе 7); R8-правила для будущих зависимостей перепроверять при их добавлении.
 - Локальный URL прототипа не открывался на телефоне; причина не подтверждена (VPN/сеть/изоляция
   клиентов). На проверку владельца не повлияло.
+- `17-testing-and-quality`: ручная проверка на API 24 не выполнялась — в окружении нет
+  устройства/образа API 24; требуется проверка владельцем перед релизом.
+- `17-testing-and-quality`: живой аудит TalkBack не запускался; автоматические проверки семантики,
+  целей касания 48 dp и контраста пройдены, ручной обход TalkBack остаётся ручным действием
+  владельца.
+- `17-testing-and-quality`: на эмуляторе API 37 прокрутка списка из 100 тренажёров в release-
+  сборке показала janky frames 39,67 % (первый проход) / 35,64 % (после прогрева), 50-й
+  перцентиль 36/31 мс, 90-й 61/44 мс; причина не отделена от окружения эмулятора. Нужна проверка
+  на реальном устройстве; baseline profile отложен (требует отдельного benchmark-модуля и
+  пересмотра ADR-007, подтверждённой проблемы холодного старта нет).
+- Известные проблемы и матрица ручной проверки подробно — `docs/state/testing-report.md`.
 
 ## Следующие шаги
 
-1. Перейти к этапу 7 «Тестирование и качество»: E2E-сценарии, a11y-аудит, minSdk 24/targetSdk 37,
-   производительность.
+1. Перейти к этапу 8 «Подготовка к релизу» по roadmap; ручные проверки матрицы (API 24, живой
+   TalkBack, прокрутка на реальном устройстве) выполнить до релиза; при подтверждённой проблеме
+   производительности — отдельный change по baseline profile.
 2. По отдельной команде — commit изменений.

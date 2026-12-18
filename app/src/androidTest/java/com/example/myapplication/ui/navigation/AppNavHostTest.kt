@@ -6,9 +6,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
-import com.example.myapplication.MyApplication
+import com.example.myapplication.support.TestAppContainer
 import com.example.myapplication.ui.theme.MyApplicationTheme
+import org.junit.After
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -16,10 +18,21 @@ class AppNavHostTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private lateinit var testContainer: TestAppContainer
+
+    @Before
+    fun setUp() {
+        testContainer = TestAppContainer(ApplicationProvider.getApplicationContext())
+    }
+
+    @After
+    fun tearDown() {
+        testContainer.close()
+    }
+
     private fun setContent() {
-        val container = ApplicationProvider.getApplicationContext<MyApplication>().container
         composeRule.setContent {
-            MyApplicationTheme { AppNavHost(container = container) }
+            MyApplicationTheme { AppNavHost(container = testContainer.container) }
         }
     }
 

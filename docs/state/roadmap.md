@@ -25,7 +25,7 @@
 | 4 | Настройка проекта и инфраструктуры | done | 2026-12-10 |
 | 5 | Walking skeleton (сквозной скелет) | done | 2026-12-10 |
 | 6 | Разработка MVP по change-ам | done | 2026-12-13 |
-| 7 | Тестирование и качество | not started | |
+| 7 | Тестирование и качество | done | 2026-12-18 |
 | 8 | Подготовка к релизу | not started | |
 | 9 | Запуск | not started | |
 | 10 | Поддержка и итерации | not started | |
@@ -241,6 +241,15 @@ debug-сборка со сквозным сценарием.
 **Документация:** `docs/state/current.md` (известные проблемы),
 `docs/architecture/tech-context.md` (как запускать тесты).
 **Exit-критерий:** критичные и высокие баги закрыты, ключевые сценарии покрыты тестами.
+
+Ход: этап закрыт 2026-12-18. Change `17-testing-and-quality` реализован, проверен и
+заархивирован в `openspec/changes/archive/2026-12-18-17-testing-and-quality/`: E2E-сценарии,
+a11y-аудит и контраст WCAG AA, policy-тесты безопасности, `PerformanceSmokeTest`, отчёт
+`docs/state/testing-report.md`, обновлены `docs/architecture/tech-context.md` и
+`docs/state/current.md`. Финальные проверки: `build lintDebug test compileDebugAndroidTestKotlin`
+зелёные, JVM 146/0 падений, `connectedDebugAndroidTest` на API 37 — 112/0 падений,
+`assembleRelease` с R8 успешен. Ручные пункты матрицы (API 24, живой TalkBack, оценка
+прокрутки на реальном устройстве) перенесены в известные проблемы до проверки владельцем.
 
 ## Этап 8. Подготовка к релизу
 
