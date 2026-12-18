@@ -21,5 +21,4 @@ interface MachineRepository {
 
     suspend fun deleteWeightOption(machineId: Long, optionId: Long): Result<Unit>
 
-    suspend fun moveWeightOption(machineId: Long, optionId: Long, offset: Int): Result<Unit>
 }

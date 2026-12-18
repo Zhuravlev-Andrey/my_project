@@ -1,3 +1,16 @@
 <resources>
     <string name="app_name">Треня</string>
+
+    <string name="nav_today">Тренировки</string>
+    <string name="nav_exercises">Упражнения</string>
+    <string name="nav_machines">Тренажёры</string>
+    <string name="nav_rules">Правила</string>
+    <string name="menu_more">Ещё</string>
+
+    <string name="title_progress">Прогресс</string>
+    <string name="title_data">Данные</string>
+    <string name="action_back">Назад</string>
+    <string name="data_local_only">Все данные хранятся на устройстве.</string>
+    <string name="data_export_after_mvp">Экспорт и импорт появятся после MVP.</string>
+    <string name="warning_no_weight_grid">У тренажёра нет сетки весов — расчёт весов и рекомендации недоступны</string>
 </resources>

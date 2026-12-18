@@ -1,22 +1,21 @@
-# ER-диаграмма v1
+# ER-диаграмма v6
 
 Уровень детализации: таблицы, ключи и связи; полные поля — в
-`docs/architecture/data-model.md`. Синхронизировано с R-65…R-81 2026-12-10.
+`docs/architecture/data-model.md`. Синхронизировано с R-65…R-89 2026-12-18.
 
 ```mermaid
 erDiagram
     machine ||--o{ weight_option : has
     machine ||--o{ exercise : has
-    plan ||--o{ workout : contains
-    plan |o--o| workout : current
+    app_state |o--o| workout : current
     workout ||--o{ workout_exercise : includes
     exercise ||--o{ workout_exercise : used_in
     progression_rule |o--o{ exercise : applies_to
     progression_rule ||--o{ progression_rule_row : has
     exercise ||--o{ exercise_max : has
-    workout ||--o{ session : produces
+    workout |o--o{ session : produces
     session ||--o{ session_exercise : has
-    exercise ||--o{ session_exercise : used_in
+    exercise |o--o{ session_exercise : snapshot_of
     session_exercise ||--o{ session_set : has
     progression_rule_row |o--o{ session_set : snapshot_of
     session |o--o{ body_weight : records
@@ -40,14 +39,12 @@ erDiagram
         string name
         int rest_seconds
     }
-    plan {
+    app_state {
         int id PK
         int current_workout_id FK
-        string name
     }
     workout {
         int id PK
-        int plan_id FK
         string name
         int position
     }
@@ -67,8 +64,7 @@ erDiagram
         int rule_id FK
         int set_number
         real percent
-        int reps_min
-        int reps_max
+        int reps
         string kind
     }
     exercise_max {
@@ -101,8 +97,7 @@ erDiagram
         int progression_rule_row_id FK
         int set_number
         string kind
-        int target_reps_min
-        int target_reps_max
+        int target_reps
         real planned_percent
         real planned_weight_kg
         real weight_kg
@@ -116,12 +111,17 @@ erDiagram
     }
 ```
 
-- `session.workout_id` — `RESTRICT`; `CASCADE` не используется, сессии программы удаляются явно
-  (ADR-024, R-35).
+- `session.workout_id` — `SET NULL`: удаление тренировки сохраняет сессию со снимком названия
+  (ADR-037, R-87).
+- `session_exercise.exercise_id` — `SET NULL`: удаление упражнения сохраняет снимок в истории;
+  `workout_exercise.exercise_id` — `RESTRICT`, связи шаблона удаляются явно в транзакции
+  (ADR-037, R-87).
 - `session.workout_name` — снимок названия (ADR-020).
 - `session_set.rir` в MVP отсутствует (R-16).
 - У `machine` нет типа (R-69); `weight_option.value_kg` редактируется (R-69).
 - Строки подходов принадлежат `progression_rule` (ADR-029); ровно одна строка `CALCULATED`
   на правило.
 - `body_weight` — отдельная append-only таблица (R-73, ADR-030).
-- Программ может быть несколько (R-67, ADR-031).
+- Программы удалены; тренировка — верхний уровень, текущая — в `app_state` (R-83, ADR-034).
+- Замена упражнения удалена: `session_exercise` не хранит `replaced_exercise_id`, пропуск
+  остаётся (R-89, ADR-038).

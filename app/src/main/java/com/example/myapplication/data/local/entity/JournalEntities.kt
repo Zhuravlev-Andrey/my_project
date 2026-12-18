@@ -15,7 +15,7 @@ import com.example.myapplication.domain.model.SetKind
             entity = WorkoutEntity::class,
             parentColumns = ["id"],
             childColumns = ["workout_id"],
-            onDelete = ForeignKey.RESTRICT,
+            onDelete = ForeignKey.SET_NULL,
         ),
     ],
     indices = [
@@ -25,7 +25,7 @@ import com.example.myapplication.domain.model.SetKind
 )
 data class SessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    @ColumnInfo(name = "workout_id") val workoutId: Long,
+    @ColumnInfo(name = "workout_id") val workoutId: Long?,
     @ColumnInfo(name = "workout_name") val workoutName: String,
     @ColumnInfo(name = "started_at") val startedAt: Long,
     @ColumnInfo(name = "finished_at") val finishedAt: Long? = null,
@@ -45,7 +45,7 @@ data class SessionEntity(
             entity = ExerciseEntity::class,
             parentColumns = ["id"],
             childColumns = ["exercise_id"],
-            onDelete = ForeignKey.RESTRICT,
+            onDelete = ForeignKey.SET_NULL,
         ),
     ],
     indices = [
@@ -56,11 +56,12 @@ data class SessionEntity(
 data class SessionExerciseEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "session_id") val sessionId: Long,
-    @ColumnInfo(name = "exercise_id") val exerciseId: Long,
+    @ColumnInfo(name = "exercise_id") val exerciseId: Long?,
     val position: Int,
     @ColumnInfo(name = "exercise_name") val exerciseName: String,
     val description: String? = null,
     val status: ExerciseStatus? = null,
+    @ColumnInfo(name = "skipped", defaultValue = "0") val skipped: Boolean = false,
 )
 
 @Entity(
@@ -90,8 +91,7 @@ data class SessionSetEntity(
     @ColumnInfo(name = "progression_rule_row_id") val progressionRuleRowId: Long? = null,
     @ColumnInfo(name = "set_number") val setNumber: Int,
     val kind: SetKind,
-    @ColumnInfo(name = "target_reps_min") val targetRepsMin: Int? = null,
-    @ColumnInfo(name = "target_reps_max") val targetRepsMax: Int? = null,
+    @ColumnInfo(name = "target_reps") val targetReps: Int? = null,
     @ColumnInfo(name = "planned_percent") val plannedPercent: Double? = null,
     @ColumnInfo(name = "planned_weight_kg") val plannedWeightKg: Double? = null,
     @ColumnInfo(name = "weight_kg") val weightKg: Double,

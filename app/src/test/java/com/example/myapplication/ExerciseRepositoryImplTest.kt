@@ -48,15 +48,30 @@ class ExerciseRepositoryImplTest {
     }
 
     @Test
-    fun deleteUsedExerciseIsRejected() = runTest {
+    fun deleteExerciseUsedInOpenSessionIsRejected() = runTest {
+        dao.machines += 1L
+        val id = repository.addExercise(1L, "Жим", null, 60, null).getOrThrow()
+        dao.openSessionUsage = 1
+
+        val result = repository.deleteExercise(id)
+
+        assertTrue(result.isFailure)
+        assertEquals(1, dao.items.value.size)
+        assertEquals(0, dao.deletedWorkoutLinks.size)
+    }
+
+    @Test
+    fun deleteExerciseUsedInWorkoutIsAllowed() = runTest {
         dao.machines += 1L
         val id = repository.addExercise(1L, "Жим", null, 60, null).getOrThrow()
         dao.workoutUsage = 1
 
         val result = repository.deleteExercise(id)
 
-        assertTrue(result.isFailure)
-        assertEquals(1, dao.items.value.size)
+        assertTrue(result.isSuccess)
+        assertEquals(0, dao.items.value.size)
+        assertEquals(0, dao.workoutUsage)
+        assertEquals(listOf(id), dao.deletedWorkoutLinks)
     }
 
     @Test
@@ -71,10 +86,11 @@ class ExerciseRepositoryImplTest {
     }
 }
 
-private class FakeExerciseDao : ExerciseDao {
+private class FakeExerciseDao : ExerciseDao() {
     val machines = mutableListOf<Long>()
+    var openSessionUsage = 0
     var workoutUsage = 0
-    var sessionUsage = 0
+    val deletedWorkoutLinks = mutableListOf<Long>()
     val items = MutableStateFlow<List<ExerciseEntity>>(emptyList())
     private var nextId = 1L
 
@@ -106,9 +122,13 @@ private class FakeExerciseDao : ExerciseDao {
 
     override suspend fun getById(id: Long): ExerciseEntity? = items.value.firstOrNull { it.id == id }
 
-    override suspend fun countWorkoutUsage(id: Long): Int = workoutUsage
+    override suspend fun countOpenSessionUsage(exerciseId: Long): Int =
+        if (openSessionUsage > 0) openSessionUsage else 0
 
-    override suspend fun countSessionUsage(id: Long): Int = sessionUsage
+    override suspend fun deleteWorkoutUsage(exerciseId: Long) {
+        deletedWorkoutLinks += exerciseId
+        workoutUsage = 0
+    }
 
     private fun ExerciseEntity.withNames() = ExerciseWithNames(
         exercise = this,

@@ -104,11 +104,6 @@ private class FakeMachineRepository : MachineRepository {
     override suspend fun deleteWeightOption(machineId: Long, optionId: Long): Result<Unit> =
         Result.success(Unit)
 
-    override suspend fun moveWeightOption(
-        machineId: Long,
-        optionId: Long,
-        offset: Int,
-    ): Result<Unit> = Result.success(Unit)
 }
 
 private class FailingMachineRepository : MachineRepository {
@@ -147,9 +142,4 @@ private class FailingMachineRepository : MachineRepository {
     override suspend fun deleteWeightOption(machineId: Long, optionId: Long): Result<Unit> =
         Result.failure(IllegalStateException("boom"))
 
-    override suspend fun moveWeightOption(
-        machineId: Long,
-        optionId: Long,
-        offset: Int,
-    ): Result<Unit> = Result.failure(IllegalStateException("boom"))
 }

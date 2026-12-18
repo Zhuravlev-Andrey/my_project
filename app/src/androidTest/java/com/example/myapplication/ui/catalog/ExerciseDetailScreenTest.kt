@@ -2,18 +2,123 @@ package com.example.myapplication.ui.catalog
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import com.example.myapplication.domain.catalog.Machine
 import com.example.myapplication.domain.catalog.ProgressionRuleRow
 import com.example.myapplication.domain.catalog.ProgressionRuleSummary
+import com.example.myapplication.domain.history.ExerciseHistoryEntry
+import com.example.myapplication.domain.history.HistorySet
 import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.ui.theme.MyApplicationTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
 class ExerciseDetailScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    private fun setContent(
+        isNew: Boolean,
+        history: List<ExerciseHistoryEntry> = emptyList(),
+        onDelete: () -> Unit = {},
+    ) {
+        composeRule.setContent {
+            MyApplicationTheme {
+                ExerciseDetailScreen(
+                    isNew = isNew,
+                    form = ExerciseFormState(
+                        name = "Жим лёжа",
+                        restSeconds = "120",
+                        machineId = 1,
+                        progressionRuleId = null,
+                    ),
+                    machines = listOf(Machine(1, "Жим Смита", 7.0, null)),
+                    rules = emptyList(),
+                    history = history,
+                    message = null,
+                    onMessageShown = {},
+                    onBack = {},
+                    onNameChange = {},
+                    onTechniqueChange = {},
+                    onRestSecondsChange = {},
+                    onMachineChange = {},
+                    onRuleChange = {},
+                    onSave = {},
+                    onDelete = onDelete,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun newExerciseShowsNoDeleteAction() {
+        setContent(isNew = true)
+
+        composeRule.onNodeWithText("Удалить").assertDoesNotExist()
+    }
+
+    @Test
+    fun existingExerciseShowsDeleteAction() {
+        setContent(isNew = false)
+
+        composeRule.onNodeWithText("Удалить").assertIsDisplayed()
+    }
+
+    @Test
+    fun deleteConfirmationExplainsHistoryIsKept() {
+        var deleted = false
+        setContent(isNew = false, onDelete = { deleted = true })
+
+        composeRule.onNodeWithText("Удалить").performClick()
+
+        composeRule.onNodeWithText("Удалить упражнение?").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Упражнение будет удалено из справочника и тренировок. " +
+                "История тренировок сохранится.",
+        ).assertIsDisplayed()
+        composeRule.onAllNodesWithText("Удалить")[1].performClick()
+        assertTrue(deleted)
+    }
+
+    @Test
+    fun existingExerciseShowsHistoryAtBottom() {
+        setContent(
+            isNew = false,
+            history = listOf(
+                ExerciseHistoryEntry(
+                    sessionId = 3,
+                    localDate = "2026-12-10",
+                    startedAt = 1000,
+                    status = null,
+                    sets = listOf(
+                        HistorySet(
+                            setNumber = 1,
+                            kind = SetKind.CALCULATED,
+                            targetReps = 8,
+                            plannedPercent = 70.0,
+                            plannedWeightKg = 70.0,
+                            weightKg = 70.0,
+                            reps = 8,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        composeRule.onNodeWithText("История подходов").assertIsDisplayed()
+        composeRule.onNodeWithText("2026-12-10").assertIsDisplayed()
+        composeRule.onNodeWithText("Подход 1: 70 кг × 8").assertIsDisplayed()
+    }
+
+    @Test
+    fun newExerciseHasNoHistory() {
+        setContent(isNew = true)
+
+        composeRule.onNodeWithText("История подходов").assertDoesNotExist()
+    }
 
     @Test
     fun ruleSummaryIsShownUnderSelector() {
@@ -22,8 +127,8 @@ class ExerciseDetailScreenTest {
             name = "Базовое",
             successesRequired = 2,
             rows = listOf(
-                ProgressionRuleRow(1, 70.0, 8, 12, SetKind.REQUIRED),
-                ProgressionRuleRow(2, 100.0, 6, 8, SetKind.CALCULATED),
+                ProgressionRuleRow(1, 70.0, 8, SetKind.REQUIRED),
+                ProgressionRuleRow(2, 100.0, 6, SetKind.CALCULATED),
             ),
         )
 
@@ -56,6 +161,50 @@ class ExerciseDetailScreenTest {
         composeRule.onNodeWithText("Жим лёжа").assertIsDisplayed()
         composeRule.onNodeWithText("Жим Смита").assertIsDisplayed()
         composeRule.onNodeWithText("Подходов: 2, успехов: 2").assertIsDisplayed()
-        composeRule.onNodeWithText("1. 70 % · 8–12 повторов · обязательный").assertIsDisplayed()
+        composeRule.onNodeWithText("1. 70 % · 8 повторов · обязательный").assertIsDisplayed()
+    }
+
+    @Test
+    fun warnsWhenRuleSelectedForMachineWithoutWeightGrid() {
+        val rule = ProgressionRuleSummary(
+            id = 1,
+            name = "Базовое",
+            successesRequired = 2,
+            rows = listOf(
+                ProgressionRuleRow(1, 70.0, 8, SetKind.REQUIRED),
+                ProgressionRuleRow(2, 100.0, 6, SetKind.CALCULATED),
+            ),
+        )
+
+        composeRule.setContent {
+            MyApplicationTheme {
+                ExerciseDetailScreen(
+                    isNew = false,
+                    form = ExerciseFormState(
+                        name = "Жим лёжа",
+                        restSeconds = "120",
+                        machineId = 1,
+                        progressionRuleId = 1,
+                    ),
+                    machines = listOf(Machine(1, "Жим Смита", 7.0, null)),
+                    rules = listOf(rule),
+                    weightOptions = emptyList(),
+                    message = null,
+                    onMessageShown = {},
+                    onBack = {},
+                    onNameChange = {},
+                    onTechniqueChange = {},
+                    onRestSecondsChange = {},
+                    onMachineChange = {},
+                    onRuleChange = {},
+                    onSave = {},
+                    onDelete = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(
+            "У тренажёра нет сетки весов — расчёт весов и рекомендации недоступны",
+        ).assertIsDisplayed()
     }
 }

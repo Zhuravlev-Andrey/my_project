@@ -33,12 +33,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.R
 import com.example.myapplication.domain.catalog.Machine
 import com.example.myapplication.domain.catalog.ProgressionRuleSummary
 import com.example.myapplication.domain.catalog.ProgressionRuleRow
+import com.example.myapplication.domain.catalog.WeightOption
+import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.model.SetKind
+import com.example.myapplication.ui.history.ExerciseHistorySection
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,6 +52,8 @@ fun ExerciseDetailScreen(
     form: ExerciseFormState,
     machines: List<Machine>,
     rules: List<ProgressionRuleSummary>,
+    weightOptions: List<WeightOption>? = null,
+    history: List<ExerciseHistoryEntry> = emptyList(),
     message: String?,
     onMessageShown: () -> Unit,
     onBack: () -> Unit,
@@ -62,6 +69,9 @@ fun ExerciseDetailScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var confirmDelete by remember { mutableStateOf(false) }
     val selectedRule = rules.firstOrNull { it.id == form.progressionRuleId }
+    val noWeightGridForRule = form.progressionRuleId != null &&
+        form.machineId != 0L &&
+        weightOptions?.isEmpty() == true
 
     LaunchedEffect(message) {
         if (message != null) {
@@ -79,7 +89,9 @@ fun ExerciseDetailScreen(
                     TextButton(onClick = onBack) { Text("Назад") }
                 },
                 actions = {
-                    TextButton(onClick = { confirmDelete = true }) { Text("Удалить") }
+                    if (!isNew) {
+                        TextButton(onClick = { confirmDelete = true }) { Text("Удалить") }
+                    }
                 },
             )
         },
@@ -141,6 +153,14 @@ fun ExerciseDetailScreen(
                 )
             }
 
+            if (noWeightGridForRule) {
+                Text(
+                    text = stringResource(R.string.warning_no_weight_grid),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+
             form.error?.let { error ->
                 Text(
                     text = error,
@@ -152,6 +172,10 @@ fun ExerciseDetailScreen(
             Button(onClick = onSave, enabled = !form.isSaving) {
                 Text(if (form.isSaving) "Сохраняем…" else "Сохранить")
             }
+
+            if (!isNew) {
+                ExerciseHistorySection(entries = history, showEmpty = true)
+            }
         }
     }
 
@@ -159,7 +183,12 @@ fun ExerciseDetailScreen(
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("Удалить упражнение?") },
-            text = { Text("Упражнение будет удалено, если оно не используется.") },
+            text = {
+                Text(
+                    "Упражнение будет удалено из справочника и тренировок. " +
+                        "История тренировок сохранится.",
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -300,7 +329,7 @@ private fun RuleSummaryCard(rule: ProgressionRuleSummary) {
 private fun RuleRowText(row: ProgressionRuleRow) {
     val kind = if (row.kind == SetKind.CALCULATED) "расчётный" else "обязательный"
     Text(
-        text = "${row.setNumber}. ${formatPercent(row.percent)} · ${row.repsMin}–${row.repsMax} " +
+        text = "${row.setNumber}. ${formatPercent(row.percent)} · ${row.reps} " +
             "повторов · $kind",
         style = MaterialTheme.typography.bodySmall,
     )

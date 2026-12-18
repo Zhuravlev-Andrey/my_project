@@ -6,6 +6,7 @@ import androidx.room.Delete
 import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.example.myapplication.data.local.entity.ExerciseEntity
 import kotlinx.coroutines.flow.Flow
@@ -17,7 +18,7 @@ data class ExerciseWithNames(
 )
 
 @Dao
-interface ExerciseDao {
+abstract class ExerciseDao {
     @Query(
         """
         SELECT e.*, m.name AS machine_name, pr.name AS rule_name
@@ -27,7 +28,7 @@ interface ExerciseDao {
         ORDER BY e.name COLLATE NOCASE
         """,
     )
-    fun observeAll(): Flow<List<ExerciseWithNames>>
+    abstract fun observeAll(): Flow<List<ExerciseWithNames>>
 
     @Query(
         """
@@ -38,29 +39,48 @@ interface ExerciseDao {
         WHERE e.id = :id
         """,
     )
-    fun observeById(id: Long): Flow<ExerciseWithNames?>
+    abstract fun observeById(id: Long): Flow<ExerciseWithNames?>
 
     @Query("SELECT COUNT(*) FROM machine WHERE id = :machineId")
-    suspend fun countMachine(machineId: Long): Int
+    abstract suspend fun countMachine(machineId: Long): Int
 
     @Insert
-    suspend fun insert(exercise: ExerciseEntity): Long
+    abstract suspend fun insert(exercise: ExerciseEntity): Long
 
     @Update
-    suspend fun update(exercise: ExerciseEntity)
+    abstract suspend fun update(exercise: ExerciseEntity)
 
     @Delete
-    suspend fun delete(exercise: ExerciseEntity)
+    abstract suspend fun delete(exercise: ExerciseEntity)
 
     @Query("DELETE FROM exercise WHERE id = :id")
-    suspend fun deleteById(id: Long)
+    abstract suspend fun deleteById(id: Long)
 
     @Query("SELECT * FROM exercise WHERE id = :id")
-    suspend fun getById(id: Long): ExerciseEntity?
+    abstract suspend fun getById(id: Long): ExerciseEntity?
 
-    @Query("SELECT COUNT(*) FROM workout_exercise WHERE exercise_id = :id")
-    suspend fun countWorkoutUsage(id: Long): Int
+    @Query(
+        "SELECT COUNT(*) FROM session_exercise se " +
+            "JOIN session s ON s.id = se.session_id " +
+            "WHERE se.exercise_id = :exerciseId AND s.finished_at IS NULL",
+    )
+    abstract suspend fun countOpenSessionUsage(exerciseId: Long): Int
 
-    @Query("SELECT COUNT(*) FROM session_exercise WHERE exercise_id = :id")
-    suspend fun countSessionUsage(id: Long): Int
+    @Query("DELETE FROM workout_exercise WHERE exercise_id = :exerciseId")
+    abstract suspend fun deleteWorkoutUsage(exerciseId: Long)
+
+    @Transaction
+    open suspend fun deleteExerciseChecked(id: Long): Result<Unit> {
+        getById(id) ?: return Result.failure(IllegalArgumentException("Упражнение не найдено"))
+        if (countOpenSessionUsage(id) > 0) {
+            return Result.failure(
+                IllegalStateException(
+                    "Нельзя удалить упражнение: оно используется в незавершённой тренировке",
+                ),
+            )
+        }
+        deleteWorkoutUsage(id)
+        deleteById(id)
+        return Result.success(Unit)
+    }
 }

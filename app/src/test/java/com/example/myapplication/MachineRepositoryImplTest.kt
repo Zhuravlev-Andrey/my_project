@@ -83,7 +83,7 @@ class MachineRepositoryImplTest {
     }
 
     @Test
-    fun newStepsAreSortedByWeightUntilManualReorder() = runTest {
+    fun newStepsAreSortedByWeight() = runTest {
         val machineId = repository.addMachine("Жим", 7.0, null).getOrThrow()
 
         repository.addWeightOption(machineId, 25.0).getOrThrow()
@@ -107,18 +107,30 @@ class MachineRepositoryImplTest {
     }
 
     @Test
-    fun afterManualReorderNewStepIsAppended() = runTest {
+    fun updateStepValueResortsGrid() = runTest {
         val machineId = repository.addMachine("Жим", 7.0, null).getOrThrow()
-        repository.addWeightOption(machineId, 20.0).getOrThrow()
-        repository.addWeightOption(machineId, 22.0).getOrThrow()
-        val id25 = repository.addWeightOption(machineId, 25.0).getOrThrow()
+        val id20 = repository.addWeightOption(machineId, 20.0).getOrThrow()
+        repository.addWeightOption(machineId, 25.0).getOrThrow()
 
-        repository.moveWeightOption(machineId, id25, -1).getOrThrow()
-        repository.addWeightOption(machineId, 30.0).getOrThrow()
+        repository.updateWeightOption(machineId, id20, 30.0).getOrThrow()
 
         val options = repository.observeWeightOptions(machineId).first()
-        assertEquals(listOf(20.0, 25.0, 22.0, 30.0), options.map { it.valueKg })
-        assertEquals(4, options.last().position)
+        assertEquals(listOf(25.0, 30.0), options.map { it.valueKg })
+        assertEquals(listOf(1, 2), options.map { it.position })
+    }
+
+    @Test
+    fun deleteStepRenumbersGrid() = runTest {
+        val machineId = repository.addMachine("Жим", 7.0, null).getOrThrow()
+        val id20 = repository.addWeightOption(machineId, 20.0).getOrThrow()
+        repository.addWeightOption(machineId, 22.0).getOrThrow()
+        repository.addWeightOption(machineId, 25.0).getOrThrow()
+
+        repository.deleteWeightOption(machineId, id20).getOrThrow()
+
+        val options = repository.observeWeightOptions(machineId).first()
+        assertEquals(listOf(22.0, 25.0), options.map { it.valueKg })
+        assertEquals(listOf(1, 2), options.map { it.position })
     }
 
     @Test
@@ -168,10 +180,14 @@ private class FakeMachineDao : MachineDao() {
     override suspend fun countExercises(machineId: Long): Int = exercisesUsingMachine
 
     override fun observeWeightOptions(machineId: Long): Flow<List<WeightOptionEntity>> =
-        options.map { list -> list.filter { it.machineId == machineId }.sortedBy { it.position } }
+        options.map { list ->
+            list.filter { it.machineId == machineId }
+                .sortedWith(compareBy({ it.valueKg }, { it.position }))
+        }
 
     override suspend fun getWeightOptions(machineId: Long): List<WeightOptionEntity> =
-        options.value.filter { it.machineId == machineId }.sortedBy { it.position }
+        options.value.filter { it.machineId == machineId }
+            .sortedWith(compareBy({ it.valueKg }, { it.position }))
 
     override suspend fun maxPosition(machineId: Long): Int =
         options.value.filter { it.machineId == machineId }.maxOfOrNull { it.position } ?: 0
@@ -203,23 +219,9 @@ private class FakeMachineDao : MachineDao() {
         options.value = options.value.filterNot { it.id == optionId && it.machineId == machineId }
     }
 
-    override suspend fun negatePositionsFrom(machineId: Long, fromPosition: Int) {
+    override suspend fun negateAllPositions(machineId: Long) {
         options.value = options.value.map {
-            if (it.machineId == machineId && it.position >= fromPosition) {
-                it.copy(position = -it.position)
-            } else {
-                it
-            }
-        }
-    }
-
-    override suspend fun restoreNegatedPositionsFrom(machineId: Long, fromPosition: Int) {
-        options.value = options.value.map {
-            if (it.machineId == machineId && it.position <= -fromPosition) {
-                it.copy(position = -it.position + 1)
-            } else {
-                it
-            }
+            if (it.machineId == machineId) it.copy(position = -it.position) else it
         }
     }
 }

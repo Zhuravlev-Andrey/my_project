@@ -61,14 +61,7 @@ class ExerciseRepositoryImpl(
     }
 
     override suspend fun deleteExercise(id: Long): Result<Unit> = runCatching {
-        val usedInWorkouts = exerciseDao.countWorkoutUsage(id)
-        val usedInSessions = exerciseDao.countSessionUsage(id)
-        if (usedInWorkouts > 0 || usedInSessions > 0) {
-            throw IllegalStateException(
-                "Нельзя удалить упражнение: оно используется в тренировках",
-            )
-        }
-        exerciseDao.deleteById(id)
+        exerciseDao.deleteExerciseChecked(id).getOrThrow()
     }
 
     private suspend fun validate(machineId: Long, name: String, restSeconds: Int) {

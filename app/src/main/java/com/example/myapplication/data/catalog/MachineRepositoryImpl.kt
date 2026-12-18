@@ -74,7 +74,7 @@ class MachineRepositoryImpl(
         runCatching {
             val validationError = WeightOptionValidation.validate(valueKg)
             require(validationError == null) { validationError.orEmpty() }
-            machineDao.addWeightOptionOrdered(machineId, valueKg).getOrThrow()
+            machineDao.addWeightOptionSorted(machineId, valueKg).getOrThrow()
         }
 
     override suspend fun updateWeightOption(
@@ -91,15 +91,7 @@ class MachineRepositoryImpl(
         machineId: Long,
         optionId: Long,
     ): Result<Unit> = runCatching {
-        machineDao.deleteWeightOption(optionId, machineId)
-    }
-
-    override suspend fun moveWeightOption(
-        machineId: Long,
-        optionId: Long,
-        offset: Int,
-    ): Result<Unit> = runCatching {
-        machineDao.moveWeightOptionOrdered(machineId, optionId, offset).getOrThrow()
+        machineDao.deleteWeightOptionSorted(machineId, optionId).getOrThrow()
     }
 
     private fun normalizeNote(note: String?): String? =

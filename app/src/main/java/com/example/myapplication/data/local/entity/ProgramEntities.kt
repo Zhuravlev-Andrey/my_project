@@ -7,7 +7,17 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(
-    tableName = "plan",
+    tableName = "workout",
+    indices = [Index(value = ["position"], unique = true)],
+)
+data class WorkoutEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val position: Int,
+)
+
+@Entity(
+    tableName = "app_state",
     foreignKeys = [
         ForeignKey(
             entity = WorkoutEntity::class,
@@ -18,33 +28,14 @@ import androidx.room.PrimaryKey
     ],
     indices = [Index(value = ["current_workout_id"])],
 )
-data class PlanEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val name: String,
+data class AppStateEntity(
+    @PrimaryKey val id: Long = SINGLETON_ID,
     @ColumnInfo(name = "current_workout_id") val currentWorkoutId: Long? = null,
-)
-
-@Entity(
-    tableName = "workout",
-    foreignKeys = [
-        ForeignKey(
-            entity = PlanEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["plan_id"],
-            onDelete = ForeignKey.CASCADE,
-        ),
-    ],
-    indices = [
-        Index(value = ["plan_id"]),
-        Index(value = ["plan_id", "position"], unique = true),
-    ],
-)
-data class WorkoutEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    @ColumnInfo(name = "plan_id") val planId: Long,
-    val name: String,
-    val position: Int,
-)
+) {
+    companion object {
+        const val SINGLETON_ID = 1L
+    }
+}
 
 @Entity(
     tableName = "workout_exercise",

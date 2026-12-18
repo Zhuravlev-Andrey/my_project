@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -27,6 +28,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.catalog.WeightOption
@@ -50,7 +54,6 @@ fun MachineDetailScreen(
     onAddWeight: () -> Unit,
     onUpdateWeight: (Long, String) -> Unit,
     onDeleteWeight: (Long) -> Unit,
-    onMoveWeight: (Long, Int) -> Unit,
     onDeleteMachine: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -73,7 +76,9 @@ fun MachineDetailScreen(
                     TextButton(onClick = onBack) { Text("Назад") }
                 },
                 actions = {
-                    TextButton(onClick = { confirmDelete = true }) { Text("Удалить") }
+                    if (!isNew) {
+                        TextButton(onClick = { confirmDelete = true }) { Text("Удалить") }
+                    }
                 },
             )
         },
@@ -98,7 +103,7 @@ fun MachineDetailScreen(
             OutlinedTextField(
                 value = form.baseWeight,
                 onValueChange = onBaseWeightChange,
-                label = { Text("Базовый вес, кг") },
+                label = { Text("Базовый вес, кг (необязательно)") },
                 singleLine = true,
                 enabled = !form.isSaving,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -140,12 +145,9 @@ fun MachineDetailScreen(
                 weightOptions.forEachIndexed { index, option ->
                     WeightOptionRow(
                         option = option,
-                        canMoveUp = index > 0,
-                        canMoveDown = index < weightOptions.lastIndex,
+                        number = index + 1,
                         onUpdate = { value -> onUpdateWeight(option.id, value) },
                         onDelete = { onDeleteWeight(option.id) },
-                        onMoveUp = { onMoveWeight(option.id, -1) },
-                        onMoveDown = { onMoveWeight(option.id, 1) },
                     )
                 }
                 Row(
@@ -196,35 +198,34 @@ fun MachineDetailScreen(
 @Composable
 private fun WeightOptionRow(
     option: WeightOption,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
+    number: Int,
     onUpdate: (String) -> Unit,
     onDelete: () -> Unit,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
 ) {
-    var value by remember(option.id, option.valueKg) {
-        mutableStateOf(MachineDetailViewModel.formatWeight(option.valueKg))
-    }
+    val initial = MachineDetailViewModel.formatWeight(option.valueKg)
+    var value by remember(option.id, option.valueKg) { mutableStateOf(initial) }
+    var wasFocused by remember(option.id) { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            OutlinedTextField(
-                value = value,
-                onValueChange = { value = it },
-                label = { Text("Ступень ${option.position}") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = { onUpdate(value) }) { Text("OK") }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = onMoveUp, enabled = canMoveUp) { Text("Выше") }
-            TextButton(onClick = onMoveDown, enabled = canMoveDown) { Text("Ниже") }
-            TextButton(onClick = onDelete) { Text("Удалить") }
-        }
+        OutlinedTextField(
+            value = value,
+            onValueChange = { value = it },
+            label = { Text("Ступень $number") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Decimal,
+                imeAction = ImeAction.Done,
+            ),
+            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { state ->
+                    if (wasFocused && !state.isFocused && value != initial) {
+                        onUpdate(value)
+                    }
+                    wasFocused = state.isFocused
+                },
+        )
+        TextButton(onClick = onDelete) { Text("Удалить") }
     }
 }

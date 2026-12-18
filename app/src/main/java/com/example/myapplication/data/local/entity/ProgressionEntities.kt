@@ -37,8 +37,7 @@ data class ProgressionRuleRowEntity(
     @ColumnInfo(name = "rule_id") val ruleId: Long,
     @ColumnInfo(name = "set_number") val setNumber: Int,
     val percent: Double,
-    @ColumnInfo(name = "reps_min") val repsMin: Int,
-    @ColumnInfo(name = "reps_max") val repsMax: Int,
+    val reps: Int,
     val kind: SetKind,
 )
 

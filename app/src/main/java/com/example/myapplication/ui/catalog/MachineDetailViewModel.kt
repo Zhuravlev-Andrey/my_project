@@ -102,7 +102,7 @@ class MachineDetailViewModel(
     fun save() {
         val current = _form.value
         if (current.isSaving) return
-        val weight = parseWeight(current.baseWeight)
+        val weight = if (current.baseWeight.isBlank()) 0.0 else parseWeight(current.baseWeight)
         if (weight == null) {
             _form.update { it.copy(error = "Введите базовый вес числом") }
             return
@@ -186,15 +186,6 @@ class MachineDetailViewModel(
             repository.deleteWeightOption(currentId.value, optionId)
                 .onFailure { error ->
                     _weightError.value = error.message ?: "Не удалось удалить ступень"
-                }
-        }
-    }
-
-    fun moveWeightOption(optionId: Long, offset: Int) {
-        viewModelScope.launch {
-            repository.moveWeightOption(currentId.value, optionId, offset)
-                .onFailure { error ->
-                    _weightError.value = error.message ?: "Не удалось переставить ступень"
                 }
         }
     }

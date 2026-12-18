@@ -1,7 +1,6 @@
 # Модель данных
 
-Схема Room v1 (MVP), перенесённая из прежнего memory bank (история в git) 2026-12-03 и
-синхронизированная с R-62…R-81 2026-12-10. Это единственное место описания таблиц, полей и
+Схема Room v6 (MVP), синхронизированная с решениями владельца (R-62…R-89). Это единственное место описания таблиц, полей и
 связей; требования к данным и правила поведения — в OpenSpec.
 
 ## Общие соглашения
@@ -19,9 +18,11 @@
 - `weight_option.position` — порядок ступени, назначается системой и меняется перестановкой;
   не вычисляется из веса (R-46). Значение ступени редактируется (R-69).
 - У тренажёра нет типа: поля `type` и enum `MachineType` удалены (R-69).
-- Текущая тренировка — `plan.current_workout_id`, а не флаг в `workout` (ADR-015). При
-  завершении сессии она сдвигается на следующую по `position`; доступна ручная правка (R-22).
-- Поддерживается несколько программ (`plan`); у каждой своя текущая тренировка (R-67).
+- Текущая тренировка — `app_state.current_workout_id` (singleton `id=1`), а не флаг в `workout`
+  (ADR-034). При завершении сессии она сдвигается на следующую по глобальному `position`;
+  доступна ручная правка через «Сделать текущей» (R-22, R-83).
+- Программы (`plan`) удалены: тренировка — верхний уровень, `workout.position` уникален глобально
+  (R-83, ADR-034).
 - Правило прогрессии владеет строками подходов: `progression_rule_row` задаёт процент, повторы и
   роль. В тренировке-шаблоне строки подходов не хранятся (R-65, ADR-029).
 - Прогрессия — не более одного правила на упражнение; одно правило может использоваться многими
@@ -29,19 +30,24 @@
 - Шаги повышения и снижения — соседние ступени сетки тренажёра; отдельных полей шага нет
   (R-65, R-66).
 - Вес тела хранится отдельно от сессий и максимумов, append-only (R-73, ADR-030).
-- Каскады v1: удаление тренажёра чистит его сетку (`CASCADE`); удаление используемых упражнения,
-  тренировки или правила прогрессии запрещено (`RESTRICT`); удаление правила чистит его строки
-  (`CASCADE`); `session_set.progression_rule_row_id` — `SET NULL`; `plan.current_workout_id` —
-  `SET NULL`; `body_weight.session_id` — `SET NULL`.
-- По R-14/R-35 удаление программы с историей удаляет её сессии явно в одной транзакции; FK
-  `session.workout_id` остаётся `RESTRICT` (ADR-024).
+- Каскады v6: удаление тренажёра чистит его сетку (`CASCADE`); удаление используемого упражнением
+  тренажёра или правила прогрессии запрещено (`RESTRICT`); удаление правила чистит его строки
+  (`CASCADE`); `workout_exercise.exercise_id` — `RESTRICT` (связи шаблона удаляются явно в
+  транзакции при удалении упражнения); `session_exercise.exercise_id`, `session.workout_id`,
+  `session_set.progression_rule_row_id`, `app_state.current_workout_id`, `body_weight.session_id` —
+  `SET NULL`; `exercise_max.exercise_id` — `CASCADE`.
+- Замена упражнения в сессии удалена (R-89, ADR-038): `session_exercise` не хранит ссылку на
+  заменённое упражнение, строки правила всегда принадлежат самому упражнению сессии; пропуск
+  (`skipped`) сохраняется.
+- Удаление упражнения или тренировки с историей разрешено (R-87, ADR-037): завершённые сессии и
+  снимки сохраняются, `session_exercise.exercise_id` и `session.workout_id` обнуляются.
 - Завершённые сессии неизменяемы (R-12).
 
 ## Перечисления
 
 ### SetKind
 
-- `REQUIRED` — обязательный; провал (ниже `reps_min`) снижает вес на одну ступень сетки.
+- `REQUIRED` — обязательный; провал (ниже целевого числа повторов) снижает вес на одну ступень сетки.
 - `CALCULATED` — расчётный; ровно один на правило, определяет успех и следующий максимальный вес;
   обычно совпадает с самым тяжёлым подходом.
 
@@ -50,51 +56,51 @@
 
 ### ExerciseStatus
 
-- `BELOW` — хотя бы один обязательный подход ниже `reps_min`; вес следует снижать.
-- `NORMAL` — обязательные не ниже `reps_min`, но расчётный подход не достиг `reps_max` или
-  условия повышения не выполнены.
-- `ABOVE` — расчётный подход достиг `reps_max` и набрано нужное число успехов.
+- `BELOW` — хотя бы один обязательный подход ниже целевого числа повторов; вес следует снижать.
+- `NORMAL` — обязательные не ниже целевого числа, но расчётный подход ниже цели.
+- `ABOVE` — все обязательные не ниже цели и расчётный подход достиг цели (за одну тренировку).
 - `null` — упражнение ещё не завершено.
 
 Статус выставляется при завершении и не пересчитывается после правки шаблона. Завершённая сессия
 неизменяема (R-12); до завершения статус может пересчитываться.
 
-Источник: R-07, R-12, R-75.
+Источник: R-12, R-75, R-84, ADR-035.
 
 ## Сущности по группам
 
 | Группа | Сущности | Назначение |
 |---|---|---|
 | Справочники | `machine`, `weight_option`, `exercise` | Тренажёры, сетки весов, упражнения |
-| Шаблон | `plan`, `workout`, `workout_exercise` | Программы, тренировки, состав |
+| Шаблон | `workout`, `workout_exercise` | Тренировки и состав |
+| Состояние | `app_state` | Текущая тренировка (singleton) |
 | Данные пользователя | `progression_rule`, `progression_rule_row`, `exercise_max`, `body_weight` | Правила прогрессии, максимумы, вес тела |
 | Журнал | `session`, `session_exercise`, `session_set` | Факт сессии, упражнения и подходы |
 
-## Таблицы v1 (13)
+## Таблицы v6 (13)
 
 | Таблица | Ключ / связи | Назначение |
 |---|---|---|
 | `machine` | PK `id` | Тренажёр/снаряд: `name`, `base_weight_kg`, `note?`; типа нет (R-69) |
 | `weight_option` | FK `machine_id` → `machine` CASCADE | Сетка весов: `value_kg`, `position`; unique(`machine_id`,`position`), unique(`machine_id`,`value_kg`) |
 | `exercise` | FK `machine_id` → `machine` RESTRICT, `progression_rule_id?` → `progression_rule` RESTRICT | Упражнение: `name`, `technique?`, `rest_seconds`; не более одного правила прогрессии |
-| `plan` | PK `id`; FK `current_workout_id` → `workout` SET NULL | Программа: `name`, текущая тренировка; программ может быть несколько |
-| `workout` | FK `plan_id` → `plan` CASCADE | Тренировка: `name`, `position`; unique(`plan_id`,`position`) |
+| `workout` | PK `id`; unique `position` | Тренировка верхнего уровня: `name`, `position` |
+| `app_state` | PK `id` (всегда `1`); FK `current_workout_id` → `workout` SET NULL | Singleton-состояние: текущая тренировка (ADR-034) |
 | `workout_exercise` | FK `workout_id` → `workout` CASCADE, `exercise_id` → `exercise` RESTRICT | Упражнение в шаблоне: `position`; unique(`workout_id`,`position`); строк подходов нет |
 | `progression_rule` | PK `id`; unique `name` | Именованное правило: `name`, `successes_required`; одно правило может использоваться многими упражнениями |
-| `progression_rule_row` | FK `rule_id` → `progression_rule` CASCADE | Строка правила: `set_number`, `percent`, `reps_min`, `reps_max`, `kind` (`SetKind`); unique(`rule_id`,`set_number`); ровно одна `CALCULATED` на правило проверяется в домене |
+| `progression_rule_row` | FK `rule_id` → `progression_rule` CASCADE | Строка правила: `set_number`, `percent`, `reps`, `kind` (`SetKind`); unique(`rule_id`,`set_number`); ровно одна `CALCULATED` на правило проверяется в домене |
 | `exercise_max` | FK `exercise_id` → `exercise` CASCADE | История максимумов: `weight_kg`, `grid_position?`, `set_on` |
-| `session` | FK `workout_id` → `workout` RESTRICT; сессии программы удаляются явно (R-35, ADR-024) | Факт тренировки: `workout_name` (снимок, R-15), `started_at`, `finished_at?`, `local_date` |
-| `session_exercise` | FK `session_id` → `session` CASCADE, `exercise_id` → `exercise` RESTRICT | Упражнение в сессии: `position`, `exercise_name`, `description?`, `status?`; unique(`session_id`,`position`) |
-| `session_set` | FK `session_exercise_id` → `session_exercise` CASCADE, `progression_rule_row_id?` → `progression_rule_row` SET NULL | Подход: `set_number`, `kind`, снимок целей (`target_reps_min/max?`, `planned_percent?`, `planned_weight_kg?`), `weight_kg`, `reps`; unique(`session_exercise_id`,`set_number`). `rir` в MVP не используется (R-16) |
+| `session` | FK `workout_id?` → `workout` SET NULL | Факт тренировки: `workout_name` (снимок, R-15), `started_at`, `finished_at?`, `local_date` |
+| `session_exercise` | FK `session_id` → `session` CASCADE, `exercise_id?` → `exercise` SET NULL | Упражнение в сессии: `position`, `exercise_name`, `description?`, `status?`, `skipped` (default `0`); unique(`session_id`,`position`) |
+| `session_set` | FK `session_exercise_id` → `session_exercise` CASCADE, `progression_rule_row_id?` → `progression_rule_row` SET NULL | Подход: `set_number`, `kind`, снимок целей (`target_reps?`, `planned_percent?`, `planned_weight_kg?`), `weight_kg`, `reps`; unique(`session_exercise_id`,`set_number`). `rir` в MVP не используется (R-16) |
 | `body_weight` | FK `session_id?` → `session` SET NULL | Вес тела: `weight_kg`, `local_date`; append-only, последняя запись — текущий вес (R-73) |
 
-## Индексы v1
+## Индексы v6
 
 Кроме PK и unique:
 
-- `exercise(machine_id)`, `exercise(progression_rule_id)`, `workout(plan_id)`, `session(workout_id)`,
+- `exercise(machine_id)`, `exercise(progression_rule_id)`, `session(workout_id)`,
   `session(local_date)`, `progression_rule(name)`, `progression_rule_row(rule_id)`.
-- `plan(current_workout_id)`.
+- `app_state(current_workout_id)`; unique `workout(position)`.
 - `workout_exercise(exercise_id)`.
 - `exercise_max(exercise_id)`.
 - `session_exercise(exercise_id)`, `session_set(session_exercise_id)`,
@@ -107,19 +113,18 @@
 ```
 machine 1 ── N weight_option
 machine 1 ── N exercise
-plan    1 ── N workout
-plan    1 ── 0..1 workout (current_workout_id)
+app_state 1 ── 0..1 workout (current_workout_id)
 workout 1 ── N workout_exercise N ── 1 exercise
 exercise N ── 0..1 progression_rule
 progression_rule 1 ── N progression_rule_row
 exercise 1 ── N exercise_max
-workout 1 ── N session
-session 1 ── N session_exercise N ── 1 exercise
+workout 1 ── 0..N session
+session 1 ── N session_exercise N ── 0..1 exercise
 session_exercise 1 ── N session_set N ── 0..1 progression_rule_row
 session 1 ── 0..N body_weight
 ```
 
-ER-диаграмма v1: `docs/architecture/er.md`.
+ER-диаграмма: `docs/architecture/er.md`.
 
 ## Бизнес-правила → модель данных
 
@@ -134,10 +139,10 @@ ER-диаграмма v1: `docs/architecture/er.md`.
 | BR-08 | `exercise_max` | Закрыто: R-06, R-25, R-45, R-75 |
 | BR-09…BR-12 | `session_set`, `session_exercise`, `exercise_max` | Зафиксировано |
 | BR-13 | `session` | Закрыто: R-15 |
-| BR-14 | FK `RESTRICT`; явное удаление в транзакции | Закрыто: R-14, R-35, ADR-024 |
+| BR-14 | FK `SET NULL` для истории, `RESTRICT` для шаблона; явное удаление в транзакции | Закрыто: R-87, ADR-037 |
 | BR-15…BR-20 | `progression_rule`, `progression_rule_row`, `exercise_max` | Закрыто: R-07, R-08, R-12, R-13, R-23, R-24, R-26, R-27, R-31, R-55, R-65, R-66, R-75 |
-| BR-21, BR-22 | `plan.current_workout_id` | Закрыто: R-22 |
-| BR-23 | `plan` | Закрыто: R-67 (несколько программ) |
+| BR-21, BR-22 | `app_state.current_workout_id` | Закрыто: R-22, R-83 |
+| BR-23 | `workout` | Закрыто: R-83 (программы удалены) |
 | BR-24 | календарь (`docs/ux/flows.md`) | Вне MVP: R-43 |
 | BR-25 | `session.finished_at` | Закрыто: R-11 |
 | BR-26…BR-28 | `docs/architecture/data-model.md` (экспорт/импорт, версии) | После MVP: R-44 |
@@ -148,20 +153,23 @@ ER-диаграмма v1: `docs/architecture/er.md`.
 
 - Удаление `machine` каскадно удаляет `weight_option`.
 - Удаление `machine`, на котором есть `exercise`, запрещено.
-- Удаление `exercise`, используемого в `workout_exercise` или `session_exercise`, запрещено.
+- Удаление `exercise` разрешено при использовании в `workout_exercise` и завершённых сессиях:
+  связи `workout_exercise` удаляются явно в транзакции, `exercise_max` — каскадом, сессии и
+  снимки сохраняются (ADR-037, R-87). Удаление упражнения из незавершённой сессии
+  (`session.finished_at IS NULL`) запрещено.
 - Удаление `progression_rule`, используемого упражнением, запрещено; удаление правила каскадно
   удаляет `progression_rule_row`.
 
 ### Шаблон
 
-- Поддерживается несколько программ; активная программа выбирается в UI (R-67).
-- Удаление `plan` каскадно удаляет `workout`; `session.workout_id` остаётся `RESTRICT`, поэтому
-  отдельную тренировку с историей удалить нельзя.
-- Удаление программы с историей разрешено с подтверждением: её сессии, `session_exercise` и
-  `session_set` удаляются явно в одной транзакции, без `CASCADE` (R-35, ADR-024).
-- `plan.current_workout_id` при удалении тренировки становится `NULL`.
-- Порядок тренировок задаётся `position`; после последней программа начинается заново.
-- В MVP можно пропустить или заменить упражнение; выбор другой тренировки — после MVP (R-10).
+- Тренировка — верхний уровень; список тренировок один, чипы на «Тренировках» (R-83).
+- Удаление тренировки с историей разрешено: шаблон и его `workout_exercise` удаляются,
+  `session.workout_id` становится `NULL` (`SET NULL`), завершённые сессии и незавершённая сессия
+  со снимком названия сохраняются (ADR-037, R-87).
+- `app_state.current_workout_id` при удалении тренировки становится `NULL`.
+- Порядок тренировок задаётся глобальным `position`; после последней список начинается заново.
+- В MVP можно пропустить упражнение; замена упражнения удалена (R-89, ADR-038), выбор другой
+  тренировки — после MVP (R-10).
 - Строки подходов в шаблоне не хранятся: их задаёт правило прогрессии упражнения (R-65).
 
 ### История
@@ -176,7 +184,8 @@ ER-диаграмма v1: `docs/architecture/er.md`.
 - `session.local_date` фиксирует календарный день старта в формате `yyyy-MM-dd`; смена часового
   пояса не меняет сохранённое значение (BR-02, ADR-016).
 - Завершённая сессия неизменяема (R-12, ADR-019).
-- `session_exercise` хранит снимок названия, описание и статус.
+- `session_exercise` хранит снимок названия, описание и статус; удаление упражнения обнуляет
+  `exercise_id` (`SET NULL`), снимки и подходы сохраняются (R-87, ADR-037).
 - `session_set` хранит снимок целей, роль и факт.
 - `session_set.progression_rule_row_id` — `SET NULL`: удаление или правка строки правила не
   удаляет историю.
@@ -195,9 +204,9 @@ ER-диаграмма v1: `docs/architecture/er.md`.
   `set_scheme_row` заменены на `progression_rule_row` (R-65, ADR-029).
 - Роли подходов: `REQUIRED` и `CALCULATED`; `EXTRA` и `WARMUP` удалены (R-56, R-75, ADR-028).
 - Добавлена `body_weight` для веса тела (R-73, ADR-030).
-- Поддерживается несколько программ; ограничение «одна программа» снято (R-67, ADR-031).
-- Текущая тренировка — `plan.current_workout_id`; после завершения сессии — следующая по
-  `position`, с возможностью ручной правки (R-22).
+- Программы удалены, тренировка — верхний уровень (R-83, ADR-034).
+- Текущая тренировка — `app_state.current_workout_id`; после завершения сессии — следующая по
+  глобальному `position`, с возможностью ручной правки (R-22).
 - `exercise_max` хранит снимок `weight_kg` + `grid_position` вместо `weight_option_id`.
 - История защищена снимками: `session.workout_name`, `session_exercise.exercise_name`,
   `session_set` (цели, роль, план), `session.local_date`.
@@ -224,13 +233,20 @@ ER-диаграмма v1: `docs/architecture/er.md`.
 - Импорт — полная замена данных в одной транзакции: очистка таблиц → вставка с явными id →
   сброс `sqlite_sequence` → commit. Любая ошибка — rollback, данные не меняются.
 - Валидация: поддерживаемая `formatVersion` (новее — отказ), наличие всех таблиц, целостность
-  внешних ключей, `plan.current_workout_id` принадлежит этому же плану. Перед заменой —
+  внешних ключей, `app_state` содержит не более одной строки (`id=1`), `current_workout_id` ссылается на существующую тренировку. Перед заменой —
   подтверждение пользователя.
 - Перенос истории из Excel в MVP не нужен (R-17).
 
 ## Версионирование
 
-- Room `version = 1`, `exportSchema = true` (BR-27).
+- Room `version = 6` (v1 — базовая схема; v2 — `session_exercise.skipped` и
+  `replaced_exercise_id`; v3 — удаление программ; v4 — одно целевое число повторов; v5 —
+  nullable-ссылки `session.workout_id` и `session_exercise.exercise_id` с `SET NULL`, R-87,
+  ADR-037; v6 — удаление `session_exercise.replaced_exercise_id` и его индекса, R-89, ADR-038),
+  `exportSchema = true` (BR-27). Миграции: `MIGRATION_1_2`, `MIGRATION_2_3`, `MIGRATION_3_4`,
+  `MIGRATION_4_5`, `MIGRATION_5_6`; `MIGRATION_4_5` пересоздаёт `session` и `session_exercise`
+  с копированием строк и индексов, `MIGRATION_5_6` пересоздаёт `session_exercise` без
+  `replaced_exercise_id`, сохраняя `exercise_id` `SET NULL` и `session_id` `CASCADE`.
 - Схемы коммитятся в `app/schemas/com.example.myapplication.data.local.AppDatabase/<version>.json`
   (ADR-011).
 - Любое изменение таблиц: поднять версию, добавить `Migration(n, n+1)` в `DatabaseMigrations`,
@@ -244,8 +260,9 @@ ER-диаграмма v1: `docs/architecture/er.md`.
 
 ## Связанные документы
 
-- Поведение: `openspec/changes/05-add-progression/`, `openspec/changes/03-add-workout/`
+- Поведение: `openspec/specs/`, `openspec/changes/14-rework-entity-deletion/`,
+  `openspec/changes/16-remove-replace-exercise/`
 - Архитектура: `docs/architecture/overview.md`
 - ADR: `docs/architecture/adr/ADR-014-*.md`, `ADR-015-*.md`, `ADR-016-*.md`, `ADR-017-*.md`,
-  `ADR-029-*.md`…`ADR-032-*.md`
+  `ADR-029-*.md`…`ADR-032-*.md`, `ADR-034-*.md`, `ADR-037-*.md`, `ADR-038-*.md`
 - Открытые вопросы: `docs/state/open-questions.md`

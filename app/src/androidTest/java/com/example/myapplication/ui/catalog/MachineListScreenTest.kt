@@ -21,7 +21,6 @@ class MachineListScreenTest {
                     onMessageShown = {},
                     onMachineClick = {},
                     onAddClick = {},
-                    onDeleteMachine = {},
                 )
             }
         }
@@ -31,25 +30,44 @@ class MachineListScreenTest {
     fun emptyStateShowsHint() {
         setContent(MachineListUiState.Empty)
 
-        composeRule.onNodeWithText("Пока нет тренажёров. Добавьте первый.").assertIsDisplayed()
+        composeRule
+            .onNodeWithText(
+                "Здесь хранятся тренажёры и их сетки весов. Добавьте первый тренажёр, чтобы " +
+                    "создавать упражнения.",
+            )
+            .assertIsDisplayed()
     }
 
     @Test
-    fun contentStateShowsMachine() {
+    fun contentStateShowsMachineWithoutBaseWeight() {
         setContent(
             MachineListUiState.Content(
-                listOf(Machine(id = 1, name = "Жим Смита", baseWeightKg = 7.0, note = null)),
+                listOf(
+                    Machine(id = 1, name = "Жим Смита", baseWeightKg = 7.0, note = "настройка сиденья"),
+                ),
             ),
         )
 
         composeRule.onNodeWithText("Жим Смита").assertIsDisplayed()
-        composeRule.onNodeWithText("база 7 кг").assertIsDisplayed()
+        composeRule.onNodeWithText("настройка сиденья").assertIsDisplayed()
+        composeRule.onNodeWithText("база 7 кг").assertDoesNotExist()
     }
 
     @Test
     fun addButtonIsShown() {
         setContent(MachineListUiState.Empty)
 
-        composeRule.onNodeWithText("Добавить").assertIsDisplayed()
+        composeRule.onNodeWithText("Создать тренажёр").assertIsDisplayed()
+    }
+
+    @Test
+    fun listHasNoInlineDelete() {
+        setContent(
+            MachineListUiState.Content(
+                listOf(Machine(id = 1, name = "Жим Смита", baseWeightKg = 7.0, note = null)),
+            ),
+        )
+
+        composeRule.onNodeWithText("Удалить").assertDoesNotExist()
     }
 }
