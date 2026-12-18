@@ -12,6 +12,7 @@ import com.example.myapplication.domain.workout.FinishSessionResult
 import com.example.myapplication.domain.workout.OpenSessionInfo
 import com.example.myapplication.domain.workout.RuleRowView
 import com.example.myapplication.domain.workout.SaveSetCommand
+import com.example.myapplication.domain.workout.SessionSetView
 import com.example.myapplication.domain.workout.SessionExerciseView
 import com.example.myapplication.domain.workout.WorkoutRepository
 import com.example.myapplication.domain.workout.WorkoutSession
@@ -274,11 +275,97 @@ class WorkoutSessionViewModelTest {
         assertEquals("Тренировка завершена", viewModel.message.value)
     }
 
+    @Test
+    fun completeExerciseWithUnsavedSetsShowsMessageAndDoesNotComplete() = runTest {
+        repository.session = WorkoutSession(
+            id = 1,
+            workoutName = "A",
+            startedAt = 1000,
+            finishedAt = null,
+            localDate = "2026-12-11",
+            exercises = listOf(exercise(id = 10, position = 1, sets = emptyList())),
+        )
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+        )
+        advanceUntilIdle()
+
+        viewModel.completeExercise(10, "Описание")
+        advanceUntilIdle()
+
+        assertEquals("Сначала сохраните все подходы", viewModel.message.value)
+        assertEquals(null, repository.session?.exercises?.first()?.status)
+    }
+
+    @Test
+    fun selectExerciseUpdatesFocusedExercise() = runTest {
+        repository.session = WorkoutSession(
+            id = 1,
+            workoutName = "A",
+            startedAt = 1000,
+            finishedAt = null,
+            localDate = "2026-12-11",
+            exercises = listOf(
+                exercise(id = 10, position = 1),
+                exercise(id = 11, position = 2, exerciseId = 6, name = "Тяга"),
+            ),
+        )
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+        )
+        advanceUntilIdle()
+
+        viewModel.selectExercise(11)
+        advanceUntilIdle()
+
+        assertEquals(11L, viewModel.uiState.value.focusedExerciseId)
+    }
+
+    @Test
+    fun updateDescriptionDelegatesToRepository() = runTest {
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+        )
+        advanceUntilIdle()
+
+        viewModel.updateDescription(10, "Новое описание")
+        advanceUntilIdle()
+
+        assertEquals(Triple(1L, 10L, "Новое описание"), repository.updatedDescription)
+        assertEquals(10L, viewModel.uiState.value.focusedExerciseId)
+    }
+
+    @Test
+    fun deleteSetDelegatesToRepository() = runTest {
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+        )
+        advanceUntilIdle()
+
+        viewModel.deleteSet(10, 5, 30)
+        advanceUntilIdle()
+
+        assertEquals(Triple(10L, 5L as Long?, 30L as Long?), repository.deletedSet)
+    }
+
     private fun exercise(
         id: Long = 10,
         exerciseId: Long = 5,
         name: String = "Жим лёжа",
         position: Int = 1,
+        sets: List<SessionSetView> = listOf(
+            SessionSetView(
+                id = 1,
+                progressionRuleRowId = 30,
+                setNumber = 1,
+                kind = SetKind.CALCULATED,
+                targetReps = 8,
+                plannedPercent = 70.0,
+                plannedWeightKg = 35.0,
+                weightKg = 35.0,
+                reps = 8,
+            ),
+        ),
     ) = SessionExerciseView(
         id = id,
         exerciseId = exerciseId,
@@ -303,7 +390,7 @@ class WorkoutSessionViewModelTest {
                 plannedWeightKg = 35.0,
             ),
         ),
-        sets = emptyList(),
+        sets = sets,
         pastWeights = emptyList(),
     )
 
@@ -316,6 +403,8 @@ class WorkoutSessionViewModelTest {
         var onSkip: (Long) -> Unit = {}
         var onAddExercise: (Long) -> Long = { 12L }
         var finishCount = 0
+        var updatedDescription: Triple<Long, Long, String>? = null
+        var deletedSet: Triple<Long, Long?, Long?>? = null
 
         override fun observeOpenSession(): Flow<OpenSessionInfo?> = flowOf(null)
         override suspend fun startCurrentWorkout(): Result<Long> = Result.success(1)
@@ -327,6 +416,25 @@ class WorkoutSessionViewModelTest {
 
         override suspend fun addSet(sessionId: Long, sessionExerciseId: Long): Result<Unit> =
             Result.success(Unit)
+
+        override suspend fun deleteSet(
+            sessionId: Long,
+            sessionExerciseId: Long,
+            setId: Long?,
+            ruleRowId: Long?,
+        ): Result<Unit> {
+            deletedSet = Triple(sessionExerciseId, setId, ruleRowId)
+            return Result.success(Unit)
+        }
+
+        override suspend fun updateExerciseDescription(
+            sessionId: Long,
+            sessionExerciseId: Long,
+            description: String,
+        ): Result<Unit> {
+            updatedDescription = Triple(sessionId, sessionExerciseId, description)
+            return Result.success(Unit)
+        }
 
         override suspend fun saveExerciseMax(
             sessionId: Long,

@@ -111,6 +111,9 @@ abstract class WorkoutDao {
     @Update
     abstract suspend fun updateSet(set: SessionSetEntity)
 
+    @Query("DELETE FROM session_set WHERE id = :id")
+    abstract suspend fun deleteSet(id: Long)
+
     @Query(
         "SELECT ss.weight_kg FROM session_set ss " +
             "JOIN session_exercise se ON se.id = ss.session_exercise_id " +

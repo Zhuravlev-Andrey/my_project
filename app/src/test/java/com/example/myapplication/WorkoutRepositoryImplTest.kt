@@ -199,6 +199,86 @@ class WorkoutRepositoryImplTest {
         assertTrue(repository.addExerciseToSession(sessionId, 6).isFailure)
     }
 
+    private suspend fun saveRuleSet(sessionId: Long, exerciseId: Long) = repository.saveSet(
+        SaveSetCommand(
+            sessionId = sessionId,
+            sessionExerciseId = exerciseId,
+            setNumber = 1,
+            progressionRuleRowId = 30,
+            kind = SetKind.CALCULATED,
+            targetReps = 8,
+            plannedPercent = 70.0,
+            plannedWeightKg = 47.0,
+            weightKg = 47.0,
+            reps = 10,
+            existingSetId = null,
+            baseWeightKg = 7.0,
+        ),
+    )
+
+    @Test
+    fun completeExerciseRequiresSavedSetsAndSavesDescription() = runTest {
+        seedWorkout()
+        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val exercise = repository.loadSession(sessionId)!!.exercises.first()
+
+        val failed = repository.completeExercise(sessionId, exercise.id, "Описание")
+        assertTrue(failed.isFailure)
+        assertEquals("Сначала сохраните все подходы", failed.exceptionOrNull()?.message)
+        assertNull(repository.loadSession(sessionId)!!.exercises.first().status)
+
+        saveRuleSet(sessionId, exercise.id).getOrThrow()
+        repository.completeExercise(sessionId, exercise.id, "Описание").getOrThrow()
+
+        assertEquals("Описание", repository.loadSession(sessionId)!!.exercises.first().description)
+        assertNotNull(repository.loadSession(sessionId)!!.exercises.first().status)
+    }
+
+    @Test
+    fun updateDescriptionWorksAfterExerciseCompletedAndRejectsFinishedSession() = runTest {
+        seedWorkout()
+        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val exercise = repository.loadSession(sessionId)!!.exercises.first()
+        saveRuleSet(sessionId, exercise.id).getOrThrow()
+        repository.completeExercise(sessionId, exercise.id, "Старое").getOrThrow()
+
+        repository.updateExerciseDescription(sessionId, exercise.id, "Новое").getOrThrow()
+        assertEquals("Новое", repository.loadSession(sessionId)!!.exercises.first().description)
+
+        repository.finishSession(sessionId).getOrThrow()
+        assertTrue(repository.updateExerciseDescription(sessionId, exercise.id, "Ещё").isFailure)
+    }
+
+    @Test
+    fun deletingAddedSetRemovesItFromSession() = runTest {
+        seedWorkout()
+        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val exercise = repository.loadSession(sessionId)!!.exercises.first()
+        repository.addSet(sessionId, exercise.id).getOrThrow()
+        val added = repository.loadSession(sessionId)!!.exercises.first().sets.single()
+
+        repository.deleteSet(sessionId, exercise.id, added.id, null).getOrThrow()
+
+        assertTrue(repository.loadSession(sessionId)!!.exercises.first().sets.isEmpty())
+    }
+
+    @Test
+    fun deletingRuleRowHidesItWithoutChangingRuleAndAllowsCompletion() = runTest {
+        seedWorkout()
+        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val exercise = repository.loadSession(sessionId)!!.exercises.first()
+        saveRuleSet(sessionId, exercise.id).getOrThrow()
+        val saved = repository.loadSession(sessionId)!!.exercises.first().sets.single()
+
+        repository.deleteSet(sessionId, exercise.id, saved.id, 30).getOrThrow()
+
+        val updated = repository.loadSession(sessionId)!!.exercises.first()
+        assertTrue(updated.ruleRows.isEmpty())
+        assertTrue(updated.sets.isEmpty())
+        assertEquals(1, dao.ruleRows.getValue(3).size)
+        repository.completeExercise(sessionId, exercise.id, "").getOrThrow()
+    }
+
     @Test
     fun emptyWeightGridIsReportedForRule() = runTest {
         seedWorkout()

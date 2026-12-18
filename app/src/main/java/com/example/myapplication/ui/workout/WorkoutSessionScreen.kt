@@ -1,15 +1,25 @@
 package com.example.myapplication.ui.workout
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -31,12 +41,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.R
@@ -44,10 +61,10 @@ import com.example.myapplication.domain.catalog.Exercise
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.model.ExerciseStatus
 import com.example.myapplication.domain.progression.WeightRecommendation
-import com.example.myapplication.domain.workout.ExerciseMaxPolicy
 import com.example.myapplication.domain.workout.RuleRowView
 import com.example.myapplication.domain.workout.SessionExerciseView
 import com.example.myapplication.domain.workout.SessionSetView
+import com.example.myapplication.domain.workout.remainingRestSeconds
 import com.example.myapplication.ui.history.ExerciseHistorySection
 import com.example.myapplication.ui.history.statusLabel
 import com.example.myapplication.ui.theme.StatusAboveContainer
@@ -60,7 +77,7 @@ import com.example.myapplication.ui.theme.StatusNormalContainer
 import com.example.myapplication.ui.theme.StatusNormalContent
 import com.example.myapplication.ui.theme.StatusSkippedContainer
 import com.example.myapplication.ui.theme.StatusSkippedContent
-import kotlin.math.ceil
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,10 +94,12 @@ fun WorkoutSessionScreen(
     onSaveSet: (SessionExerciseView, RuleRowView, Double, Int, Long?) -> Unit,
     onSaveMax: (SessionExerciseView, Double) -> Unit,
     onAddSet: (Long) -> Unit,
+    onDeleteSet: (Long, Long?, Long?) -> Unit,
     onCompleteExercise: (Long, String) -> Unit,
     onSkipExercise: (Long) -> Unit,
-    onNextExercise: (Long) -> Unit,
     onAddExercise: (Long) -> Unit,
+    onSelectExercise: (Long) -> Unit,
+    onUpdateDescription: (Long, String) -> Unit,
     onReplaceExercise: (Long, Long) -> Unit,
     onApplyRecommendation: (Long) -> Unit,
     onRejectRecommendation: (Long, Long) -> Unit,
@@ -103,6 +122,32 @@ fun WorkoutSessionScreen(
     }
 
     val session = uiState.session
+    val restStarted = restStartedAt
+    val restTotal = restSeconds
+    val restActive = restStarted != null && restTotal != null
+    var restModalVisible by remember { mutableStateOf(true) }
+    var now by remember(restStarted) { mutableStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(restStarted) {
+        if (restStarted == null) return@LaunchedEffect
+        restModalVisible = true
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(1000)
+        }
+    }
+
+    val remaining = if (restStarted != null && restTotal != null) {
+        remainingRestSeconds(now, restStarted, restTotal)
+    } else {
+        0
+    }
+
+    LaunchedEffect(restActive, remaining) {
+        if (restActive && remaining <= 0) {
+            onStopRest()
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -111,13 +156,6 @@ fun WorkoutSessionScreen(
                 title = { Text(uiState.session?.workoutName ?: "Тренировка") },
                 navigationIcon = {
                     TextButton(onClick = onBack) { Text("Назад") }
-                },
-                actions = {
-                    if (uiState.session?.isFinished == false) {
-                        TextButton(onClick = { showAddExercise = true }) {
-                            Text("Добавить упражнение")
-                        }
-                    }
                 },
             )
         },
@@ -129,53 +167,119 @@ fun WorkoutSessionScreen(
                 modifier = Modifier.padding(innerPadding).padding(24.dp),
             )
         } else {
-            val exercises = session.exercises
-            val focusedIndex = exercises.indexOfFirst { it.id == uiState.focusedExerciseId }
+            val sessionExercises = session.exercises
+            val focusedIndex = sessionExercises.indexOfFirst { it.id == uiState.focusedExerciseId }
                 .takeIf { it >= 0 }
-                ?: exercises.indexOfFirst { !it.isCompleted }.takeIf { it >= 0 }
+                ?: sessionExercises.indexOfFirst { !it.isCompleted }.takeIf { it >= 0 }
                 ?: 0
-            val current = exercises.getOrNull(focusedIndex)
-            Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-                RestTimerBanner(
-                    restStartedAt = restStartedAt,
-                    restSeconds = restSeconds,
-                    onStopRest = onStopRest,
-                )
-                if (current == null) {
-                    Text(
-                        text = "В тренировке нет упражнений",
-                        modifier = Modifier.padding(24.dp),
-                    )
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(
-                            text = "Упражнение ${focusedIndex + 1} из ${exercises.size}",
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                        ExerciseCard(
-                            exercise = current,
-                            sessionFinished = session.isFinished,
-                            history = exerciseHistory[current.id].orEmpty(),
-                            recommendation = recommendations[current.id],
-                            onSaveSet = onSaveSet,
-                            onSaveMax = onSaveMax,
-                            onAddSet = onAddSet,
-                            onCompleteExercise = onCompleteExercise,
-                            onSkipExercise = onSkipExercise,
-                            onNextExercise = onNextExercise,
-                            onReplace = { replaceTarget = current },
-                            onApplyRecommendation = { onApplyRecommendation(current.exerciseId) },
-                            onRejectRecommendation = {
-                                onRejectRecommendation(current.exerciseId, current.id)
-                            },
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .testTag("session_content")
+                    .pointerInput(restActive, restModalVisible) {
+                        if (!restActive || !restModalVisible) return@pointerInput
+                        awaitEachGesture {
+                            val down = awaitFirstDown(
+                                requireUnconsumed = false,
+                                pass = PointerEventPass.Final,
+                            )
+                            var isTap = false
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Final)
+                                val change = event.changes.firstOrNull { it.id == down.id }
+                                    ?: break
+                                if (!change.pressed) {
+                                    isTap = !down.isConsumed && !change.isConsumed
+                                    break
+                                }
+                                if (change.isConsumed) break
+                                if ((change.position - down.position).getDistance() >
+                                    viewConfiguration.touchSlop
+                                ) {
+                                    break
+                                }
+                            }
+                            if (isTap) restModalVisible = false
+                        }
+                    },
+            ) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    if (restActive && !restModalVisible) {
+                        RestTimerBanner(
+                            remainingSeconds = remaining,
+                            onStopRest = onStopRest,
                         )
                     }
+                    if (sessionExercises.isEmpty()) {
+                        Text(
+                            text = "В тренировке нет упражнений",
+                            modifier = Modifier.padding(24.dp),
+                        )
+                    } else {
+                        val pagerState = rememberPagerState(
+                            initialPage = focusedIndex.coerceIn(0, sessionExercises.lastIndex),
+                            pageCount = { sessionExercises.size },
+                        )
+                        val latestExercises by rememberUpdatedState(sessionExercises)
+                        LaunchedEffect(pagerState) {
+                            snapshotFlow { pagerState.settledPage }.collect { page ->
+                                latestExercises.getOrNull(page)?.let { onSelectExercise(it.id) }
+                            }
+                        }
+                        LaunchedEffect(focusedIndex, sessionExercises.size) {
+                            if (pagerState.currentPage != focusedIndex) {
+                                pagerState.animateScrollToPage(focusedIndex)
+                            }
+                        }
+                        HorizontalPager(
+                            state = pagerState,
+                            key = { page -> sessionExercises[page].id },
+                            modifier = Modifier.fillMaxSize(),
+                        ) { page ->
+                            val current = sessionExercises[page]
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Text(
+                                    text = "Упражнение ${page + 1} из ${sessionExercises.size}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                                ExerciseCard(
+                                    exercise = current,
+                                    sessionFinished = session.isFinished,
+                                    history = exerciseHistory[current.id].orEmpty(),
+                                    recommendation = recommendations[current.id],
+                                    onSaveSet = onSaveSet,
+                                    onSaveMax = onSaveMax,
+                                    onAddSet = onAddSet,
+                                    onDeleteSet = onDeleteSet,
+                                    onCompleteExercise = onCompleteExercise,
+                                    onSkipExercise = onSkipExercise,
+                                    onAddExercise = { showAddExercise = true },
+                                    onUpdateDescription = onUpdateDescription,
+                                    onReplace = { replaceTarget = current },
+                                    onApplyRecommendation = {
+                                        onApplyRecommendation(current.exerciseId)
+                                    },
+                                    onRejectRecommendation = {
+                                        onRejectRecommendation(current.exerciseId, current.id)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+                if (restActive && restModalVisible) {
+                    RestTimerModal(
+                        remainingSeconds = remaining,
+                        onStopRest = onStopRest,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
                 }
             }
         }
@@ -214,28 +318,23 @@ fun WorkoutSessionScreen(
 
 @Composable
 private fun RestTimerBanner(
-    restStartedAt: Long?,
-    restSeconds: Int?,
+    remainingSeconds: Int,
     onStopRest: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    if (restStartedAt == null || restSeconds == null) return
-    var now by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(restStartedAt) {
-        while (true) {
-            now = System.currentTimeMillis()
-            kotlinx.coroutines.delay(1000)
-        }
-    }
-    val elapsed = (now - restStartedAt) / 1000.0
-    val remaining = ceil(restSeconds - elapsed).toInt().coerceAtLeast(0)
-    Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .testTag("rest_timer_banner"),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = if (remaining > 0) "Отдых: $remaining с" else "Отдых завершён",
+                text = "Отдых: $remainingSeconds с",
                 style = MaterialTheme.typography.titleMedium,
             )
             TextButton(onClick = onStopRest) { Text("Пропустить отдых") }
@@ -243,6 +342,36 @@ private fun RestTimerBanner(
     }
 }
 
+@Composable
+private fun RestTimerModal(
+    remainingSeconds: Int,
+    onStopRest: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier
+            .padding(24.dp)
+            .widthIn(min = 240.dp)
+            .testTag("rest_timer_modal")
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = {})
+            },
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "Отдых: $remainingSeconds с",
+                style = MaterialTheme.typography.titleLarge,
+            )
+            TextButton(onClick = onStopRest) { Text("Пропустить отдых") }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ExerciseCard(
     exercise: SessionExerciseView,
@@ -252,19 +381,40 @@ private fun ExerciseCard(
     onSaveSet: (SessionExerciseView, RuleRowView, Double, Int, Long?) -> Unit,
     onSaveMax: (SessionExerciseView, Double) -> Unit,
     onAddSet: (Long) -> Unit,
+    onDeleteSet: (Long, Long?, Long?) -> Unit,
     onCompleteExercise: (Long, String) -> Unit,
     onSkipExercise: (Long) -> Unit,
-    onNextExercise: (Long) -> Unit,
+    onAddExercise: () -> Unit,
+    onUpdateDescription: (Long, String) -> Unit,
     onReplace: () -> Unit,
     onApplyRecommendation: () -> Unit,
     onRejectRecommendation: () -> Unit,
 ) {
     var description by remember(exercise.id) { mutableStateOf(exercise.description) }
+    var savedDescription by remember(exercise.id) { mutableStateOf(exercise.description) }
+    var hadDescriptionFocus by remember(exercise.id) { mutableStateOf(false) }
     var editingMax by remember(exercise.id) { mutableStateOf(false) }
     var maxInput by remember(exercise.id, exercise.maxWeightKg) {
         mutableStateOf(exercise.maxWeightKg?.let { formatWeight(it) } ?: "")
     }
     var maxError by remember(exercise.id) { mutableStateOf<String?>(null) }
+    var editingRowNumber by remember(exercise.id) { mutableStateOf<Int?>(null) }
+    var menuRow by remember(exercise.id) { mutableStateOf<RowState?>(null) }
+    val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(exercise.description) {
+        if (description == savedDescription) {
+            description = exercise.description
+            savedDescription = exercise.description
+        }
+    }
+
+    fun saveDescription() {
+        if (description != savedDescription) {
+            savedDescription = description
+            onUpdateDescription(exercise.id, description)
+        }
+    }
 
     val rows = remember(exercise.ruleRows, exercise.sets) {
         buildRows(exercise.ruleRows, exercise.sets)
@@ -363,7 +513,8 @@ private fun ExerciseCard(
                                 val error = if (value == null) {
                                     "Введите максимальный вес больше 0"
                                 } else {
-                                    ExerciseMaxPolicy.validateWeight(value)
+                                    com.example.myapplication.domain.workout.ExerciseMaxPolicy
+                                        .validateWeight(value)
                                 }
                                 if (error != null || value == null) {
                                     maxError = error ?: "Введите максимальный вес больше 0"
@@ -386,11 +537,20 @@ private fun ExerciseCard(
                 }
             }
             rows.forEach { row ->
+                val rowSaved = row.savedSet != null && row.savedSet.reps > 0
+                val editing = !rowSaved || editingRowNumber == row.ruleRow.setNumber
                 SetRowEditor(
                     row = row,
                     maxWeightKg = exercise.maxWeightKg,
                     locked = locked,
+                    editing = editing,
+                    onLongPress = {
+                        if (!locked) menuRow = row
+                    },
                     onSave = { weight, reps ->
+                        if (editingRowNumber == row.ruleRow.setNumber) {
+                            editingRowNumber = null
+                        }
                         onSaveSet(
                             exercise,
                             row.ruleRow,
@@ -403,35 +563,95 @@ private fun ExerciseCard(
             }
             if (!locked) {
                 TextButton(onClick = { onAddSet(exercise.id) }) { Text("Добавить подход") }
-                OutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it },
-                    label = { Text("Описание") },
+            }
+            if (!sessionFinished) {
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                )
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (!locked) {
+                        Button(
+                            onClick = {
+                                savedDescription = description
+                                onCompleteExercise(exercise.id, description)
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Завершить упражнение")
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = onAddExercise,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Добавить упражнение")
+                    }
+                }
+            }
+            OutlinedTextField(
+                value = description,
+                onValueChange = { description = it },
+                label = { Text("Описание") },
+                enabled = !sessionFinished,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        saveDescription()
+                        focusManager.clearFocus()
+                    },
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("exercise_description")
+                    .onFocusChanged { state ->
+                        if (hadDescriptionFocus && !state.isFocused) {
+                            saveDescription()
+                        }
+                        hadDescriptionFocus = state.isFocused
+                    },
+            )
+            if (!locked) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { onSkipExercise(exercise.id) }) {
                         Text("Пропустить")
                     }
                     OutlinedButton(onClick = onReplace) { Text("Заменить") }
                 }
-            } else if (exercise.isCompleted && !sessionFinished) {
-                OutlinedButton(onClick = { onNextExercise(exercise.id) }) {
-                    Text("Перейти к следующему упражнению")
-                }
             }
             if (history.isNotEmpty()) {
                 ExerciseHistorySection(entries = history)
             }
-            if (!locked) {
-                Button(
-                    onClick = { onCompleteExercise(exercise.id, description) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("Завершить упражнение")
-                }
-            }
         }
+    }
+
+    menuRow?.let { row ->
+        AlertDialog(
+            onDismissRequest = { menuRow = null },
+            title = { Text("Подход ${row.ruleRow.setNumber}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(
+                        onClick = {
+                            menuRow = null
+                            editingRowNumber = row.ruleRow.setNumber
+                        },
+                    ) { Text("Изменить/Обновить") }
+                    TextButton(
+                        onClick = {
+                            menuRow = null
+                            onDeleteSet(
+                                exercise.id,
+                                row.existingSetId,
+                                row.ruleRow.id.takeIf { it != 0L },
+                            )
+                        },
+                    ) { Text("Удалить") }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { menuRow = null }) { Text("Закрыть") }
+            },
+        )
     }
 }
 
@@ -561,31 +781,41 @@ private fun buildRows(
     return result
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SetRowEditor(
     row: RowState,
     maxWeightKg: Double?,
     locked: Boolean,
+    editing: Boolean,
+    onLongPress: () -> Unit,
     onSave: (Double, Int) -> Unit,
 ) {
     val initialWeight = row.savedSet?.weightKg ?: row.ruleRow.plannedWeightKg
     var weight by remember(row.ruleRow.id, row.existingSetId, maxWeightKg, initialWeight) {
         mutableStateOf(initialWeight?.let { formatWeight(it) } ?: "")
     }
-    val initialReps = row.savedSet?.reps ?: row.ruleRow.reps
+    val initialReps = row.savedSet?.reps?.takeIf { it > 0 } ?: row.ruleRow.reps
     var reps by remember(row.ruleRow.id, row.existingSetId, initialReps) {
         mutableStateOf(initialReps.toString())
     }
-    val hasSavedSet = row.existingSetId != null
-    var editing by remember(row.ruleRow.id, row.existingSetId) {
-        mutableStateOf(!hasSavedSet)
-    }
     val fieldsEnabled = !locked && editing
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("set_row_${row.ruleRow.setNumber}")
+            .combinedClickable(
+                enabled = !locked,
+                onClick = {},
+                onLongClick = onLongPress,
+            ),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         Text(
             text = "Подход ${row.ruleRow.setNumber}: " +
                 "${formatWeight(row.ruleRow.percent)}% · ${row.ruleRow.reps}",
             style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.testTag("set_row_label_${row.ruleRow.setNumber}"),
         )
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -609,21 +839,17 @@ private fun SetRowEditor(
                 enabled = fieldsEnabled,
                 modifier = Modifier.weight(1f).testTag("set_reps_${row.ruleRow.setNumber}"),
             )
-            Button(
-                onClick = {
-                    if (hasSavedSet && !editing) {
-                        editing = true
-                    } else {
+            if (!locked && editing) {
+                Button(
+                    onClick = {
                         val w = weight.toDoubleOrNull()
                         val r = reps.toIntOrNull()
-                        if (w != null && r != null) {
+                        if (w != null && r != null && r > 0 && w >= 0.0) {
                             onSave(w, r)
-                            if (hasSavedSet) editing = false
                         }
-                    }
-                },
-                enabled = !locked,
-            ) { Text(if (hasSavedSet && !editing) "Обновить" else "Сохранить") }
+                    },
+                ) { Text("Сохранить") }
+            }
         }
     }
 }

@@ -3,10 +3,12 @@ package com.example.myapplication
 import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.domain.workout.ExerciseMaxPolicy
 import com.example.myapplication.domain.workout.RuleRowView
+import com.example.myapplication.domain.workout.SetCompletionPolicy
 import com.example.myapplication.domain.workout.SessionSetView
 import com.example.myapplication.domain.workout.SetStatusCalculator
 import com.example.myapplication.domain.workout.WeightCalculator
 import com.example.myapplication.domain.workout.WeightStep
+import com.example.myapplication.domain.workout.remainingRestSeconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -129,6 +131,81 @@ class WorkoutCalcTest {
         )
 
         assertNull(recalculated.first().plannedWeightKg)
+    }
+
+    @Test
+    fun setCompletionRequiresAllRuleRowsAndAddedSetsToBeSaved() {
+        val row = RuleRowView(
+            id = 30,
+            setNumber = 1,
+            percent = 70.0,
+            reps = 8,
+            kind = SetKind.CALCULATED,
+            plannedWeightKg = 35.0,
+        )
+
+        assertEquals(false, SetCompletionPolicy.canComplete(listOf(row), emptyList()))
+        assertEquals(
+            true,
+            SetCompletionPolicy.canComplete(
+                listOf(row),
+                listOf(set(kind = SetKind.CALCULATED, reps = 8, target = 8).copy(
+                    progressionRuleRowId = 30,
+                )),
+            ),
+        )
+        assertEquals(
+            false,
+            SetCompletionPolicy.canComplete(
+                listOf(row),
+                listOf(set(kind = SetKind.CALCULATED, reps = 0, target = 8).copy(
+                    progressionRuleRowId = 30,
+                )),
+            ),
+        )
+    }
+
+    @Test
+    fun setCompletionAllowsSavedRowsAndAddedSetsAndEmptyExercise() {
+        val row = RuleRowView(
+            id = 30,
+            setNumber = 1,
+            percent = 70.0,
+            reps = 8,
+            kind = SetKind.CALCULATED,
+            plannedWeightKg = 35.0,
+        )
+        val savedRuleSet = set(kind = SetKind.CALCULATED, reps = 8, target = 8).copy(
+            id = 1,
+            progressionRuleRowId = 30,
+        )
+        val addedSet = set(kind = SetKind.REQUIRED, reps = 10, target = 10).copy(
+            id = 2,
+            progressionRuleRowId = null,
+            setNumber = 2,
+        )
+
+        assertEquals(true, SetCompletionPolicy.canComplete(listOf(row), listOf(savedRuleSet)))
+        assertEquals(
+            true,
+            SetCompletionPolicy.canComplete(listOf(row), listOf(savedRuleSet, addedSet)),
+        )
+        assertEquals(true, SetCompletionPolicy.canComplete(emptyList(), emptyList()))
+        assertEquals(
+            false,
+            SetCompletionPolicy.canComplete(
+                listOf(row),
+                listOf(savedRuleSet, addedSet.copy(reps = 0)),
+            ),
+        )
+    }
+
+    @Test
+    fun restTimerRemainingHandlesZeroAndElapsedTime() {
+        assertEquals(0, remainingRestSeconds(startedAt = 1_000, nowMillis = 2_000, totalSeconds = 0))
+        assertEquals(0, remainingRestSeconds(startedAt = 1_000, nowMillis = 61_000, totalSeconds = 60))
+        assertEquals(30, remainingRestSeconds(startedAt = 1_000, nowMillis = 31_000, totalSeconds = 60))
+        assertEquals(60, remainingRestSeconds(startedAt = 1_000, nowMillis = 1_000, totalSeconds = 60))
     }
 
     private fun set(

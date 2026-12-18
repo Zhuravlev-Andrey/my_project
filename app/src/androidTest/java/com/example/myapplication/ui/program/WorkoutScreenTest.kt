@@ -123,9 +123,59 @@ class WorkoutListScreenTest {
     }
 
     @Test
-    fun tappingExerciseOpensExerciseEntityWithRuleAndMachine() {
+    fun tappingExerciseShowsMachineAndRuleWithoutEditingOrHistory() {
+        var editedExerciseId = 0L
+        setContent(
+            uiState = WorkoutListUiState(
+                workouts = listOf(
+                    WorkoutSummary(
+                        id = 10,
+                        name = "A",
+                        position = 1,
+                        exerciseCount = 1,
+                        isCurrent = true,
+                    ),
+                ),
+                selectedWorkoutId = 10,
+                selectedWorkout = WorkoutDetail(
+                    id = 10,
+                    name = "A",
+                    position = 1,
+                    isCurrent = true,
+                    hasSessions = false,
+                    exercises = listOf(
+                        WorkoutExerciseItem(
+                            id = 5,
+                            exerciseId = 2,
+                            name = "Жим лёжа",
+                            position = 1,
+                            progressionRuleName = "Базовое",
+                            machineName = "Жим Смита",
+                        ),
+                    ),
+                ),
+            ),
+            onEditExercise = { _, exerciseId -> editedExerciseId = exerciseId },
+        )
+
+        composeRule.onNodeWithText("История подходов").assertDoesNotExist()
+        composeRule.onNodeWithText("1. Жим лёжа").assertIsDisplayed()
+        composeRule.onNodeWithText("Правило прогрессии: Базовое").assertDoesNotExist()
+        composeRule.onNodeWithText("Тренажёр: Жим Смита").assertDoesNotExist()
+
+        composeRule.onNodeWithText("1. Жим лёжа").performClick()
+
+        composeRule.onNodeWithText("Правило прогрессии: Базовое").assertIsDisplayed()
+        composeRule.onNodeWithText("Тренажёр: Жим Смита").assertIsDisplayed()
+        composeRule.onNodeWithText("История подходов").assertDoesNotExist()
+        assertEquals(0L, editedExerciseId)
+    }
+
+    @Test
+    fun exerciseEllipsisShowsEditAndRemoveActions() {
         var editedWorkoutId = 0L
         var editedExerciseId = 0L
+        var removedExerciseId = 0L
         setContent(
             uiState = WorkoutListUiState(
                 workouts = listOf(
@@ -160,60 +210,18 @@ class WorkoutListScreenTest {
                 editedWorkoutId = workoutId
                 editedExerciseId = exerciseId
             },
-        )
-
-        composeRule.onNodeWithText("История подходов").assertDoesNotExist()
-        composeRule.onNodeWithText("1. Жим лёжа").assertIsDisplayed()
-        composeRule.onNodeWithText("Базовое").assertIsDisplayed()
-        composeRule.onNodeWithText("Тренажёр: Жим Смита").assertIsDisplayed()
-        composeRule.onNodeWithText("1. Жим лёжа").performClick()
-        assertEquals(10L, editedWorkoutId)
-        assertEquals(2L, editedExerciseId)
-    }
-
-    @Test
-    fun exerciseEllipsisOpensOnlyRemoveAction() {
-        var removedExerciseId = 0L
-        setContent(
-            uiState = WorkoutListUiState(
-                workouts = listOf(
-                    WorkoutSummary(
-                        id = 10,
-                        name = "A",
-                        position = 1,
-                        exerciseCount = 1,
-                        isCurrent = true,
-                    ),
-                ),
-                selectedWorkoutId = 10,
-                selectedWorkout = WorkoutDetail(
-                    id = 10,
-                    name = "A",
-                    position = 1,
-                    isCurrent = true,
-                    hasSessions = false,
-                    exercises = listOf(
-                        WorkoutExerciseItem(
-                            id = 5,
-                            exerciseId = 2,
-                            name = "Жим лёжа",
-                            position = 1,
-                            progressionRuleName = "Базовое",
-                            machineName = "Жим Смита",
-                        ),
-                    ),
-                ),
-            ),
             onRemoveExercise = { removedExerciseId = it },
         )
 
-        composeRule.onNodeWithText("Выше").assertDoesNotExist()
-        composeRule.onNodeWithText("Ниже").assertDoesNotExist()
         composeRule.onNodeWithText("Убрать").assertDoesNotExist()
 
         composeRule.onAllNodesWithText("⋯")[1].performClick()
-        composeRule.onNodeWithText("Убрать").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Редактировать").assertIsDisplayed().performClick()
+        assertEquals(10L, editedWorkoutId)
+        assertEquals(2L, editedExerciseId)
 
+        composeRule.onAllNodesWithText("⋯")[1].performClick()
+        composeRule.onNodeWithText("Убрать").assertIsDisplayed().performClick()
         assertEquals(5L, removedExerciseId)
     }
 
@@ -278,8 +286,8 @@ class WorkoutListScreenTest {
         )
 
         composeRule.onNodeWithText("1. Жим лёжа").assertIsDisplayed()
-        composeRule.onNodeWithText("Базовое").assertIsDisplayed()
-        composeRule.onNodeWithText("Тренажёр: Жим Смита").assertIsDisplayed()
+        composeRule.onNodeWithText("Правило прогрессии: Базовое").assertDoesNotExist()
+        composeRule.onNodeWithText("Тренажёр: Жим Смита").assertDoesNotExist()
         composeRule.onNodeWithText("Добавить упражнение").assertIsDisplayed()
     }
 }

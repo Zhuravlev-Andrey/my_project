@@ -83,7 +83,8 @@ class FakeWorkoutDao : WorkoutDao() {
 
     override suspend fun getRuleName(ruleId: Long): String? = ruleNames[ruleId]
 
-    override suspend fun getRuleRow(id: Long): ProgressionRuleRowEntity? = null
+    override suspend fun getRuleRow(id: Long): ProgressionRuleRowEntity? =
+        ruleRows.values.flatten().firstOrNull { it.id == id }
 
     override suspend fun getLatestMax(exerciseId: Long): ExerciseMaxEntity? =
         latestMax?.takeIf { it.exerciseId == exerciseId }
@@ -129,6 +130,10 @@ class FakeWorkoutDao : WorkoutDao() {
 
     override suspend fun updateSet(set: SessionSetEntity) {
         sessionSets[set.id] = set
+    }
+
+    override suspend fun deleteSet(id: Long) {
+        sessionSets.remove(id)
     }
 
     override suspend fun getPastWeights(exerciseId: Long, excludeSessionId: Long): List<Double> =

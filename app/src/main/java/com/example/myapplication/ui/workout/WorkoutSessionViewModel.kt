@@ -12,6 +12,7 @@ import com.example.myapplication.domain.progression.ProgressionRepository
 import com.example.myapplication.domain.progression.WeightRecommendation
 import com.example.myapplication.domain.workout.RuleRowView
 import com.example.myapplication.domain.workout.SaveSetCommand
+import com.example.myapplication.domain.workout.SetCompletionPolicy
 import com.example.myapplication.domain.workout.WorkoutRepository
 import com.example.myapplication.domain.workout.WorkoutSession
 import kotlinx.coroutines.channels.Channel
@@ -195,7 +196,36 @@ class WorkoutSessionViewModel(
         }
     }
 
+    fun deleteSet(exerciseId: Long, setId: Long?, ruleRowId: Long?) {
+        viewModelScope.launch {
+            workoutRepository.deleteSet(sessionId, exerciseId, setId, ruleRowId)
+                .onSuccess { reload(focusOnId = exerciseId) }
+                .onFailure { _message.value = it.message ?: "Не удалось удалить подход" }
+        }
+    }
+
+    fun updateDescription(exerciseId: Long, description: String) {
+        viewModelScope.launch {
+            workoutRepository.updateExerciseDescription(sessionId, exerciseId, description)
+                .onSuccess { reload(focusOnId = exerciseId) }
+                .onFailure { _message.value = it.message ?: "Не удалось сохранить описание" }
+        }
+    }
+
+    fun selectExercise(exerciseId: Long) {
+        _uiState.value = _uiState.value.copy(focusedExerciseId = exerciseId)
+    }
+
     fun completeExercise(exerciseId: Long, description: String) {
+        val exercise = _uiState.value.session?.exercises?.firstOrNull { it.id == exerciseId }
+        if (exercise == null) {
+            _message.value = "Упражнение не найдено"
+            return
+        }
+        if (!SetCompletionPolicy.canComplete(exercise)) {
+            _message.value = "Сначала сохраните все подходы"
+            return
+        }
         viewModelScope.launch {
             workoutRepository.completeExercise(sessionId, exerciseId, description)
                 .onSuccess {
@@ -223,10 +253,6 @@ class WorkoutSessionViewModel(
                 }
                 .onFailure { _message.value = it.message ?: "Не удалось пропустить упражнение" }
         }
-    }
-
-    fun moveToNextExercise(exerciseId: Long) {
-        reload(focusAfterId = exerciseId)
     }
 
     fun replaceExercise(exerciseId: Long, newExerciseId: Long) {

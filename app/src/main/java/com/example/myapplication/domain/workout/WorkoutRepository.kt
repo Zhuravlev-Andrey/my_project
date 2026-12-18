@@ -13,6 +13,19 @@ interface WorkoutRepository {
 
     suspend fun addSet(sessionId: Long, sessionExerciseId: Long): Result<Unit>
 
+    suspend fun deleteSet(
+        sessionId: Long,
+        sessionExerciseId: Long,
+        setId: Long?,
+        ruleRowId: Long?,
+    ): Result<Unit>
+
+    suspend fun updateExerciseDescription(
+        sessionId: Long,
+        sessionExerciseId: Long,
+        description: String,
+    ): Result<Unit>
+
     suspend fun saveExerciseMax(
         sessionId: Long,
         sessionExerciseId: Long,

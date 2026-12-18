@@ -300,6 +300,7 @@ private fun WorkoutExercises(
     onMoveExercise: (Long, Int) -> Unit,
 ) {
     var menuExercise by remember { mutableStateOf<WorkoutExerciseItem?>(null) }
+    var expandedExerciseId by remember { mutableStateOf<Long?>(null) }
     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
     Text("Упражнения", style = MaterialTheme.typography.titleMedium)
     if (workout.exercises.isEmpty()) {
@@ -333,7 +334,13 @@ private fun WorkoutExercises(
                                 onDragCancel = { dragOffset = 0f },
                             )
                         }
-                        .clickable { onEditExercise(item.exerciseId) },
+                        .clickable {
+                            expandedExerciseId = if (expandedExerciseId == item.id) {
+                                null
+                            } else {
+                                item.id
+                            }
+                        },
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -342,25 +349,29 @@ private fun WorkoutExercises(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "${index + 1}. ${item.name}",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
-                                Text(
-                                    text = item.progressionRuleName ?: "Без правила прогрессии",
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                                if (item.machineName.isNotBlank()) {
-                                    Text(
-                                        text = "Тренажёр: ${item.machineName}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                }
-                            }
+                            Text(
+                                text = "${index + 1}. ${item.name}",
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.weight(1f),
+                            )
                             TextButton(onClick = { menuExercise = item }) {
                                 Text("⋯")
+                            }
+                        }
+                        if (expandedExerciseId == item.id) {
+                            if (item.machineName.isNotBlank()) {
+                                Text(
+                                    text = "Тренажёр: ${item.machineName}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            item.progressionRuleName?.let { ruleName ->
+                                Text(
+                                    text = "Правило прогрессии: $ruleName",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
                             }
                         }
                     }
@@ -375,6 +386,12 @@ private fun WorkoutExercises(
             title = { Text(item.name) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(
+                        onClick = {
+                            menuExercise = null
+                            onEditExercise(item.exerciseId)
+                        },
+                    ) { Text("Редактировать") }
                     TextButton(
                         onClick = {
                             menuExercise = null

@@ -1,12 +1,26 @@
 package com.example.myapplication.ui.workout
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import com.example.myapplication.domain.model.ExerciseStatus
 import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.domain.progression.WeightRecommendation
@@ -18,6 +32,7 @@ import com.example.myapplication.domain.workout.SessionSetView
 import com.example.myapplication.domain.workout.WorkoutSession
 import com.example.myapplication.ui.theme.MyApplicationTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -70,6 +85,45 @@ class WorkoutSessionScreenTest {
         hasWeightGrid: Boolean = true,
         sessionOverride: WorkoutSession? = null,
         focusedExerciseId: Long? = null,
+        restStartedAt: Long? = null,
+        restSeconds: Int? = null,
+        onStopRest: () -> Unit = {},
+        onCompleteExercise: (Long, String) -> Unit = { _, _ -> },
+        onDeleteSet: (Long, Long?, Long?) -> Unit = { _, _, _ -> },
+        onSelectExercise: (Long) -> Unit = {},
+        onUpdateDescription: (Long, String) -> Unit = { _, _ -> },
+    ) {
+        setContentWithCallbacks(
+            onSave = onSave,
+            exerciseHistory = exerciseHistory,
+            recommendations = recommendations,
+            hasWeightGrid = hasWeightGrid,
+            sessionOverride = sessionOverride,
+            focusedExerciseId = focusedExerciseId,
+            restStartedAt = restStartedAt,
+            restSeconds = restSeconds,
+            onStopRest = onStopRest,
+            onCompleteExercise = onCompleteExercise,
+            onDeleteSet = onDeleteSet,
+            onSelectExercise = onSelectExercise,
+            onUpdateDescription = onUpdateDescription,
+        )
+    }
+
+    private fun setContentWithCallbacks(
+        onSave: (SessionExerciseView, RuleRowView, Double, Int, Long?) -> Unit,
+        exerciseHistory: Map<Long, List<ExerciseHistoryEntry>>,
+        recommendations: Map<Long, WeightRecommendation>,
+        hasWeightGrid: Boolean,
+        sessionOverride: WorkoutSession?,
+        focusedExerciseId: Long?,
+        restStartedAt: Long?,
+        restSeconds: Int?,
+        onStopRest: () -> Unit,
+        onCompleteExercise: (Long, String) -> Unit,
+        onDeleteSet: (Long, Long?, Long?) -> Unit,
+        onSelectExercise: (Long) -> Unit,
+        onUpdateDescription: (Long, String) -> Unit,
     ) {
         composeRule.setContent {
             MyApplicationTheme {
@@ -81,8 +135,8 @@ class WorkoutSessionScreenTest {
                     ),
                     message = null,
                     exercises = emptyList(),
-                    restStartedAt = null,
-                    restSeconds = null,
+                    restStartedAt = restStartedAt,
+                    restSeconds = restSeconds,
                     pendingBodyWeight = false,
                     exerciseHistory = exerciseHistory,
                     recommendations = recommendations,
@@ -90,17 +144,66 @@ class WorkoutSessionScreenTest {
                     onSaveSet = onSave,
                     onSaveMax = { _, _ -> },
                     onAddSet = {},
-                    onCompleteExercise = { _, _ -> },
+                    onDeleteSet = onDeleteSet,
+                    onCompleteExercise = onCompleteExercise,
                     onSkipExercise = {},
-                    onNextExercise = {},
                     onAddExercise = {},
+                    onSelectExercise = onSelectExercise,
+                    onUpdateDescription = onUpdateDescription,
                     onReplaceExercise = { _, _ -> },
                     onApplyRecommendation = {},
                     onRejectRecommendation = { _, _ -> },
                     onFinish = {},
                     onSaveBodyWeight = {},
                     onSkipBodyWeight = {},
-                    onStopRest = {},
+                    onStopRest = onStopRest,
+                    onBack = {},
+                )
+            }
+        }
+    }
+
+    private fun setRestContent(
+        startedAt: Long,
+        seconds: Int,
+    ) {
+        composeRule.setContent {
+            MyApplicationTheme {
+                var restStartedAt by remember { mutableStateOf<Long?>(startedAt) }
+                var restSeconds by remember { mutableStateOf<Int?>(seconds) }
+                WorkoutSessionScreen(
+                    uiState = WorkoutSessionUiState(
+                        session = session(),
+                        loading = false,
+                        focusedExerciseId = 10,
+                    ),
+                    message = null,
+                    exercises = emptyList(),
+                    restStartedAt = restStartedAt,
+                    restSeconds = restSeconds,
+                    pendingBodyWeight = false,
+                    exerciseHistory = emptyMap(),
+                    recommendations = emptyMap(),
+                    onMessageShown = {},
+                    onSaveSet = { _, _, _, _, _ -> },
+                    onSaveMax = { _, _ -> },
+                    onAddSet = {},
+                    onDeleteSet = { _, _, _ -> },
+                    onCompleteExercise = { _, _ -> },
+                    onSkipExercise = {},
+                    onAddExercise = {},
+                    onSelectExercise = {},
+                    onUpdateDescription = { _, _ -> },
+                    onReplaceExercise = { _, _ -> },
+                    onApplyRecommendation = {},
+                    onRejectRecommendation = { _, _ -> },
+                    onFinish = {},
+                    onSaveBodyWeight = {},
+                    onSkipBodyWeight = {},
+                    onStopRest = {
+                        restStartedAt = null
+                        restSeconds = null
+                    },
                     onBack = {},
                 )
             }
@@ -134,6 +237,7 @@ class WorkoutSessionScreenTest {
         composeRule.onNodeWithText("Правило: Базовое").assertIsDisplayed()
         composeRule.onNodeWithText("Добавить подход").assertIsDisplayed()
         composeRule.onNodeWithText("Завершить упражнение").assertIsDisplayed()
+        composeRule.onNodeWithText("Перейти к следующему упражнению").assertDoesNotExist()
     }
 
     @Test
@@ -203,13 +307,8 @@ class WorkoutSessionScreenTest {
         composeRule.onNodeWithText("Добавить упражнение").assertIsDisplayed()
     }
 
-    @Test
-    fun savedSetIsLockedUntilUpdatePressed() {
-        var savedWeight = 0.0
-        var savedReps = 0
-        var savedSetId: Long? = null
-        val base = session()
-        val withSavedSet = base.copy(
+    private fun savedSetSession() = session().let { base ->
+        base.copy(
             exercises = base.exercises.map {
                 it.copy(
                     sets = listOf(
@@ -228,8 +327,15 @@ class WorkoutSessionScreenTest {
                 )
             },
         )
+    }
+
+    @Test
+    fun savedSetIsLockedAndEditIsOpenedFromLongPressMenu() {
+        var savedWeight = 0.0
+        var savedReps = 0
+        var savedSetId: Long? = null
         setContent(
-            sessionOverride = withSavedSet,
+            sessionOverride = savedSetSession(),
             onSave = { _, _, weight, reps, setId ->
                 savedWeight = weight
                 savedReps = reps
@@ -239,7 +345,11 @@ class WorkoutSessionScreenTest {
 
         composeRule.onNodeWithTag("set_weight_1").assertIsNotEnabled()
         composeRule.onNodeWithTag("set_reps_1").assertIsNotEnabled()
-        composeRule.onNodeWithText("Обновить").performClick()
+        composeRule.onNodeWithText("Обновить").assertDoesNotExist()
+        composeRule.onNodeWithText("Сохранить").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("set_row_label_1", useUnmergedTree = true).performTouchInput { longClick() }
+        composeRule.onNodeWithText("Изменить/Обновить").assertIsDisplayed().performClick()
 
         composeRule.onNodeWithTag("set_weight_1").assertIsEnabled()
         composeRule.onNodeWithTag("set_reps_1").assertIsEnabled()
@@ -248,6 +358,25 @@ class WorkoutSessionScreenTest {
         assertEquals(35.0, savedWeight, 0.0001)
         assertEquals(8, savedReps)
         assertEquals(7L, savedSetId)
+    }
+
+    @Test
+    fun longPressMenuDeletesSet() {
+        var deletedSetId: Long? = null
+        var deletedRuleRowId: Long? = null
+        setContent(
+            sessionOverride = savedSetSession(),
+            onDeleteSet = { _, setId, ruleRowId ->
+                deletedSetId = setId
+                deletedRuleRowId = ruleRowId
+            },
+        )
+
+        composeRule.onNodeWithTag("set_row_label_1", useUnmergedTree = true).performTouchInput { longClick() }
+        composeRule.onNodeWithText("Удалить").assertIsDisplayed().performClick()
+
+        assertEquals(7L, deletedSetId)
+        assertEquals(30L, deletedRuleRowId)
     }
 
     @Test
@@ -295,5 +424,127 @@ class WorkoutSessionScreenTest {
         composeRule.onNodeWithText(
             "У тренажёра нет сетки весов — расчёт весов и рекомендации недоступны",
         ).assertIsDisplayed()
+    }
+
+    @Test
+    fun cardOrderIsSetsThenActionsThenDescriptionThenHistory() {
+        setContent(
+            exerciseHistory = mapOf(
+                10L to listOf(
+                    ExerciseHistoryEntry(
+                        sessionId = 2,
+                        localDate = "2026-12-10",
+                        startedAt = 1000,
+                        status = null,
+                        sets = emptyList(),
+                    ),
+                ),
+            ),
+        )
+
+        val actionsTop = composeRule.onNodeWithText("Завершить упражнение")
+            .fetchSemanticsNode().boundsInRoot.top
+        val descriptionTop = composeRule.onNodeWithText("Описание")
+            .fetchSemanticsNode().boundsInRoot.top
+        val historyTop = composeRule.onNodeWithText("История подходов")
+            .fetchSemanticsNode().boundsInRoot.top
+        assertTrue(actionsTop < descriptionTop)
+        assertTrue(descriptionTop < historyTop)
+    }
+
+    @Test
+    fun addExerciseOnlyShownOnceInCard() {
+        setContent()
+
+        composeRule.onAllNodesWithText("Добавить упражнение").assertCountEquals(1)
+    }
+
+    @Test
+    fun descriptionSavesAfterExerciseCompleted() {
+        var savedDescription: String? = null
+        val base = session()
+        setContent(
+            sessionOverride = base.copy(
+                exercises = base.exercises.map {
+                    it.copy(status = ExerciseStatus.NORMAL)
+                },
+            ),
+            onUpdateDescription = { _, description -> savedDescription = description },
+        )
+
+        composeRule.onNodeWithTag("exercise_description").assertIsEnabled()
+        composeRule.onNodeWithTag("exercise_description").performTextInput("Правка")
+        composeRule.onNodeWithTag("exercise_description").performImeAction()
+
+        assertEquals("Правка", savedDescription)
+    }
+
+    @Test
+    fun swipeLeftAndRightSwitchesFocusedExercise() {
+        val base = session()
+        val twoExercises = base.copy(
+            exercises = base.exercises + base.exercises.first().copy(
+                id = 11,
+                exerciseId = 6,
+                name = "Тяга",
+                position = 2,
+            ),
+        )
+        val selected = mutableListOf<Long>()
+        setContent(
+            sessionOverride = twoExercises,
+            focusedExerciseId = 10,
+            onSelectExercise = { selected += it },
+        )
+
+        composeRule.onNodeWithTag("session_content").performTouchInput { swipeLeft() }
+        composeRule.waitForIdle()
+        assertTrue(11L in selected)
+
+        composeRule.onNodeWithTag("session_content").performTouchInput { swipeRight() }
+        composeRule.waitForIdle()
+        assertTrue(10L in selected)
+    }
+
+    @Test
+    fun restTimerShowsModalAndSkipsIt() {
+        var stopped = false
+        setContent(
+            restStartedAt = System.currentTimeMillis(),
+            restSeconds = 60,
+            onStopRest = { stopped = true },
+        )
+
+        composeRule.onNodeWithTag("rest_timer_modal").assertIsDisplayed()
+        composeRule.onNodeWithTag("rest_timer_banner").assertDoesNotExist()
+        composeRule.onNodeWithText("Пропустить отдых").performClick()
+        assertTrue(stopped)
+    }
+
+    @Test
+    fun tappingOutsideHidesModalAndShowsBannerWithSameRemaining() {
+        setContent(
+            restStartedAt = System.currentTimeMillis(),
+            restSeconds = 60,
+        )
+
+        composeRule.onNodeWithTag("rest_timer_modal").assertIsDisplayed()
+        composeRule.onNodeWithTag("session_content").performTouchInput { click(Offset(2f, 2f)) }
+
+        composeRule.onNodeWithTag("rest_timer_modal").assertDoesNotExist()
+        composeRule.onNodeWithTag("rest_timer_banner").assertIsDisplayed()
+        composeRule.onNodeWithText("Отдых:", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun restTimerDisappearsAtZero() {
+        setRestContent(
+            startedAt = System.currentTimeMillis() - 61_000,
+            seconds = 60,
+        )
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("rest_timer_modal").assertDoesNotExist()
+        composeRule.onNodeWithTag("rest_timer_banner").assertDoesNotExist()
     }
 }

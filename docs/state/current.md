@@ -1,6 +1,6 @@
 # Текущее состояние
 
-Обновлено: 2026-12-17.
+Обновлено: 2026-12-18.
 
 ## Этап
 
@@ -70,6 +70,20 @@ Change `12-refine-workout-session` реализован 2026-12-17: явный �
 часть R-54; проверен (`build`, `lintDebug`, `test`, `connectedDebugAndroidTest` — 81 тест),
 спеки `workout` и `history` синхронизированы и change заархивирован в
 `openspec/changes/archive/2026-12-17-12-refine-workout-session/`.
+Change `13-refine-workout-screen` реализован 2026-12-18: порядок карточки упражнения (подходы →
+«Завершить упражнение»/«Добавить упражнение» → описание → история), запрет завершения с
+несохранёнными подходами на уровнях ViewModel и репозитория (`SetCompletionPolicy`), редактируемое
+описание после завершения упражнения, свайп между упражнениями через `HorizontalPager` без кнопки
+перехода, модальный таймер отдыха с автоскрытием и возвратом к баннеру по касанию вне окна, карточка
+упражнения в тренировке с раскрытием тренажёра и правила по тапу и редактированием в «⋯», меню по
+долгому нажатию на подход с «Изменить/Обновить» и «Удалить»; R-86 добавлено в
+`docs/product/decisions.md`; JVM-тесты (`WorkoutCalcTest`, `WorkoutRepositoryImplTest`,
+`WorkoutSessionViewModelTest`) и Compose-тесты (`WorkoutSessionScreenTest`, `WorkoutScreenTest`)
+обновлены; `build`, `lintDebug`, `test`, `compileDebugAndroidTestKotlin`,
+`connectedDebugAndroidTest` (94 теста, 0 падений) и `openspec validate
+13-refine-workout-screen --strict --no-interactive` зелёные; спеки `workout` и `history`
+синхронизированы, change заархивирован в
+`openspec/changes/archive/2026-12-18-13-refine-workout-screen/`.
 
 ## Фокус
 
@@ -89,7 +103,7 @@ Change `12-refine-workout-session` реализован 2026-12-17: явный �
 
 - Этапы 0–1 закрыты 2026-11-25; этап 2 закрыт 2026-12-03; этап 3 закрыт 2026-12-09; этап 4 закрыт
   2026-12-10; этап 5 закрыт 2026-12-10.
-- Решения владельца R-01…R-85 зафиксированы в `docs/product/decisions.md`; открытых вопросов
+- Решения владельца R-01…R-86 зафиксированы в `docs/product/decisions.md`; открытых вопросов
   уровня MVP нет (`docs/state/open-questions.md`).
 - 23 user stories (`docs/product/user-stories.md`), FR-01…FR-33, 7 use cases, ADR-001…ADR-036
   и диаграммы.
@@ -223,8 +237,9 @@ Change `12-refine-workout-session` реализован 2026-12-17: явный �
   (`MachineListScreenTest`, `ExerciseListScreenTest`, `MachineDetailScreenTest`,
   `ExerciseDetailScreenTest`, `RuleListScreenTest`, `RuleDetailScreenTest`, `WorkoutScreenTest`);
   `build`, `lintDebug`, `test`, `connectedDebugAndroidTest` зелёные на эмуляторе API 37.
-- OpenSpec: схема `spec-driven`, активный change `12-refine-workout-session`
-  (`11-unify-entity-ux` заархивирован), реализовано 7 спек
+- OpenSpec: схема `spec-driven`, активные changes `14-rework-entity-deletion`,
+  `15-start-any-workout`, `16-remove-replace-exercise` (запланированы);
+  `13-refine-workout-screen` и `12-refine-workout-session` заархивированы, реализовано 7 спек
   (`catalog`, `program`, `workout`, `history`, `progression`, `app-quality`, `navigation`);
   `00-add-walking-skeleton`
   заархивирован в `openspec/changes/archive/2026-12-10-00-add-walking-skeleton/`,
@@ -238,7 +253,9 @@ Change `12-refine-workout-session` реализован 2026-12-17: явный �
   `08-single-reps-per-set` — в `openspec/changes/archive/2026-12-16-08-single-reps-per-set/`,
   `09-refine-progression-rules` — в `openspec/changes/archive/2026-12-16-09-refine-progression-rules/`,
   `10-refine-weight-grid` — в `openspec/changes/archive/2026-12-16-10-refine-weight-grid/`,
-  `11-unify-entity-ux` — в `openspec/changes/archive/2026-12-17-11-unify-entity-ux/`.
+  `11-unify-entity-ux` — в `openspec/changes/archive/2026-12-17-11-unify-entity-ux/`,
+  `12-refine-workout-session` — в `openspec/changes/archive/2026-12-17-12-refine-workout-session/`,
+  `13-refine-workout-screen` — в `openspec/changes/archive/2026-12-18-13-refine-workout-screen/`.
 
 ## Блокеры и известные проблемы
 

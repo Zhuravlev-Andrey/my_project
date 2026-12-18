@@ -193,6 +193,19 @@ class WorkoutListViewModelTest {
         override suspend fun addSet(sessionId: Long, sessionExerciseId: Long): Result<Unit> =
             Result.success(Unit)
 
+        override suspend fun deleteSet(
+            sessionId: Long,
+            sessionExerciseId: Long,
+            setId: Long?,
+            ruleRowId: Long?,
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun updateExerciseDescription(
+            sessionId: Long,
+            sessionExerciseId: Long,
+            description: String,
+        ): Result<Unit> = Result.success(Unit)
+
         override suspend fun saveExerciseMax(
             sessionId: Long,
             sessionExerciseId: Long,

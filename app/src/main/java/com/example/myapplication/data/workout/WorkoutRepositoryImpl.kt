@@ -17,6 +17,7 @@ import com.example.myapplication.domain.workout.RuleRowView
 import com.example.myapplication.domain.workout.SaveSetCommand
 import com.example.myapplication.domain.workout.SessionExerciseView
 import com.example.myapplication.domain.workout.SessionSetView
+import com.example.myapplication.domain.workout.SetCompletionPolicy
 import com.example.myapplication.domain.workout.WeightStep
 import com.example.myapplication.domain.workout.WorkoutRepository
 import com.example.myapplication.domain.workout.WorkoutSession
@@ -98,7 +99,13 @@ class WorkoutRepositoryImpl(
         val ruleExerciseId = sessionExercise.replacedExerciseId ?: sessionExercise.exerciseId
         val ruleOwner = workoutDao.getExercise(ruleExerciseId)
         val ruleId = ruleOwner?.progressionRuleId
+        val hiddenRuleRowIds = sets
+            .filter { it.isHiddenRuleRowMarker() }
+            .mapNotNull { it.progressionRuleRowId }
+            .toSet()
+        val visibleSets = sets.filterNot { it.isHiddenRuleRowMarker() }
         val ruleRows = ruleId?.let { workoutDao.getRuleRows(it) }.orEmpty()
+            .filter { it.id !in hiddenRuleRowIds }
         val ruleName = ruleId?.let { workoutDao.getRuleName(it) }
         val latestMax = workoutDao.getLatestMax(sessionExercise.exerciseId)
         val maxWeight = latestMax?.weightKg
@@ -106,11 +113,11 @@ class WorkoutRepositoryImpl(
         val computedStatus = if (
             sessionExercise.status == null &&
             !sessionExercise.skipped &&
-            sets.any { it.reps > 0 }
+            visibleSets.any { it.reps > 0 }
         ) {
             progressionRepository.statusFor(
                 exerciseId = sessionExercise.exerciseId,
-                currentSets = sets.map { it.toProgressionSet() },
+                currentSets = visibleSets.map { it.toProgressionSet() },
                 excludeSessionId = sessionId,
             )
         } else {
@@ -147,7 +154,7 @@ class WorkoutRepositoryImpl(
                 grid = grid,
                 baseWeightKg = baseWeight,
             ),
-            sets = sets.map { it.toView() },
+            sets = visibleSets.map { it.toView() },
             pastWeights = pastWeights,
         )
     }
@@ -192,6 +199,65 @@ class WorkoutRepositoryImpl(
                 weightKg = 0.0,
                 reps = 0,
             ),
+        )
+    }
+
+    override suspend fun deleteSet(
+        sessionId: Long,
+        sessionExerciseId: Long,
+        setId: Long?,
+        ruleRowId: Long?,
+    ): Result<Unit> = runCatching {
+        ensureSessionEditable(sessionId)
+        val sessionExercise = workoutDao.getSessionExercise(sessionExerciseId)
+            ?: throw IllegalArgumentException("Упражнение не найдено")
+        if (sessionExercise.sessionId != sessionId) {
+            throw IllegalArgumentException("Упражнение не найдено")
+        }
+        val sets = workoutDao.getSetsForExercise(sessionExerciseId)
+        if (ruleRowId == null) {
+            val targetId = setId ?: throw IllegalArgumentException("Подход не найден")
+            val target = sets.firstOrNull { it.id == targetId }
+                ?: throw IllegalArgumentException("Подход не найден")
+            workoutDao.deleteSet(target.id)
+        } else {
+            val ruleRow = workoutDao.getRuleRow(ruleRowId)
+            val existing = sets.firstOrNull { it.progressionRuleRowId == ruleRowId }
+                ?: ruleRow?.let { row -> sets.firstOrNull { it.setNumber == row.setNumber } }
+            if (existing != null) {
+                workoutDao.updateSet(existing.copy(weightKg = -1.0, reps = 0))
+            } else {
+                val row = ruleRow ?: throw IllegalArgumentException("Подход не найден")
+                workoutDao.insertSet(
+                    SessionSetEntity(
+                        sessionExerciseId = sessionExerciseId,
+                        progressionRuleRowId = row.id,
+                        setNumber = row.setNumber,
+                        kind = row.kind,
+                        targetReps = row.reps,
+                        plannedPercent = row.percent,
+                        plannedWeightKg = null,
+                        weightKg = -1.0,
+                        reps = 0,
+                    ),
+                )
+            }
+        }
+    }
+
+    override suspend fun updateExerciseDescription(
+        sessionId: Long,
+        sessionExerciseId: Long,
+        description: String,
+    ): Result<Unit> = runCatching {
+        ensureSessionEditable(sessionId)
+        val sessionExercise = workoutDao.getSessionExercise(sessionExerciseId)
+            ?: throw IllegalArgumentException("Упражнение не найдено")
+        if (sessionExercise.sessionId != sessionId) {
+            throw IllegalArgumentException("Упражнение не найдено")
+        }
+        workoutDao.updateSessionExercise(
+            sessionExercise.copy(description = description.trim().ifBlank { null }),
         )
     }
 
@@ -245,7 +311,34 @@ class WorkoutRepositoryImpl(
         ensureSessionEditable(sessionId)
         val sessionExercise = workoutDao.getSessionExercise(sessionExerciseId)
             ?: throw IllegalArgumentException("Упражнение не найдено")
+        if (sessionExercise.sessionId != sessionId) {
+            throw IllegalArgumentException("Упражнение не найдено")
+        }
+        val markers = workoutDao.getSetsForExercise(sessionExerciseId)
+            .filter { it.isHiddenRuleRowMarker() }
+        val hiddenRuleRowIds = markers.mapNotNull { it.progressionRuleRowId }.toSet()
         val sets = workoutDao.getSetsForExercise(sessionExerciseId)
+            .filterNot { it.isHiddenRuleRowMarker() }
+        val ruleExerciseId = sessionExercise.replacedExerciseId ?: sessionExercise.exerciseId
+        val ruleId = workoutDao.getExercise(ruleExerciseId)?.progressionRuleId
+        val ruleRows = ruleId?.let { workoutDao.getRuleRows(it) }.orEmpty()
+            .filter { it.id !in hiddenRuleRowIds }
+        val completionAllowed = SetCompletionPolicy.canComplete(
+            ruleRows = ruleRows.map { row ->
+                RuleRowView(
+                    id = row.id,
+                    setNumber = row.setNumber,
+                    percent = row.percent,
+                    reps = row.reps,
+                    kind = row.kind,
+                    plannedWeightKg = null,
+                )
+            },
+            sets = sets.map { it.toView() },
+        )
+        if (!completionAllowed) {
+            throw IllegalStateException("Сначала сохраните все подходы")
+        }
         val status = progressionRepository.statusFor(
             exerciseId = sessionExercise.exerciseId,
             currentSets = sets.map { it.toProgressionSet() },
@@ -348,6 +441,9 @@ class WorkoutRepositoryImpl(
     private fun localDate(timestamp: Long): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(timestamp))
 }
+
+private fun SessionSetEntity.isHiddenRuleRowMarker(): Boolean =
+    progressionRuleRowId != null && reps <= 0 && weightKg < 0.0
 
 private fun SessionSetEntity.toProgressionSet(): ProgressionSet = ProgressionSet(
     setNumber = setNumber,
