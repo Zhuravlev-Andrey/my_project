@@ -434,7 +434,7 @@ private fun ExerciseCard(
             if (exercise.baseWeightKg > 0.0 && exercise.hasWeightGrid) {
                 Text(
                     "У тренажёра базовый вес ${formatWeight(exercise.baseWeightKg)} кг; " +
-                        "сетка указана без него",
+                        "в расчёте веса не участвует",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

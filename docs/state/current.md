@@ -4,6 +4,16 @@
 
 ## Этап
 
+Этап 8 «Подготовка к релизу» — `done` 2026-12-18: подготовлены артефакты релиза
+(`docs/release/`), release-подпись через внешние свойства, `assembleRelease`/`bundleRelease`,
+брендированные иконки и графика магазина; процесс релиза и откат описаны в
+`docs/architecture/tech-context.md`. Решением R-90 MVP-релиз — подписанный release APK для
+установки вручную; публикация в Google Play и Play-бета вынесены после MVP. Release-keystore
+создан вне репозитория, подписанный APK собран и проверен владельцем на M2007J3SG (Android 12);
+по итогам проверки выполнен change `18-fix-weight-calculation` (расчёт веса без базового веса,
+R-91, ADR-039). Ручные проверки API 24, живого TalkBack и замера прокрутки остаются в
+известных проблемах (см. `docs/state/testing-report.md`).
+
 Этап 7 «Тестирование и качество» — `done` 2026-12-18; change
 `17-testing-and-quality` реализован, проверен и заархивирован в
 `openspec/changes/archive/2026-12-18-17-testing-and-quality/`. Этап 6 «Разработка MVP по change-ам» — `done` 2026-12-13; все change-и MVP
@@ -27,7 +37,11 @@ Change `07-flatten-programs-to-workouts` реализован 2026-12-15: про
 
 ## Активные changes
 
-Активных changes нет. Этап 7 / `17-testing-and-quality` заархивирован 2026-12-18 в
+Активных changes нет. Этап 8 подготовил релизные документы, конфигурацию подписи и ассеты;
+по итогам ручной проверки release APK выполнен change `18-fix-weight-calculation`
+(расчёт веса без базового веса, R-91, ADR-039) и заархивирован в
+`openspec/changes/archive/2026-12-18-18-fix-weight-calculation/`. Этап 7 /
+`17-testing-and-quality` заархивирован 2026-12-18 в
 `openspec/changes/archive/2026-12-18-17-testing-and-quality/`: E2E-сценарии
 (`WorkoutCycleE2ETest`, `SessionRecoveryAndHistoryDeletionE2ETest`), a11y-аудит и контраст
 WCAG AA, policy-тесты безопасности, `PerformanceSmokeTest`, отчёт
@@ -129,6 +143,13 @@ validate 16-remove-replace-exercise --strict --no-interactive` зелёные; �
 
 ## Фокус
 
+Change `18-fix-weight-calculation` реализован 2026-12-18 по итогам ручной проверки release APK
+на телефоне: расчётный вес считается как процент от максимума, округлённый до ближайшей ступени
+сетки (при равенстве — вверх), без вычитания и прибавления базового веса; пример владельца
+(максимум 50, сетка 10–50, база 5, 25/50/100 %) даёт 10/30/50. Поле «Базовый вес» оставлено
+справочным; R-91, ADR-039; спека `workout` синхронизирована; JVM- и Compose-тесты обновлены;
+подписанный release APK пересобран.
+
 Этап 6 завершён по объёму: все change-и MVP заархивированы. `01-add-catalog` и `02-add-program`
 доведены до конца: справочники, программы, тренировки-шаблоны, состав и порядок упражнений,
 текущая тренировка, удаление программы с историей; changes заархивированы. `03-add-workout`
@@ -142,14 +163,18 @@ validate 16-remove-replace-exercise --strict --no-interactive` зелёные; �
 качество» закрыт 2026-12-18: change `17-testing-and-quality` заархивирован, отчёт —
 `docs/state/testing-report.md`; Exit-критерий по автоматизированным проверкам выполнен,
 ручные пункты матрицы (API 24, живой TalkBack, прокрутка на реальном устройстве) остаются в
-известных проблемах. Следующий этап — 8 «Подготовка к релизу».
+известных проблемах. Этап 8 «Подготовка к релизу» начат 2026-12-18: артефакты
+`docs/release/` (чек-лист, политика, условия, FAQ, листинг, бета-отчёт, коммуникации,
+ассеты), release-подпись из внешних `RELEASE_*` и `bundleRelease`, брендированные иконки;
+R-90: MVP-релиз — подписанный release APK, Google Play и Play-бета — после MVP; остались
+release-keystore, проверка APK и ручные проверки этапа 7.
 
 ## Что есть в проекте
 
 - Этапы 0–1 закрыты 2026-11-25; этап 2 закрыт 2026-12-03; этап 3 закрыт 2026-12-09; этап 4 закрыт
   2026-12-10; этап 5 закрыт 2026-12-10.
-- Решения владельца R-01…R-89 зафиксированы в `docs/product/decisions.md`; открытых вопросов
-  уровня MVP нет (`docs/state/open-questions.md`).
+- Решения владельца R-01…R-90 зафиксированы в `docs/product/decisions.md`; открытых вопросов
+  уровня MVP нет; Q-37…Q-41 перенесены после MVP (`docs/state/open-questions.md`).
 - 23 user stories (`docs/product/user-stories.md`), FR-01…FR-33, 7 use cases, ADR-001…ADR-038
   и диаграммы.
 - Архитектура: одномодульная MVVM + UDF, ручной DI; Room-схема v6 (13 таблиц), снимки истории,
@@ -161,6 +186,17 @@ validate 16-remove-replace-exercise --strict --no-interactive` зелёные; �
   `session_set.rir` убран из MVP; в подходе одно целевое число повторов (`reps`/`target_reps`, ADR-035);
   удаление упражнения и тренировки сохраняет историю (ADR-037); замена упражнения удалена
   (R-89, ADR-038).
+- Этап 8 (2026-12-18, закрыт): `docs/release/` — чек-лист релиза, политика конфиденциальности,
+  условия использования, справка/FAQ, листинг Google Play с Data Safety, план коммуникации,
+  план/отчёт закрытой беты, иконка 512×512 и feature graphic; `app/build.gradle.kts` — release-
+  подпись из внешних `RELEASE_*` без секретов в репозитории, `./gradlew assembleRelease` и
+  `bundleRelease`; брендированные adaptive/legacy-иконки; `tech-context.md` — production,
+  процесс релиза, откат, мониторинг и версионирование; `README.md` актуализирован. R-90:
+  MVP-релиз — подписанный release APK; Google Play (аккаунт, AAB, листинг, скриншоты, ревью,
+  Play-бета) и закрытая бета перенесены после MVP; материалы для них подготовлены заранее.
+  Change `18-fix-weight-calculation` (2026-12-18): расчёт веса без базового веса (R-91,
+  ADR-039), спека `workout` обновлена, архив —
+  `openspec/changes/archive/2026-12-18-18-fix-weight-calculation/`.
 - Этап 5 (2026-12-10): подключены Room 2.8.5 + KSP, схема v1 из 13 таблиц экспортируется в
   `app/schemas/…/1.json`; `AppContainer` (ручной DI) в `MyApplication`; сквозной срез
   `MainActivity → AppNavHost → MachineListScreen` → `MachineListViewModel` → `MachineRepository` →
@@ -314,7 +350,9 @@ validate 16-remove-replace-exercise --strict --no-interactive` зелёные; �
   `openspec/changes/archive/2026-12-18-14-rework-entity-deletion/`,
   `15-start-any-workout` — в `openspec/changes/archive/2026-12-18-15-start-any-workout/`,
   `16-remove-replace-exercise` — в
-  `openspec/changes/archive/2026-12-18-16-remove-replace-exercise/`.
+  `openspec/changes/archive/2026-12-18-16-remove-replace-exercise/`,
+  `18-fix-weight-calculation` — в
+  `openspec/changes/archive/2026-12-18-18-fix-weight-calculation/`.
 
 ## Блокеры и известные проблемы
 
@@ -348,10 +386,19 @@ validate 16-remove-replace-exercise --strict --no-interactive` зелёные; �
   на реальном устройстве; baseline profile отложен (требует отдельного benchmark-модуля и
   пересмотра ADR-007, подтверждённой проблемы холодного старта нет).
 - Известные проблемы и матрица ручной проверки подробно — `docs/state/testing-report.md`.
+- Этап 8: MVP-релиз — подписанный release APK, проверенный владельцем на
+  M2007J3SG (Android 12), расчёт веса исправлен (`18-fix-weight-calculation`). Публикация в
+  Google Play и закрытая бета вынесены после MVP (R-90); вопросы Q-37…Q-41 (applicationId,
+  контакты/оператор, URL политики, Play Console, бета) не блокируют MVP-релиз;
+  `docs/release/beta-report.md` не заполнен. Ручные проверки API 24, живого TalkBack и замера
+  прокрутки на реальном устройстве остаются в известных проблемах этапа 7.
 
 ## Следующие шаги
 
-1. Перейти к этапу 8 «Подготовка к релизу» по roadmap; ручные проверки матрицы (API 24, живой
-   TalkBack, прокрутка на реальном устройстве) выполнить до релиза; при подтверждённой проблеме
+1. Этап 8 закрыт; MVP-релиз — подписанный APK `app/build/outputs/apk/release/app-release.apk`.
+   Переход к этапу 9 «Запуск»: распространение APK/использование владельцем и мониторинг
+   замечаний; публикация в Google Play, бета и Q-37…Q-41 — после MVP (R-90).
+2. При необходимости выполнить оставшиеся ручные проверки из известных проблем: API 24, живой
+   TalkBack, замер прокрутки на реальном устройстве; при подтверждённой проблеме
    производительности — отдельный change по baseline profile.
-2. По отдельной команде — commit изменений.
+3. По отдельной команде — commit изменений.

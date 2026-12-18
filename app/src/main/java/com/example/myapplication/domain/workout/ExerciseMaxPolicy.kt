@@ -13,11 +13,10 @@ object ExerciseMaxPolicy {
         rows: List<RuleRowView>,
         maxWeightKg: Double?,
         grid: List<WeightStep>,
-        baseWeightKg: Double,
     ): List<RuleRowView> = rows.map { row ->
         row.copy(
             plannedWeightKg = maxWeightKg?.let {
-                WeightCalculator.calculateWeight(row.percent, it, grid, baseWeightKg)
+                WeightCalculator.calculateWeight(row.percent, it, grid)
             },
         )
     }

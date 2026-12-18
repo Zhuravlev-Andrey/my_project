@@ -151,7 +151,6 @@ class WorkoutRepositoryImpl(
                 },
                 maxWeightKg = maxWeight,
                 grid = grid,
-                baseWeightKg = baseWeight,
             ),
             sets = visibleSets.map { it.toView() },
             pastWeights = pastWeights,
