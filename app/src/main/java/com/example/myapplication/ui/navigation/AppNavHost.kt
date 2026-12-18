@@ -434,7 +434,6 @@ private fun WorkoutSessionRoute(
         onSelectExercise = viewModel::selectExercise,
         onUpdateDescription = viewModel::updateDescription,
         onDeleteSet = viewModel::deleteSet,
-        onReplaceExercise = viewModel::replaceExercise,
         onApplyRecommendation = viewModel::applyRecommendation,
         onRejectRecommendation = viewModel::rejectRecommendation,
         onFinish = viewModel::finishSession,

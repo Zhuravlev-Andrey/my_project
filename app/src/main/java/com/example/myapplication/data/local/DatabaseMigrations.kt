@@ -236,6 +236,44 @@ object DatabaseMigrations {
         }
     }
 
+    val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `session_exercise_new` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`session_id` INTEGER NOT NULL, " +
+                    "`exercise_id` INTEGER, " +
+                    "`position` INTEGER NOT NULL, " +
+                    "`exercise_name` TEXT NOT NULL, " +
+                    "`description` TEXT, " +
+                    "`status` TEXT, " +
+                    "`skipped` INTEGER NOT NULL DEFAULT 0, " +
+                    "FOREIGN KEY(`session_id`) REFERENCES `session`(`id`) " +
+                    "ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                    "FOREIGN KEY(`exercise_id`) REFERENCES `exercise`(`id`) " +
+                    "ON UPDATE NO ACTION ON DELETE SET NULL )",
+            )
+            db.execSQL(
+                "INSERT INTO `session_exercise_new` " +
+                    "(`id`, `session_id`, `exercise_id`, `position`, `exercise_name`, " +
+                    "`description`, `status`, `skipped`) " +
+                    "SELECT `id`, `session_id`, `exercise_id`, `position`, `exercise_name`, " +
+                    "`description`, `status`, `skipped` FROM `session_exercise`",
+            )
+            db.execSQL("DROP TABLE `session_exercise`")
+            db.execSQL("ALTER TABLE `session_exercise_new` RENAME TO `session_exercise`")
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                    "`index_session_exercise_session_id_position` " +
+                    "ON `session_exercise` (`session_id`, `position`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_session_exercise_exercise_id` " +
+                    "ON `session_exercise` (`exercise_id`)",
+            )
+        }
+    }
+
     val ALL: Array<Migration> =
-        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 }

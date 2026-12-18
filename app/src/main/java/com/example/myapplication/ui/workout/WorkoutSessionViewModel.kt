@@ -255,14 +255,6 @@ class WorkoutSessionViewModel(
         }
     }
 
-    fun replaceExercise(exerciseId: Long, newExerciseId: Long) {
-        viewModelScope.launch {
-            workoutRepository.replaceExercise(sessionId, exerciseId, newExerciseId)
-                .onSuccess { refresh() }
-                .onFailure { _message.value = it.message ?: "Не удалось заменить упражнение" }
-        }
-    }
-
     fun finishSession() {
         viewModelScope.launch { finishSessionInternal() }
     }

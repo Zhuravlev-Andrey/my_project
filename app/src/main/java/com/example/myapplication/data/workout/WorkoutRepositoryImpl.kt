@@ -95,9 +95,7 @@ class WorkoutRepositoryImpl(
         val grid = machine?.let { workoutDao.getWeightOptions(it.id) }.orEmpty()
             .map { WeightStep(it.id, it.valueKg, it.position) }
         val baseWeight = machine?.baseWeightKg ?: 0.0
-        val ruleExerciseId = sessionExercise.replacedExerciseId ?: exerciseId
-        val ruleOwner = ruleExerciseId?.let { workoutDao.getExercise(it) }
-        val ruleId = ruleOwner?.progressionRuleId
+        val ruleId = exercise?.progressionRuleId
         val hiddenRuleRowIds = sets
             .filter { it.isHiddenRuleRowMarker() }
             .mapNotNull { it.progressionRuleRowId }
@@ -134,7 +132,6 @@ class WorkoutRepositoryImpl(
             status = sessionExercise.status,
             computedStatus = computedStatus,
             skipped = sessionExercise.skipped,
-            replacedExerciseId = sessionExercise.replacedExerciseId,
             restSeconds = exercise?.restSeconds ?: 60,
             machineId = machine?.id ?: 0L,
             baseWeightKg = baseWeight,
@@ -325,8 +322,7 @@ class WorkoutRepositoryImpl(
             .filterNot { it.isHiddenRuleRowMarker() }
         val exerciseId = sessionExercise.exerciseId
             ?: throw IllegalStateException("Упражнение удалено из справочника")
-        val ruleExerciseId = sessionExercise.replacedExerciseId ?: exerciseId
-        val ruleId = workoutDao.getExercise(ruleExerciseId)?.progressionRuleId
+        val ruleId = workoutDao.getExercise(exerciseId)?.progressionRuleId
         val ruleRows = ruleId?.let { workoutDao.getRuleRows(it) }.orEmpty()
             .filter { it.id !in hiddenRuleRowIds }
         val completionAllowed = SetCompletionPolicy.canComplete(
@@ -364,30 +360,6 @@ class WorkoutRepositoryImpl(
         ensureSessionEditable(sessionExercise.sessionId)
         workoutDao.updateSessionExercise(
             sessionExercise.copy(skipped = true, status = null),
-        )
-    }
-
-    override suspend fun replaceExercise(
-        sessionId: Long,
-        sessionExerciseId: Long,
-        newExerciseId: Long,
-    ): Result<Unit> = runCatching {
-        ensureSessionEditable(sessionId)
-        val sessionExercise = workoutDao.getSessionExercise(sessionExerciseId)
-            ?: throw IllegalArgumentException("Упражнение не найдено")
-        val newExercise = workoutDao.getExercise(newExerciseId)
-            ?: throw IllegalArgumentException("Упражнение не найдено")
-        val currentExerciseId = sessionExercise.exerciseId
-            ?: throw IllegalStateException("Упражнение удалено из справочника")
-        val replacedId = sessionExercise.replacedExerciseId ?: currentExerciseId
-        workoutDao.updateSessionExercise(
-            sessionExercise.copy(
-                exerciseId = newExercise.id,
-                exerciseName = newExercise.name,
-                replacedExerciseId = replacedId,
-                skipped = false,
-                status = null,
-            ),
         )
     }
 

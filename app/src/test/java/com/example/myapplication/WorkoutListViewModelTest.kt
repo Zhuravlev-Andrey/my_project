@@ -251,12 +251,6 @@ class WorkoutListViewModelTest {
         override suspend fun skipExercise(sessionExerciseId: Long): Result<Unit> =
             Result.success(Unit)
 
-        override suspend fun replaceExercise(
-            sessionId: Long,
-            sessionExerciseId: Long,
-            newExerciseId: Long,
-        ): Result<Unit> = Result.success(Unit)
-
         override suspend fun finishSession(
             sessionId: Long,
         ): Result<com.example.myapplication.domain.workout.FinishSessionResult> =

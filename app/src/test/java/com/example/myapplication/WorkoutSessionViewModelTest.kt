@@ -374,7 +374,6 @@ class WorkoutSessionViewModelTest {
         description = "",
         status = null,
         skipped = false,
-        replacedExerciseId = null,
         restSeconds = 60,
         machineId = 1,
         baseWeightKg = 7.0,
@@ -464,11 +463,6 @@ class WorkoutSessionViewModelTest {
             onSkip(sessionExerciseId)
             return Result.success(Unit)
         }
-        override suspend fun replaceExercise(
-            sessionId: Long,
-            sessionExerciseId: Long,
-            newExerciseId: Long,
-        ): Result<Unit> = Result.success(Unit)
 
         override suspend fun finishSession(sessionId: Long): Result<FinishSessionResult> {
             finishCount++

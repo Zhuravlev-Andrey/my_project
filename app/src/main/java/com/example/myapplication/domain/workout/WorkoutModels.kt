@@ -39,7 +39,6 @@ data class SessionExerciseView(
     val status: ExerciseStatus?,
     val computedStatus: ExerciseStatus? = null,
     val skipped: Boolean,
-    val replacedExerciseId: Long?,
     val restSeconds: Int,
     val machineId: Long,
     val baseWeightKg: Double,

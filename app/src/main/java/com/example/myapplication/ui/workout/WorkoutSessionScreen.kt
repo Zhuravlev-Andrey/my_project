@@ -100,7 +100,6 @@ fun WorkoutSessionScreen(
     onAddExercise: (Long) -> Unit,
     onSelectExercise: (Long) -> Unit,
     onUpdateDescription: (Long, String) -> Unit,
-    onReplaceExercise: (Long, Long) -> Unit,
     onApplyRecommendation: (Long) -> Unit,
     onRejectRecommendation: (Long, Long) -> Unit,
     onFinish: () -> Unit,
@@ -111,7 +110,6 @@ fun WorkoutSessionScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    var replaceTarget by remember { mutableStateOf<SessionExerciseView?>(null) }
     var showAddExercise by remember { mutableStateOf(false) }
 
     LaunchedEffect(message) {
@@ -262,7 +260,6 @@ fun WorkoutSessionScreen(
                                     onSkipExercise = onSkipExercise,
                                     onAddExercise = { showAddExercise = true },
                                     onUpdateDescription = onUpdateDescription,
-                                    onReplace = { replaceTarget = current },
                                     onApplyRecommendation = {
                                         onApplyRecommendation(current.exerciseId)
                                     },
@@ -283,18 +280,6 @@ fun WorkoutSessionScreen(
                 }
             }
         }
-    }
-
-    replaceTarget?.let { target ->
-        ReplaceExerciseDialog(
-            currentExerciseId = target.exerciseId,
-            exercises = exercises,
-            onDismiss = { replaceTarget = null },
-            onSelect = { newId ->
-                replaceTarget = null
-                onReplaceExercise(target.id, newId)
-            },
-        )
     }
 
     if (showAddExercise) {
@@ -386,7 +371,6 @@ private fun ExerciseCard(
     onSkipExercise: (Long) -> Unit,
     onAddExercise: () -> Unit,
     onUpdateDescription: (Long, String) -> Unit,
-    onReplace: () -> Unit,
     onApplyRecommendation: () -> Unit,
     onRejectRecommendation: () -> Unit,
 ) {
@@ -611,11 +595,8 @@ private fun ExerciseCard(
                     },
             )
             if (!locked) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { onSkipExercise(exercise.id) }) {
-                        Text("Пропустить")
-                    }
-                    OutlinedButton(onClick = onReplace) { Text("Заменить") }
+                OutlinedButton(onClick = { onSkipExercise(exercise.id) }) {
+                    Text("Пропустить")
                 }
             }
             if (history.isNotEmpty()) {
@@ -852,34 +833,6 @@ private fun SetRowEditor(
             }
         }
     }
-}
-
-@Composable
-private fun ReplaceExerciseDialog(
-    currentExerciseId: Long,
-    exercises: List<Exercise>,
-    onDismiss: () -> Unit,
-    onSelect: (Long) -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Заменить упражнение") },
-        text = {
-            LazyColumn {
-                items(exercises.filter { it.id != currentExerciseId }, key = { it.id }) { exercise ->
-                    TextButton(
-                        onClick = { onSelect(exercise.id) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(exercise.name)
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена") }
-        },
-    )
 }
 
 @Composable

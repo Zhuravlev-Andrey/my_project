@@ -40,7 +40,7 @@ import com.example.myapplication.data.local.entity.WorkoutExerciseEntity
         SessionSetEntity::class,
         BodyWeightEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

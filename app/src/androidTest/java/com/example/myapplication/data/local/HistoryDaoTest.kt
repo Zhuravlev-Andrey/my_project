@@ -47,19 +47,19 @@ class HistoryDaoTest {
                 "local_date) VALUES (400, 20, 'B', 5000, 6000, '2026-12-12')",
         )
         db.execSQL(
-            "INSERT INTO session_exercise (id, session_id, exercise_id, replaced_exercise_id, " +
+            "INSERT INTO session_exercise (id, session_id, exercise_id, " +
                 "position, exercise_name, description, status, skipped) " +
-                "VALUES (1000, 100, 1, NULL, 1, 'Жим лёжа', 'Тяжело', 'NORMAL', 0)",
+                "VALUES (1000, 100, 1, 1, 'Жим лёжа', 'Тяжело', 'NORMAL', 0)",
         )
         db.execSQL(
-            "INSERT INTO session_exercise (id, session_id, exercise_id, replaced_exercise_id, " +
+            "INSERT INTO session_exercise (id, session_id, exercise_id, " +
                 "position, exercise_name, description, status, skipped) " +
-                "VALUES (2000, 200, 1, NULL, 1, 'Жим лёжа', NULL, NULL, 0)",
+                "VALUES (2000, 200, 1, 1, 'Жим лёжа', NULL, NULL, 0)",
         )
         db.execSQL(
-            "INSERT INTO session_exercise (id, session_id, exercise_id, replaced_exercise_id, " +
+            "INSERT INTO session_exercise (id, session_id, exercise_id, " +
                 "position, exercise_name, description, status, skipped) " +
-                "VALUES (3000, 300, 1, NULL, 1, 'Жим лёжа', NULL, 'ABOVE', 0)",
+                "VALUES (3000, 300, 1, 1, 'Жим лёжа', NULL, 'ABOVE', 0)",
         )
         db.execSQL(
             "INSERT INTO session_set (id, session_exercise_id, progression_rule_row_id, " +

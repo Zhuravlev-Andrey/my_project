@@ -107,6 +107,16 @@ Change `15-start-any-workout` реализован 2026-12-18: кнопка «Н
 `openspec validate 15-start-any-workout --strict --no-interactive` зелёные; `docs/ux/screens.md`
 согласован; спеки `workout` и `navigation` синхронизированы, change заархивирован в
 `openspec/changes/archive/2026-12-18-15-start-any-workout/`.
+Change `16-remove-replace-exercise` реализован 2026-12-18: замена упражнения удалена из UI,
+ViewModel, репозитория и модели (кнопка и диалог «Заменить», `replaceExercise`,
+`replacedExerciseId`); пропуск сохранён, строки правила, максимум и история всегда относятся к
+самому упражнению. Room-схема поднята до v6 (`MIGRATION_5_6` пересоздаёт `session_exercise` без
+`replaced_exercise_id` и индекса, сохраняя `exercise_id SET NULL`), схема экспортирована в
+`6.json`; ADR-025 переведён, добавлены ADR-038 и R-89; `build`, `lintDebug`, `test` (141),
+`compileDebugAndroidTestKotlin`, `connectedDebugAndroidTest` (103 теста, 0 падений) и `openspec
+validate 16-remove-replace-exercise --strict --no-interactive` зелёные; спеки `workout` и
+`progression` синхронизированы, change заархивирован в
+`openspec/changes/archive/2026-12-18-16-remove-replace-exercise/`.
 
 ## Фокус
 
@@ -126,18 +136,19 @@ Change `15-start-any-workout` реализован 2026-12-18: кнопка «Н
 
 - Этапы 0–1 закрыты 2026-11-25; этап 2 закрыт 2026-12-03; этап 3 закрыт 2026-12-09; этап 4 закрыт
   2026-12-10; этап 5 закрыт 2026-12-10.
-- Решения владельца R-01…R-86 зафиксированы в `docs/product/decisions.md`; открытых вопросов
+- Решения владельца R-01…R-89 зафиксированы в `docs/product/decisions.md`; открытых вопросов
   уровня MVP нет (`docs/state/open-questions.md`).
-- 23 user stories (`docs/product/user-stories.md`), FR-01…FR-33, 7 use cases, ADR-001…ADR-036
+- 23 user stories (`docs/product/user-stories.md`), FR-01…FR-33, 7 use cases, ADR-001…ADR-038
   и диаграммы.
-- Архитектура: одномодульная MVVM + UDF, ручной DI; Room-схема v5 (13 таблиц), снимки истории,
+- Архитектура: одномодульная MVVM + UDF, ручной DI; Room-схема v6 (13 таблиц), снимки истории,
   `session.workout_id` и `session_exercise.exercise_id` nullable (`SET NULL`) для сохранения
   истории, `app_state.current_workout_id`, `session.local_date`.
-- Модель (синхронизирована с R-65…R-87): правило прогрессии владеет строками подходов,
+- Модель (синхронизирована с R-65…R-89): правило прогрессии владеет строками подходов,
   роли `REQUIRED`/`CALCULATED` (ADR-029); `machine` без типа (ADR-032); программы удалены,
   тренировка — верхний уровень (ADR-034); вес тела в отдельной таблице `body_weight` (ADR-030).
   `session_set.rir` убран из MVP; в подходе одно целевое число повторов (`reps`/`target_reps`, ADR-035);
-  удаление упражнения и тренировки сохраняет историю (ADR-037).
+  удаление упражнения и тренировки сохраняет историю (ADR-037); замена упражнения удалена
+  (R-89, ADR-038).
 - Этап 5 (2026-12-10): подключены Room 2.8.5 + KSP, схема v1 из 13 таблиц экспортируется в
   `app/schemas/…/1.json`; `AppContainer` (ручной DI) в `MyApplication`; сквозной срез
   `MainActivity → AppNavHost → MachineListScreen` → `MachineListViewModel` → `MachineRepository` →
@@ -262,7 +273,9 @@ Change `15-start-any-workout` реализован 2026-12-18: кнопка «Н
   (`MachineListScreenTest`, `ExerciseListScreenTest`, `MachineDetailScreenTest`,
   `ExerciseDetailScreenTest`, `RuleListScreenTest`, `RuleDetailScreenTest`, `WorkoutScreenTest`);
   `build`, `lintDebug`, `test`, `connectedDebugAndroidTest` зелёные на эмуляторе API 37.
-- OpenSpec: схема `spec-driven`, активный change `16-remove-replace-exercise` (запланирован);
+- OpenSpec: схема `spec-driven`, `16-remove-replace-exercise` заархивирован в
+  `openspec/changes/archive/2026-12-18-16-remove-replace-exercise/` 2026-12-18 (Room v6,
+  ADR-038, R-89);
   `15-start-any-workout` заархивирован в
   `openspec/changes/archive/2026-12-18-15-start-any-workout/` 2026-12-18;
   `13-refine-workout-screen` и `12-refine-workout-session` заархивированы, реализовано 7 спек
@@ -283,7 +296,10 @@ Change `15-start-any-workout` реализован 2026-12-18: кнопка «Н
   `12-refine-workout-session` — в `openspec/changes/archive/2026-12-17-12-refine-workout-session/`,
   `13-refine-workout-screen` — в `openspec/changes/archive/2026-12-18-13-refine-workout-screen/`,
   `14-rework-entity-deletion` — в
-  `openspec/changes/archive/2026-12-18-14-rework-entity-deletion/`.
+  `openspec/changes/archive/2026-12-18-14-rework-entity-deletion/`,
+  `15-start-any-workout` — в `openspec/changes/archive/2026-12-18-15-start-any-workout/`,
+  `16-remove-replace-exercise` — в
+  `openspec/changes/archive/2026-12-18-16-remove-replace-exercise/`.
 
 ## Блокеры и известные проблемы
 
@@ -297,8 +313,8 @@ Change `15-start-any-workout` реализован 2026-12-18: кнопка «Н
   упражнения доступен выбор существующего правила.
 - `05-add-progression`: отметка отклонения рекомендации хранится в `SharedPreferences`, а не в Room
   (ADR-033, R-82); при будущем экспорте/импорте она не переносится, рекомендации пересчитываются.
-- `03-add-workout`: UI замены использует текущий справочник упражнений; добавление и удаление
-  упражнения во время сессии — вне MVP (R-54).
+- `03-add-workout`: удаление упражнения во время сессии — вне MVP (R-54); замена упражнения
+  удалена (R-89, ADR-038).
 - `06-add-app-quality`: часть старых строк интерфейса остаётся захардкоженной в Compose, а не в
   `strings.xml`; миграция — отдельный техдолг. Иконки вкладок — текстовые заглушки, не Material
   Symbols (подписи доступны TalkBack).

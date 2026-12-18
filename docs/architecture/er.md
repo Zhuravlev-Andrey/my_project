@@ -1,7 +1,7 @@
-# ER-диаграмма v5
+# ER-диаграмма v6
 
 Уровень детализации: таблицы, ключи и связи; полные поля — в
-`docs/architecture/data-model.md`. Синхронизировано с R-65…R-87 2026-12-18.
+`docs/architecture/data-model.md`. Синхронизировано с R-65…R-89 2026-12-18.
 
 ```mermaid
 erDiagram
@@ -123,3 +123,5 @@ erDiagram
   на правило.
 - `body_weight` — отдельная append-only таблица (R-73, ADR-030).
 - Программы удалены; тренировка — верхний уровень, текущая — в `app_state` (R-83, ADR-034).
+- Замена упражнения удалена: `session_exercise` не хранит `replaced_exercise_id`, пропуск
+  остаётся (R-89, ADR-038).

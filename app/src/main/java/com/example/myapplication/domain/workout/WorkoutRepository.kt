@@ -42,12 +42,6 @@ interface WorkoutRepository {
 
     suspend fun skipExercise(sessionExerciseId: Long): Result<Unit>
 
-    suspend fun replaceExercise(
-        sessionId: Long,
-        sessionExerciseId: Long,
-        newExerciseId: Long,
-    ): Result<Unit>
-
     suspend fun finishSession(sessionId: Long): Result<FinishSessionResult>
 
     suspend fun deleteSession(sessionId: Long): Result<Unit>

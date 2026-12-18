@@ -55,7 +55,6 @@ class WorkoutSessionScreenTest {
                 description = "",
                 status = null,
                 skipped = false,
-                replacedExerciseId = null,
                 restSeconds = 60,
                 machineId = 1,
                 baseWeightKg = 7.0,
@@ -150,7 +149,6 @@ class WorkoutSessionScreenTest {
                     onAddExercise = {},
                     onSelectExercise = onSelectExercise,
                     onUpdateDescription = onUpdateDescription,
-                    onReplaceExercise = { _, _ -> },
                     onApplyRecommendation = {},
                     onRejectRecommendation = { _, _ -> },
                     onFinish = {},
@@ -194,7 +192,6 @@ class WorkoutSessionScreenTest {
                     onAddExercise = {},
                     onSelectExercise = {},
                     onUpdateDescription = { _, _ -> },
-                    onReplaceExercise = { _, _ -> },
                     onApplyRecommendation = {},
                     onRejectRecommendation = { _, _ -> },
                     onFinish = {},
@@ -276,6 +273,14 @@ class WorkoutSessionScreenTest {
         composeRule.onNodeWithText("Сохранить").performClick()
 
         assertEquals(10L, savedExerciseId)
+    }
+
+    @Test
+    fun showsSkipAndHasNoReplaceAction() {
+        setContent()
+
+        composeRule.onNodeWithText("Пропустить").assertIsDisplayed()
+        composeRule.onNodeWithText("Заменить").assertDoesNotExist()
     }
 
     @Test

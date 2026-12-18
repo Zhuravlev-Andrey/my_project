@@ -47,24 +47,16 @@ data class SessionEntity(
             childColumns = ["exercise_id"],
             onDelete = ForeignKey.SET_NULL,
         ),
-        ForeignKey(
-            entity = ExerciseEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["replaced_exercise_id"],
-            onDelete = ForeignKey.SET_NULL,
-        ),
     ],
     indices = [
         Index(value = ["session_id", "position"], unique = true),
         Index(value = ["exercise_id"]),
-        Index(value = ["replaced_exercise_id"]),
     ],
 )
 data class SessionExerciseEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "session_id") val sessionId: Long,
     @ColumnInfo(name = "exercise_id") val exerciseId: Long?,
-    @ColumnInfo(name = "replaced_exercise_id") val replacedExerciseId: Long? = null,
     val position: Int,
     @ColumnInfo(name = "exercise_name") val exerciseName: String,
     val description: String? = null,

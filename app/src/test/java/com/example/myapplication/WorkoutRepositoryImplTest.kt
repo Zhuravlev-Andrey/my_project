@@ -9,6 +9,7 @@ import com.example.myapplication.data.local.entity.WorkoutExerciseEntity
 import com.example.myapplication.data.workout.WorkoutRepositoryImpl
 import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.domain.workout.SaveSetCommand
+import com.example.myapplication.domain.workout.WorkoutRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -310,6 +311,45 @@ class WorkoutRepositoryImplTest {
         assertFalse(exercise.hasWeightGrid)
         assertTrue(exercise.hasRuleWithoutWeightGrid)
         assertNull(exercise.ruleRows.first().plannedWeightKg)
+    }
+
+    @Test
+    fun ruleRowsComeFromOwnExerciseRule() = runTest {
+        seedWorkout()
+        dao.exercises[6] = ExerciseEntity(
+            id = 6,
+            machineId = 1,
+            name = "Тяга",
+            restSeconds = 90,
+            progressionRuleId = 4,
+        )
+        dao.ruleNames[4] = "Силовое"
+        dao.ruleRows[4] = listOf(
+            ProgressionRuleRowEntity(
+                id = 40,
+                ruleId = 4,
+                setNumber = 1,
+                percent = 80.0,
+                reps = 5,
+                kind = SetKind.CALCULATED,
+            ),
+        )
+        val sessionId = repository.startWorkout(10L).getOrThrow()
+        repository.addExerciseToSession(sessionId, 6).getOrThrow()
+
+        val exercises = repository.loadSession(sessionId)!!.exercises
+
+        assertEquals("Базовое", exercises[0].ruleName)
+        assertEquals(listOf(30L), exercises[0].ruleRows.map { it.id })
+        assertEquals("Силовое", exercises[1].ruleName)
+        assertEquals(listOf(40L), exercises[1].ruleRows.map { it.id })
+    }
+
+    @Test
+    fun repositoryHasNoReplaceExerciseMethod() {
+        assertFalse(
+            WorkoutRepository::class.java.methods.any { it.name == "replaceExercise" },
+        )
     }
 
     @Test

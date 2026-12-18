@@ -1,6 +1,6 @@
 # Модель данных
 
-Схема Room v5 (MVP), синхронизированная с решениями владельца (R-62…R-87). Это единственное место описания таблиц, полей и
+Схема Room v6 (MVP), синхронизированная с решениями владельца (R-62…R-89). Это единственное место описания таблиц, полей и
 связей; требования к данным и правила поведения — в OpenSpec.
 
 ## Общие соглашения
@@ -30,13 +30,15 @@
 - Шаги повышения и снижения — соседние ступени сетки тренажёра; отдельных полей шага нет
   (R-65, R-66).
 - Вес тела хранится отдельно от сессий и максимумов, append-only (R-73, ADR-030).
-- Каскады v5: удаление тренажёра чистит его сетку (`CASCADE`); удаление используемого упражнением
+- Каскады v6: удаление тренажёра чистит его сетку (`CASCADE`); удаление используемого упражнением
   тренажёра или правила прогрессии запрещено (`RESTRICT`); удаление правила чистит его строки
   (`CASCADE`); `workout_exercise.exercise_id` — `RESTRICT` (связи шаблона удаляются явно в
-  транзакции при удалении упражнения); `session_exercise.exercise_id`,
-  `session_exercise.replaced_exercise_id`, `session.workout_id`,
+  транзакции при удалении упражнения); `session_exercise.exercise_id`, `session.workout_id`,
   `session_set.progression_rule_row_id`, `app_state.current_workout_id`, `body_weight.session_id` —
   `SET NULL`; `exercise_max.exercise_id` — `CASCADE`.
+- Замена упражнения в сессии удалена (R-89, ADR-038): `session_exercise` не хранит ссылку на
+  заменённое упражнение, строки правила всегда принадлежат самому упражнению сессии; пропуск
+  (`skipped`) сохраняется.
 - Удаление упражнения или тренировки с историей разрешено (R-87, ADR-037): завершённые сессии и
   снимки сохраняются, `session_exercise.exercise_id` и `session.workout_id` обнуляются.
 - Завершённые сессии неизменяемы (R-12).
@@ -74,7 +76,7 @@
 | Данные пользователя | `progression_rule`, `progression_rule_row`, `exercise_max`, `body_weight` | Правила прогрессии, максимумы, вес тела |
 | Журнал | `session`, `session_exercise`, `session_set` | Факт сессии, упражнения и подходы |
 
-## Таблицы v5 (13)
+## Таблицы v6 (13)
 
 | Таблица | Ключ / связи | Назначение |
 |---|---|---|
@@ -88,11 +90,11 @@
 | `progression_rule_row` | FK `rule_id` → `progression_rule` CASCADE | Строка правила: `set_number`, `percent`, `reps`, `kind` (`SetKind`); unique(`rule_id`,`set_number`); ровно одна `CALCULATED` на правило проверяется в домене |
 | `exercise_max` | FK `exercise_id` → `exercise` CASCADE | История максимумов: `weight_kg`, `grid_position?`, `set_on` |
 | `session` | FK `workout_id?` → `workout` SET NULL | Факт тренировки: `workout_name` (снимок, R-15), `started_at`, `finished_at?`, `local_date` |
-| `session_exercise` | FK `session_id` → `session` CASCADE, `exercise_id?` → `exercise` SET NULL, `replaced_exercise_id?` → `exercise` SET NULL | Упражнение в сессии: `position`, `exercise_name`, `description?`, `status?`, `skipped` (default `0`), `replaced_exercise_id?`; unique(`session_id`,`position`) |
+| `session_exercise` | FK `session_id` → `session` CASCADE, `exercise_id?` → `exercise` SET NULL | Упражнение в сессии: `position`, `exercise_name`, `description?`, `status?`, `skipped` (default `0`); unique(`session_id`,`position`) |
 | `session_set` | FK `session_exercise_id` → `session_exercise` CASCADE, `progression_rule_row_id?` → `progression_rule_row` SET NULL | Подход: `set_number`, `kind`, снимок целей (`target_reps?`, `planned_percent?`, `planned_weight_kg?`), `weight_kg`, `reps`; unique(`session_exercise_id`,`set_number`). `rir` в MVP не используется (R-16) |
 | `body_weight` | FK `session_id?` → `session` SET NULL | Вес тела: `weight_kg`, `local_date`; append-only, последняя запись — текущий вес (R-73) |
 
-## Индексы v5
+## Индексы v6
 
 Кроме PK и unique:
 
@@ -166,7 +168,8 @@ ER-диаграмма: `docs/architecture/er.md`.
   со снимком названия сохраняются (ADR-037, R-87).
 - `app_state.current_workout_id` при удалении тренировки становится `NULL`.
 - Порядок тренировок задаётся глобальным `position`; после последней список начинается заново.
-- В MVP можно пропустить или заменить упражнение; выбор другой тренировки — после MVP (R-10).
+- В MVP можно пропустить упражнение; замена упражнения удалена (R-89, ADR-038), выбор другой
+  тренировки — после MVP (R-10).
 - Строки подходов в шаблоне не хранятся: их задаёт правило прогрессии упражнения (R-65).
 
 ### История
@@ -236,12 +239,14 @@ ER-диаграмма: `docs/architecture/er.md`.
 
 ## Версионирование
 
-- Room `version = 5` (v1 — базовая схема; v2 — `session_exercise.skipped` и
+- Room `version = 6` (v1 — базовая схема; v2 — `session_exercise.skipped` и
   `replaced_exercise_id`; v3 — удаление программ; v4 — одно целевое число повторов; v5 —
   nullable-ссылки `session.workout_id` и `session_exercise.exercise_id` с `SET NULL`, R-87,
-  ADR-037), `exportSchema = true` (BR-27). Миграции: `MIGRATION_1_2`, `MIGRATION_2_3`,
-  `MIGRATION_3_4`, `MIGRATION_4_5`; `MIGRATION_4_5` пересоздаёт `session` и `session_exercise`
-  с копированием строк и индексов.
+  ADR-037; v6 — удаление `session_exercise.replaced_exercise_id` и его индекса, R-89, ADR-038),
+  `exportSchema = true` (BR-27). Миграции: `MIGRATION_1_2`, `MIGRATION_2_3`, `MIGRATION_3_4`,
+  `MIGRATION_4_5`, `MIGRATION_5_6`; `MIGRATION_4_5` пересоздаёт `session` и `session_exercise`
+  с копированием строк и индексов, `MIGRATION_5_6` пересоздаёт `session_exercise` без
+  `replaced_exercise_id`, сохраняя `exercise_id` `SET NULL` и `session_id` `CASCADE`.
 - Схемы коммитятся в `app/schemas/com.example.myapplication.data.local.AppDatabase/<version>.json`
   (ADR-011).
 - Любое изменение таблиц: поднять версию, добавить `Migration(n, n+1)` в `DatabaseMigrations`,
@@ -255,8 +260,9 @@ ER-диаграмма: `docs/architecture/er.md`.
 
 ## Связанные документы
 
-- Поведение: `openspec/specs/`, `openspec/changes/14-rework-entity-deletion/`
+- Поведение: `openspec/specs/`, `openspec/changes/14-rework-entity-deletion/`,
+  `openspec/changes/16-remove-replace-exercise/`
 - Архитектура: `docs/architecture/overview.md`
 - ADR: `docs/architecture/adr/ADR-014-*.md`, `ADR-015-*.md`, `ADR-016-*.md`, `ADR-017-*.md`,
-  `ADR-029-*.md`…`ADR-032-*.md`, `ADR-034-*.md`, `ADR-037-*.md`
+  `ADR-029-*.md`…`ADR-032-*.md`, `ADR-034-*.md`, `ADR-037-*.md`, `ADR-038-*.md`
 - Открытые вопросы: `docs/state/open-questions.md`

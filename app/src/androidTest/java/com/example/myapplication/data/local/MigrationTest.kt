@@ -4,6 +4,7 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -215,6 +216,71 @@ class MigrationTest {
                 assertEquals(1L, cursor.getLong(0))
                 assertEquals("Жим лёжа", cursor.getString(1))
                 assertEquals("NORMAL", cursor.getString(2))
+            }
+            db.query(
+                "SELECT weight_kg, reps FROM session_set WHERE id = 1",
+            ).use { cursor ->
+                cursor.moveToFirst()
+                assertEquals(70.0, cursor.getDouble(0), 0.0001)
+                assertEquals(8, cursor.getInt(1))
+            }
+        }
+    }
+
+    @Test
+    fun migrate5To6DropsReplacedExerciseIdAndKeepsData() {
+        helper.createDatabase(TEST_DB, 5).use { db ->
+            db.execSQL(
+                "INSERT INTO machine (id, name, base_weight_kg, note) VALUES (1, 'Жим', 0.0, NULL)",
+            )
+            db.execSQL(
+                "INSERT INTO exercise (id, machine_id, name, technique, rest_seconds, " +
+                    "progression_rule_id) VALUES (1, 1, 'Жим лёжа', NULL, 60, NULL)",
+            )
+            db.execSQL(
+                "INSERT INTO exercise (id, machine_id, name, technique, rest_seconds, " +
+                    "progression_rule_id) VALUES (2, 1, 'Тяга', NULL, 90, NULL)",
+            )
+            db.execSQL("INSERT INTO workout (id, name, position) VALUES (1, 'A', 1)")
+            db.execSQL(
+                "INSERT INTO session (id, workout_id, workout_name, started_at, finished_at, " +
+                    "local_date) VALUES (1, 1, 'A', 1000, 2000, '2026-12-18')",
+            )
+            db.execSQL(
+                "INSERT INTO session_exercise (id, session_id, exercise_id, " +
+                    "replaced_exercise_id, position, exercise_name, description, status, skipped) " +
+                    "VALUES (1, 1, 2, 1, 1, 'Тяга', 'Описание', 'NORMAL', 0)",
+            )
+            db.execSQL(
+                "INSERT INTO session_set (id, session_exercise_id, progression_rule_row_id, " +
+                    "set_number, kind, target_reps, planned_percent, planned_weight_kg, " +
+                    "weight_kg, reps) VALUES (1, 1, NULL, 1, 'REQUIRED', 8, 70.0, 70.0, 70.0, 8)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            TEST_DB,
+            6,
+            true,
+            DatabaseMigrations.MIGRATION_5_6,
+        ).use { db ->
+            val columns = mutableListOf<String>()
+            db.query("PRAGMA table_info(`session_exercise`)").use { cursor ->
+                val nameIndex = cursor.getColumnIndex("name")
+                while (cursor.moveToNext()) {
+                    columns += cursor.getString(nameIndex)
+                }
+            }
+            assertFalse("replaced_exercise_id" in columns)
+            db.query(
+                "SELECT exercise_id, exercise_name, status, skipped " +
+                    "FROM session_exercise WHERE id = 1",
+            ).use { cursor ->
+                cursor.moveToFirst()
+                assertEquals(2L, cursor.getLong(0))
+                assertEquals("Тяга", cursor.getString(1))
+                assertEquals("NORMAL", cursor.getString(2))
+                assertEquals(0, cursor.getInt(3))
             }
             db.query(
                 "SELECT weight_kg, reps FROM session_set WHERE id = 1",
