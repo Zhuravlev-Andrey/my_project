@@ -96,6 +96,17 @@ Change `14-rework-entity-deletion` реализован 2026-12-18: удален
 validate 14-rework-entity-deletion --strict --no-interactive` зелёные; спеки `catalog`,
 `program`, `history` синхронизированы, change заархивирован в
 `openspec/changes/archive/2026-12-18-14-rework-entity-deletion/`.
+Change `15-start-any-workout` реализован 2026-12-18: кнопка «Начать тренировку» на вкладке
+«Тренировки» показывается для любой выбранной тренировки при отсутствии незавершённой сессии;
+`WorkoutRepository.startWorkout(workoutId)` запускает выбранную тренировку, атомарно через
+`WorkoutDao.createSession` делает её текущей и при наличии открытой сессии возвращает её без
+создания второй; после завершения ротация идёт от стартовой тренировки. Правило «любая кнопка с
+символом “+” — круглая FAB» зафиксировано R-88; существующая круглая FAB сохранена, текстовый «+» в
+выборе упражнения кнопкой не является. `build`, `lintDebug`, `test`,
+`compileDebugAndroidTestKotlin`, `connectedDebugAndroidTest` (101 тест, 0 падений) и
+`openspec validate 15-start-any-workout --strict --no-interactive` зелёные; `docs/ux/screens.md`
+согласован; спеки `workout` и `navigation` синхронизированы, change заархивирован в
+`openspec/changes/archive/2026-12-18-15-start-any-workout/`.
 
 ## Фокус
 
@@ -251,8 +262,9 @@ validate 14-rework-entity-deletion --strict --no-interactive` зелёные; с
   (`MachineListScreenTest`, `ExerciseListScreenTest`, `MachineDetailScreenTest`,
   `ExerciseDetailScreenTest`, `RuleListScreenTest`, `RuleDetailScreenTest`, `WorkoutScreenTest`);
   `build`, `lintDebug`, `test`, `connectedDebugAndroidTest` зелёные на эмуляторе API 37.
-- OpenSpec: схема `spec-driven`, активные changes `15-start-any-workout`,
-  `16-remove-replace-exercise` (запланированы);
+- OpenSpec: схема `spec-driven`, активный change `16-remove-replace-exercise` (запланирован);
+  `15-start-any-workout` заархивирован в
+  `openspec/changes/archive/2026-12-18-15-start-any-workout/` 2026-12-18;
   `13-refine-workout-screen` и `12-refine-workout-session` заархивированы, реализовано 7 спек
   (`catalog`, `program`, `workout`, `history`, `progression`, `app-quality`, `navigation`);
   `00-add-walking-skeleton`

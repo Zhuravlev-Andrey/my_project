@@ -175,7 +175,7 @@ fun WorkoutListScreen(
                         ) {
                             Text("Продолжить «${openSession.workoutName}»")
                         }
-                    } else if (uiState.selectedWorkout?.isCurrent == true) {
+                    } else if (uiState.selectedWorkout != null) {
                         Button(
                             onClick = onStartWorkout,
                             modifier = Modifier.fillMaxWidth(),

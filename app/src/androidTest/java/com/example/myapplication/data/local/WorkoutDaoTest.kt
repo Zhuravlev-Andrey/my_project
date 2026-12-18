@@ -80,6 +80,21 @@ class WorkoutDaoTest {
     }
 
     @Test
+    fun startingWorkoutMakesItCurrentAndCreatesAppState() = runBlocking {
+        val dao = database.workoutDao()
+        val workout = dao.getWorkout(20)!!
+
+        dao.createSession(workout, 1000, "2026-12-11", emptyList())
+
+        val db = database.openHelper.readableDatabase
+        db.query("SELECT current_workout_id FROM app_state WHERE id = 1").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(1, cursor.count)
+            assertEquals(20L, cursor.getLong(0))
+        }
+    }
+
+    @Test
     fun observeOpenSessionReturnsUnfinished() = runBlocking {
         val dao = database.workoutDao()
         val workout = dao.getWorkout(10)!!

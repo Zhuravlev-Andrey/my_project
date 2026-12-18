@@ -2,9 +2,11 @@ package com.example.myapplication.data.local.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import com.example.myapplication.data.local.entity.AppStateEntity
 import com.example.myapplication.data.local.entity.BodyWeightEntity
 import com.example.myapplication.data.local.entity.ExerciseEntity
 import com.example.myapplication.data.local.entity.ExerciseMaxEntity
@@ -40,6 +42,9 @@ abstract class WorkoutDao {
 
     @Query("SELECT * FROM workout WHERE id = :id")
     abstract suspend fun getWorkout(id: Long): WorkoutEntity?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertAppStateIfMissing(state: AppStateEntity)
 
     @Query("SELECT current_workout_id FROM app_state WHERE id = 1")
     abstract suspend fun getCurrentWorkoutId(): Long?
@@ -134,6 +139,8 @@ abstract class WorkoutDao {
         localDate: String,
         exercises: List<SessionExerciseEntity>,
     ): Long {
+        insertAppStateIfMissing(AppStateEntity())
+        updateCurrentWorkout(workout.id)
         val sessionId = insertSession(
             SessionEntity(
                 workoutId = workout.id,

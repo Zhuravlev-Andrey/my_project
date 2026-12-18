@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 interface WorkoutRepository {
     fun observeOpenSession(): Flow<OpenSessionInfo?>
 
-    suspend fun startCurrentWorkout(): Result<Long>
+    suspend fun startWorkout(workoutId: Long): Result<Long>
 
     suspend fun loadSession(sessionId: Long): WorkoutSession?
 

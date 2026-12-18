@@ -1,5 +1,6 @@
 package com.example.myapplication.ui.program
 
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -97,10 +98,44 @@ class WorkoutListScreenTest {
             ),
         )
 
-        composeRule.onNodeWithTag("workout_create_fab").assertIsDisplayed()
+        composeRule.onNodeWithTag("workout_create_fab").assertIsDisplayed().assertHasClickAction()
         composeRule.onNodeWithText("+").assertIsDisplayed()
         composeRule.onNodeWithText("Создать тренировку").assertDoesNotExist()
         composeRule.onNodeWithText("Добавить тренировку").assertDoesNotExist()
+    }
+
+    @Test
+    fun selectedNonCurrentWorkoutShowsStartButton() {
+        setContent(
+            WorkoutListUiState(
+                workouts = listOf(
+                    WorkoutSummary(
+                        id = 10,
+                        name = "A",
+                        position = 1,
+                        exerciseCount = 1,
+                        isCurrent = true,
+                    ),
+                    WorkoutSummary(
+                        id = 20,
+                        name = "B",
+                        position = 2,
+                        exerciseCount = 0,
+                        isCurrent = false,
+                    ),
+                ),
+                selectedWorkoutId = 20,
+                selectedWorkout = WorkoutDetail(
+                    id = 20,
+                    name = "B",
+                    position = 2,
+                    isCurrent = false,
+                    exercises = emptyList(),
+                ),
+            ),
+        )
+
+        composeRule.onNodeWithText("Начать тренировку").assertIsDisplayed()
     }
 
     @Test

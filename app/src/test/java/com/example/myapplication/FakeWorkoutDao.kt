@@ -1,6 +1,7 @@
 package com.example.myapplication
 
 import com.example.myapplication.data.local.dao.WorkoutDao
+import com.example.myapplication.data.local.entity.AppStateEntity
 import com.example.myapplication.data.local.entity.ExerciseEntity
 import com.example.myapplication.data.local.entity.ExerciseMaxEntity
 import com.example.myapplication.data.local.entity.MachineEntity
@@ -59,6 +60,8 @@ class FakeWorkoutDao : WorkoutDao() {
     }
 
     override suspend fun getWorkout(id: Long): WorkoutEntity? = workout?.takeIf { it.id == id }
+
+    override suspend fun insertAppStateIfMissing(state: AppStateEntity) {}
 
     override suspend fun getCurrentWorkoutId(): Long? = currentWorkoutId
 

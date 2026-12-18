@@ -59,7 +59,7 @@ class WorkoutRepositoryImplTest {
     fun startCreatesSessionWithSnapshot() = runTest {
         seedWorkout()
 
-        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val sessionId = repository.startWorkout(10L).getOrThrow()
 
         val session = repository.loadSession(sessionId)
         assertNotNull(session)
@@ -72,17 +72,37 @@ class WorkoutRepositoryImplTest {
     @Test
     fun startReturnsExistingOpenSession() = runTest {
         seedWorkout()
-        val first = repository.startCurrentWorkout().getOrThrow()
+        val first = repository.startWorkout(10L).getOrThrow()
 
-        val second = repository.startCurrentWorkout().getOrThrow()
+        val second = repository.startWorkout(10L).getOrThrow()
 
         assertEquals(first, second)
     }
 
     @Test
+    fun startingNonCurrentWorkoutMakesItCurrent() = runTest {
+        seedWorkout()
+        dao.workout = WorkoutEntity(id = 20, name = "B", position = 2)
+
+        val sessionId = repository.startWorkout(20L).getOrThrow()
+
+        assertEquals("B", repository.loadSession(sessionId)!!.workoutName)
+        assertEquals(20L, dao.currentWorkoutId)
+    }
+
+    @Test
+    fun startingMissingWorkoutFails() = runTest {
+        seedWorkout()
+
+        assertTrue(repository.startWorkout(99L).isFailure)
+        assertTrue(dao.sessions.isEmpty())
+        assertEquals(10L, dao.currentWorkoutId)
+    }
+
+    @Test
     fun savingSetDoesNotCreateMax() = runTest {
         seedWorkout()
-        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val sessionId = repository.startWorkout(10L).getOrThrow()
         val exercise = repository.loadSession(sessionId)!!.exercises.first()
 
         repository.saveSet(
@@ -108,7 +128,7 @@ class WorkoutRepositoryImplTest {
     @Test
     fun savingMaxRecalculatesUnsavedPlannedWeightsAndKeepsSavedSet() = runTest {
         seedWorkout()
-        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val sessionId = repository.startWorkout(10L).getOrThrow()
         val exercise = repository.loadSession(sessionId)!!.exercises.first()
         repository.saveSet(
             SaveSetCommand(
@@ -138,7 +158,7 @@ class WorkoutRepositoryImplTest {
     @Test
     fun maxIsStoredWithoutBaseWeightAndUpdatedAppendOnly() = runTest {
         seedWorkout()
-        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val sessionId = repository.startWorkout(10L).getOrThrow()
         val exercise = repository.loadSession(sessionId)!!.exercises.first()
 
         repository.saveExerciseMax(sessionId, exercise.id, 40.0).getOrThrow()
@@ -152,7 +172,7 @@ class WorkoutRepositoryImplTest {
     @Test
     fun savingMaxRejectsInvalidWeightAndFinishedSession() = runTest {
         seedWorkout()
-        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val sessionId = repository.startWorkout(10L).getOrThrow()
         val exercise = repository.loadSession(sessionId)!!.exercises.first()
 
         assertTrue(repository.saveExerciseMax(sessionId, exercise.id, 0.0).isFailure)
@@ -171,7 +191,7 @@ class WorkoutRepositoryImplTest {
             restSeconds = 90,
             progressionRuleId = null,
         )
-        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val sessionId = repository.startWorkout(10L).getOrThrow()
 
         val newId = repository.addExerciseToSession(sessionId, 6).getOrThrow()
 
@@ -193,7 +213,7 @@ class WorkoutRepositoryImplTest {
             restSeconds = 90,
             progressionRuleId = null,
         )
-        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val sessionId = repository.startWorkout(10L).getOrThrow()
         repository.finishSession(sessionId).getOrThrow()
 
         assertTrue(repository.addExerciseToSession(sessionId, 6).isFailure)
@@ -219,7 +239,7 @@ class WorkoutRepositoryImplTest {
     @Test
     fun completeExerciseRequiresSavedSetsAndSavesDescription() = runTest {
         seedWorkout()
-        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val sessionId = repository.startWorkout(10L).getOrThrow()
         val exercise = repository.loadSession(sessionId)!!.exercises.first()
 
         val failed = repository.completeExercise(sessionId, exercise.id, "Описание")
@@ -237,7 +257,7 @@ class WorkoutRepositoryImplTest {
     @Test
     fun updateDescriptionWorksAfterExerciseCompletedAndRejectsFinishedSession() = runTest {
         seedWorkout()
-        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val sessionId = repository.startWorkout(10L).getOrThrow()
         val exercise = repository.loadSession(sessionId)!!.exercises.first()
         saveRuleSet(sessionId, exercise.id).getOrThrow()
         repository.completeExercise(sessionId, exercise.id, "Старое").getOrThrow()
@@ -252,7 +272,7 @@ class WorkoutRepositoryImplTest {
     @Test
     fun deletingAddedSetRemovesItFromSession() = runTest {
         seedWorkout()
-        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val sessionId = repository.startWorkout(10L).getOrThrow()
         val exercise = repository.loadSession(sessionId)!!.exercises.first()
         repository.addSet(sessionId, exercise.id).getOrThrow()
         val added = repository.loadSession(sessionId)!!.exercises.first().sets.single()
@@ -265,7 +285,7 @@ class WorkoutRepositoryImplTest {
     @Test
     fun deletingRuleRowHidesItWithoutChangingRuleAndAllowsCompletion() = runTest {
         seedWorkout()
-        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val sessionId = repository.startWorkout(10L).getOrThrow()
         val exercise = repository.loadSession(sessionId)!!.exercises.first()
         saveRuleSet(sessionId, exercise.id).getOrThrow()
         val saved = repository.loadSession(sessionId)!!.exercises.first().sets.single()
@@ -283,7 +303,7 @@ class WorkoutRepositoryImplTest {
     fun emptyWeightGridIsReportedForRule() = runTest {
         seedWorkout()
         dao.weightOptions[1] = emptyList()
-        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val sessionId = repository.startWorkout(10L).getOrThrow()
 
         val exercise = repository.loadSession(sessionId)!!.exercises.first()
 
@@ -295,7 +315,7 @@ class WorkoutRepositoryImplTest {
     @Test
     fun finishingSessionShiftsCurrentWorkout() = runTest {
         seedWorkout()
-        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val sessionId = repository.startWorkout(10L).getOrThrow()
 
         val result = repository.finishSession(sessionId).getOrThrow()
 
@@ -307,7 +327,7 @@ class WorkoutRepositoryImplTest {
     @Test
     fun finishingSessionWithDeletedWorkoutKeepsCurrentWorkout() = runTest {
         seedWorkout()
-        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val sessionId = repository.startWorkout(10L).getOrThrow()
         dao.sessions[sessionId] = dao.sessions.getValue(sessionId).copy(workoutId = null)
 
         val result = repository.finishSession(sessionId).getOrThrow()
@@ -320,7 +340,7 @@ class WorkoutRepositoryImplTest {
     @Test
     fun loadSessionHandlesDeletedExerciseWithSnapshot() = runTest {
         seedWorkout()
-        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val sessionId = repository.startWorkout(10L).getOrThrow()
         val exercise = repository.loadSession(sessionId)!!.exercises.first()
         dao.sessionExercises[exercise.id] = dao.sessionExercises.getValue(exercise.id)
             .copy(exerciseId = null)
@@ -337,7 +357,7 @@ class WorkoutRepositoryImplTest {
     @Test
     fun finishedSessionCannotChangeSets() = runTest {
         seedWorkout()
-        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val sessionId = repository.startWorkout(10L).getOrThrow()
         val exercise = repository.loadSession(sessionId)!!.exercises.first()
         repository.finishSession(sessionId).getOrThrow()
 

@@ -163,8 +163,13 @@ class WorkoutListViewModel(
     }
 
     fun startWorkout() {
+        val workoutId = selectedWorkoutId.value
+        if (workoutId == 0L) {
+            _message.value = "Выберите тренировку"
+            return
+        }
         viewModelScope.launch {
-            workoutRepository.startCurrentWorkout()
+            workoutRepository.startWorkout(workoutId)
                 .onSuccess { _events.send(WorkoutListEvent.SessionOpened(it)) }
                 .onFailure { _message.value = it.message ?: "Не удалось начать тренировку" }
         }

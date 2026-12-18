@@ -43,12 +43,10 @@ class WorkoutRepositoryImpl(
             }
         }
 
-    override suspend fun startCurrentWorkout(): Result<Long> = runCatching {
-        workoutDao.getOpenSession()?.let { return Result.success(it.id) }
-        val workoutId = workoutDao.getCurrentWorkoutId()
-            ?: throw IllegalStateException("Нет текущей тренировки")
+    override suspend fun startWorkout(workoutId: Long): Result<Long> = runCatching {
         val workout = workoutDao.getWorkout(workoutId)
             ?: throw IllegalArgumentException("Тренировка не найдена")
+        workoutDao.getOpenSession()?.let { return Result.success(it.id) }
         val links = workoutDao.getWorkoutExercises(workoutId)
         val exercises = links.mapNotNull { link ->
             val exercise = workoutDao.getExercise(link.exerciseId) ?: return@mapNotNull null

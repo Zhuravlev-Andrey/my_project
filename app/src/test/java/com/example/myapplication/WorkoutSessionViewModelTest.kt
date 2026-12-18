@@ -407,7 +407,7 @@ class WorkoutSessionViewModelTest {
         var deletedSet: Triple<Long, Long?, Long?>? = null
 
         override fun observeOpenSession(): Flow<OpenSessionInfo?> = flowOf(null)
-        override suspend fun startCurrentWorkout(): Result<Long> = Result.success(1)
+        override suspend fun startWorkout(workoutId: Long): Result<Long> = Result.success(1)
         override suspend fun loadSession(sessionId: Long): WorkoutSession? = session
         override suspend fun saveSet(command: SaveSetCommand): Result<Unit> {
             lastCommand = command

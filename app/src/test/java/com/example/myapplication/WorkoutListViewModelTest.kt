@@ -102,6 +102,28 @@ class WorkoutListViewModelTest {
         viewModel.viewModelScope.cancel()
     }
 
+    @Test
+    fun startWorkoutPassesSelectedWorkoutId() = runTest(dispatcher.scheduler) {
+        val workoutRepository = FakeWorkoutRepository()
+        val viewModel = WorkoutListViewModel(
+            repository = FakeProgramRepository(),
+            workoutRepository = workoutRepository,
+            historyRepository = FakeHistoryRepository(),
+        )
+        val job = launch { viewModel.uiState.collect { } }
+        advanceUntilIdle()
+
+        viewModel.selectWorkout(1)
+        advanceUntilIdle()
+        viewModel.startWorkout()
+        advanceUntilIdle()
+
+        assertEquals(1L, workoutRepository.startedWorkoutId)
+
+        job.cancel()
+        viewModel.viewModelScope.cancel()
+    }
+
     private inner class FakeHistoryRepository : HistoryRepository {
         override fun observeCompletedSessions(): Flow<List<CompletedSessionSummary>> =
             flowOf(emptyList())
@@ -180,7 +202,11 @@ class WorkoutListViewModelTest {
 
     private inner class FakeWorkoutRepository : WorkoutRepository {
         override fun observeOpenSession(): Flow<OpenSessionInfo?> = flowOf(null)
-        override suspend fun startCurrentWorkout(): Result<Long> = Result.success(1)
+        var startedWorkoutId: Long? = null
+        override suspend fun startWorkout(workoutId: Long): Result<Long> {
+            startedWorkoutId = workoutId
+            return Result.success(1)
+        }
         override suspend fun loadSession(
             sessionId: Long,
         ): com.example.myapplication.domain.workout.WorkoutSession? = null
