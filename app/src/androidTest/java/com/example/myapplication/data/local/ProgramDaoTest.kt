@@ -52,15 +52,55 @@ class ProgramDaoTest {
     }
 
     @Test
-    fun deletingWorkoutWithHistoryIsRejected() = runBlocking {
+    fun deletingWorkoutWithHistoryKeepsFinishedSessionSnapshots() = runBlocking {
         val dao = database.programDao()
         val workoutId = dao.createWorkoutOrdered("A").getOrThrow()
-        insertSession(workoutId)
+        insertSession(workoutId, finishedAt = 2000L)
 
         val result = dao.deleteWorkoutChecked(workoutId)
 
-        assertTrue(result.isFailure)
-        assertEquals(1, dao.getWorkoutIds().size)
+        assertTrue(result.isSuccess)
+        assertTrue(dao.getWorkoutIds().isEmpty())
+        val db = database.openHelper.writableDatabase
+        db.query(
+            "SELECT workout_id, workout_name, finished_at FROM session",
+        ).use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(1, cursor.count)
+            assertEquals(true, cursor.isNull(0))
+            assertEquals("A", cursor.getString(1))
+            assertEquals(2000L, cursor.getLong(2))
+        }
+        db.query("SELECT COUNT(*) FROM session_exercise").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(1, cursor.getInt(0))
+        }
+        db.query("SELECT COUNT(*) FROM session_set").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(1, cursor.getInt(0))
+        }
+    }
+
+    @Test
+    fun deletingWorkoutWithOpenSessionKeepsSessionOpen() = runBlocking {
+        val dao = database.programDao()
+        val workoutId = dao.createWorkoutOrdered("A").getOrThrow()
+        insertSession(workoutId, finishedAt = null)
+
+        val result = dao.deleteWorkoutChecked(workoutId)
+
+        assertTrue(result.isSuccess)
+        assertTrue(dao.getWorkoutIds().isEmpty())
+        val db = database.openHelper.writableDatabase
+        db.query("SELECT workout_id, workout_name FROM session").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(true, cursor.isNull(0))
+            assertEquals("A", cursor.getString(1))
+        }
+        db.query("SELECT finished_at FROM session").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(true, cursor.isNull(0))
+        }
     }
 
     @Test
@@ -99,11 +139,11 @@ class ProgramDaoTest {
         assertEquals(listOf(second, first), dao.getWorkoutExercises(workoutId).map { it.id })
     }
 
-    private suspend fun insertSession(workoutId: Long) {
+    private suspend fun insertSession(workoutId: Long, finishedAt: Long?) {
         val db = database.openHelper.writableDatabase
         db.execSQL(
             "INSERT INTO session (workout_id, workout_name, started_at, finished_at, local_date) " +
-                "VALUES ($workoutId, 'A', 0, NULL, '2026-12-11')",
+                "VALUES ($workoutId, 'A', 0, ${finishedAt ?: "NULL"}, '2026-12-11')",
         )
         val sessionId = db.query("SELECT id FROM session LIMIT 1").use {
             it.moveToFirst()

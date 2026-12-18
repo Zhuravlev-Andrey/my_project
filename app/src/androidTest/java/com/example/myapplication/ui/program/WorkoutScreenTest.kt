@@ -29,6 +29,7 @@ class WorkoutListScreenTest {
         uiState: WorkoutListUiState,
         onEditExercise: (Long, Long) -> Unit = { _, _ -> },
         onRemoveExercise: (Long) -> Unit = {},
+        onDeleteWorkout: (Long) -> Unit = {},
     ) {
         composeRule.setContent {
             MyApplicationTheme {
@@ -43,7 +44,7 @@ class WorkoutListScreenTest {
                     onSelectWorkout = {},
                     onCreateWorkout = {},
                     onRenameWorkout = { _, _ -> },
-                    onDeleteWorkout = {},
+                    onDeleteWorkout = onDeleteWorkout,
                     onMoveWorkout = { _, _ -> },
                     onSetCurrentWorkout = {},
                     onAddExercise = {},
@@ -142,7 +143,6 @@ class WorkoutListScreenTest {
                     name = "A",
                     position = 1,
                     isCurrent = true,
-                    hasSessions = false,
                     exercises = listOf(
                         WorkoutExerciseItem(
                             id = 5,
@@ -193,7 +193,6 @@ class WorkoutListScreenTest {
                     name = "A",
                     position = 1,
                     isCurrent = true,
-                    hasSessions = false,
                     exercises = listOf(
                         WorkoutExerciseItem(
                             id = 5,
@@ -252,6 +251,36 @@ class WorkoutListScreenTest {
     }
 
     @Test
+    fun workoutDeleteDialogExplainsHistoryIsKept() {
+        var deletedWorkoutId = 0L
+        setContent(
+            uiState = WorkoutListUiState(
+                workouts = listOf(
+                    WorkoutSummary(
+                        id = 10,
+                        name = "A",
+                        position = 1,
+                        exerciseCount = 0,
+                        isCurrent = true,
+                    ),
+                ),
+                selectedWorkoutId = 10,
+            ),
+            onDeleteWorkout = { deletedWorkoutId = it },
+        )
+
+        composeRule.onAllNodesWithText("⋯")[0].performClick()
+        composeRule.onNodeWithText("Удалить").performClick()
+
+        composeRule.onNodeWithText("Удалить тренировку?").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Тренировка будет удалена. История завершённых тренировок сохранится.",
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText("Удалить").performClick()
+        assertEquals(10L, deletedWorkoutId)
+    }
+
+    @Test
     fun selectedWorkoutShowsExercises() {
         setContent(
             WorkoutListUiState(
@@ -270,7 +299,6 @@ class WorkoutListScreenTest {
                     name = "A",
                     position = 1,
                     isCurrent = true,
-                    hasSessions = false,
                     exercises = listOf(
                         WorkoutExerciseItem(
                             id = 5,
@@ -296,7 +324,10 @@ class WorkoutDetailScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun setContent(workout: WorkoutDetail?) {
+    private fun setContent(
+        workout: WorkoutDetail?,
+        onDeleteWorkout: () -> Unit = {},
+    ) {
         composeRule.setContent {
             MyApplicationTheme {
                 WorkoutDetailScreen(
@@ -311,10 +342,34 @@ class WorkoutDetailScreenTest {
                     onEditExercise = {},
                     onRemoveExercise = {},
                     onMoveExercise = { _, _ -> },
-                    onDeleteWorkout = {},
+                    onDeleteWorkout = onDeleteWorkout,
                 )
             }
         }
+    }
+
+    @Test
+    fun workoutDetailDeleteDialogExplainsHistoryIsKept() {
+        var deleted = false
+        setContent(
+            workout = WorkoutDetail(
+                id = 1,
+                name = "A",
+                position = 1,
+                isCurrent = true,
+                exercises = emptyList(),
+            ),
+            onDeleteWorkout = { deleted = true },
+        )
+
+        composeRule.onNodeWithText("Удалить тренировку").performClick()
+
+        composeRule.onNodeWithText("Удалить тренировку?").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Тренировка будет удалена. История завершённых тренировок сохранится.",
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText("Удалить").performClick()
+        assertTrue(deleted)
     }
 
     @Test
@@ -325,7 +380,6 @@ class WorkoutDetailScreenTest {
                 name = "A",
                 position = 1,
                 isCurrent = true,
-                hasSessions = false,
                 exercises = emptyList(),
             ),
         )
@@ -343,7 +397,6 @@ class WorkoutDetailScreenTest {
                 name = "A",
                 position = 1,
                 isCurrent = true,
-                hasSessions = false,
                 exercises = listOf(
                     WorkoutExerciseItem(
                         id = 5,

@@ -91,13 +91,14 @@ class WorkoutRepositoryImpl(
         sets: List<SessionSetEntity>,
         sessionId: Long,
     ): SessionExerciseView {
-        val exercise = workoutDao.getExercise(sessionExercise.exerciseId)
+        val exerciseId = sessionExercise.exerciseId
+        val exercise = exerciseId?.let { workoutDao.getExercise(it) }
         val machine = exercise?.let { workoutDao.getMachine(it.machineId) }
         val grid = machine?.let { workoutDao.getWeightOptions(it.id) }.orEmpty()
             .map { WeightStep(it.id, it.valueKg, it.position) }
         val baseWeight = machine?.baseWeightKg ?: 0.0
-        val ruleExerciseId = sessionExercise.replacedExerciseId ?: sessionExercise.exerciseId
-        val ruleOwner = workoutDao.getExercise(ruleExerciseId)
+        val ruleExerciseId = sessionExercise.replacedExerciseId ?: exerciseId
+        val ruleOwner = ruleExerciseId?.let { workoutDao.getExercise(it) }
         val ruleId = ruleOwner?.progressionRuleId
         val hiddenRuleRowIds = sets
             .filter { it.isHiddenRuleRowMarker() }
@@ -107,16 +108,19 @@ class WorkoutRepositoryImpl(
         val ruleRows = ruleId?.let { workoutDao.getRuleRows(it) }.orEmpty()
             .filter { it.id !in hiddenRuleRowIds }
         val ruleName = ruleId?.let { workoutDao.getRuleName(it) }
-        val latestMax = workoutDao.getLatestMax(sessionExercise.exerciseId)
+        val latestMax = exerciseId?.let { workoutDao.getLatestMax(it) }
         val maxWeight = latestMax?.weightKg
-        val pastWeights = workoutDao.getPastWeights(sessionExercise.exerciseId, sessionId)
+        val pastWeights = exerciseId
+            ?.let { workoutDao.getPastWeights(it, sessionId) }
+            .orEmpty()
         val computedStatus = if (
+            exerciseId != null &&
             sessionExercise.status == null &&
             !sessionExercise.skipped &&
             visibleSets.any { it.reps > 0 }
         ) {
             progressionRepository.statusFor(
-                exerciseId = sessionExercise.exerciseId,
+                exerciseId = exerciseId,
                 currentSets = visibleSets.map { it.toProgressionSet() },
                 excludeSessionId = sessionId,
             )
@@ -125,7 +129,7 @@ class WorkoutRepositoryImpl(
         }
         return SessionExerciseView(
             id = sessionExercise.id,
-            exerciseId = sessionExercise.exerciseId,
+            exerciseId = exerciseId ?: 0L,
             name = sessionExercise.exerciseName,
             position = sessionExercise.position,
             description = sessionExercise.description.orEmpty(),
@@ -275,9 +279,11 @@ class WorkoutRepositoryImpl(
         ExerciseMaxPolicy.validateWeight(maxWeightKg)?.let {
             throw IllegalArgumentException(it)
         }
+        val exerciseId = sessionExercise.exerciseId
+            ?: throw IllegalStateException("Упражнение удалено из справочника")
         workoutDao.insertMax(
             ExerciseMaxEntity(
-                exerciseId = sessionExercise.exerciseId,
+                exerciseId = exerciseId,
                 weightKg = maxWeightKg,
                 setOn = System.currentTimeMillis(),
             ),
@@ -319,7 +325,9 @@ class WorkoutRepositoryImpl(
         val hiddenRuleRowIds = markers.mapNotNull { it.progressionRuleRowId }.toSet()
         val sets = workoutDao.getSetsForExercise(sessionExerciseId)
             .filterNot { it.isHiddenRuleRowMarker() }
-        val ruleExerciseId = sessionExercise.replacedExerciseId ?: sessionExercise.exerciseId
+        val exerciseId = sessionExercise.exerciseId
+            ?: throw IllegalStateException("Упражнение удалено из справочника")
+        val ruleExerciseId = sessionExercise.replacedExerciseId ?: exerciseId
         val ruleId = workoutDao.getExercise(ruleExerciseId)?.progressionRuleId
         val ruleRows = ruleId?.let { workoutDao.getRuleRows(it) }.orEmpty()
             .filter { it.id !in hiddenRuleRowIds }
@@ -340,7 +348,7 @@ class WorkoutRepositoryImpl(
             throw IllegalStateException("Сначала сохраните все подходы")
         }
         val status = progressionRepository.statusFor(
-            exerciseId = sessionExercise.exerciseId,
+            exerciseId = exerciseId,
             currentSets = sets.map { it.toProgressionSet() },
             excludeSessionId = sessionId,
         )
@@ -371,7 +379,9 @@ class WorkoutRepositoryImpl(
             ?: throw IllegalArgumentException("Упражнение не найдено")
         val newExercise = workoutDao.getExercise(newExerciseId)
             ?: throw IllegalArgumentException("Упражнение не найдено")
-        val replacedId = sessionExercise.replacedExerciseId ?: sessionExercise.exerciseId
+        val currentExerciseId = sessionExercise.exerciseId
+            ?: throw IllegalStateException("Упражнение удалено из справочника")
+        val replacedId = sessionExercise.replacedExerciseId ?: currentExerciseId
         workoutDao.updateSessionExercise(
             sessionExercise.copy(
                 exerciseId = newExercise.id,
@@ -391,7 +401,7 @@ class WorkoutRepositoryImpl(
         }
         val now = System.currentTimeMillis()
         workoutDao.finishSession(sessionId, now)
-        val workout = workoutDao.getWorkout(session.workoutId)
+        val workout = session.workoutId?.let { workoutDao.getWorkout(it) }
         val nextWorkoutId = if (workout != null) {
             val next = WorkoutOrdering.next(
                 workoutDao.getCurrentWorkoutId(),

@@ -61,6 +61,24 @@ class HistoryRepositoryImplTest {
         assertEquals(ExerciseStatus.NORMAL, history.first().status)
     }
 
+    @Test
+    fun deletedExerciseRemainsInFinishedSessionSnapshot() = runTest {
+        exercises += exercise(
+            id = 40,
+            sessionId = 3,
+            exerciseId = null,
+            status = ExerciseStatus.ABOVE,
+        )
+
+        val details = repository.loadSessionDetails(3)
+
+        val deleted = details?.exercises?.firstOrNull { it.id == 40L }
+        assertNull(deleted?.exerciseId)
+        assertEquals("Жим лёжа", deleted?.name)
+        val history = repository.loadExerciseHistory(exerciseId = 5, excludeSessionId = 3)
+        assertEquals(listOf(1L), history.map { it.sessionId })
+    }
+
     private suspend fun <T> Flow<T>.collectOnce(): T {
         var value: T? = null
         collect { value = it }
@@ -79,7 +97,7 @@ class HistoryRepositoryImplTest {
     private fun exercise(
         id: Long,
         sessionId: Long,
-        exerciseId: Long,
+        exerciseId: Long?,
         status: ExerciseStatus?,
     ) = SessionExerciseEntity(
         id = id,

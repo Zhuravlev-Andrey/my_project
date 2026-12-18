@@ -2,7 +2,9 @@ package com.example.myapplication.ui.catalog
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import com.example.myapplication.domain.catalog.Machine
 import com.example.myapplication.domain.catalog.ProgressionRuleRow
 import com.example.myapplication.domain.catalog.ProgressionRuleSummary
@@ -10,6 +12,7 @@ import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.history.HistorySet
 import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.ui.theme.MyApplicationTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -20,6 +23,7 @@ class ExerciseDetailScreenTest {
     private fun setContent(
         isNew: Boolean,
         history: List<ExerciseHistoryEntry> = emptyList(),
+        onDelete: () -> Unit = {},
     ) {
         composeRule.setContent {
             MyApplicationTheme {
@@ -43,7 +47,7 @@ class ExerciseDetailScreenTest {
                     onMachineChange = {},
                     onRuleChange = {},
                     onSave = {},
-                    onDelete = {},
+                    onDelete = onDelete,
                 )
             }
         }
@@ -61,6 +65,22 @@ class ExerciseDetailScreenTest {
         setContent(isNew = false)
 
         composeRule.onNodeWithText("Удалить").assertIsDisplayed()
+    }
+
+    @Test
+    fun deleteConfirmationExplainsHistoryIsKept() {
+        var deleted = false
+        setContent(isNew = false, onDelete = { deleted = true })
+
+        composeRule.onNodeWithText("Удалить").performClick()
+
+        composeRule.onNodeWithText("Удалить упражнение?").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Упражнение будет удалено из справочника и тренировок. " +
+                "История тренировок сохранится.",
+        ).assertIsDisplayed()
+        composeRule.onAllNodesWithText("Удалить")[1].performClick()
+        assertTrue(deleted)
     }
 
     @Test

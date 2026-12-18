@@ -9,14 +9,10 @@ import com.example.myapplication.domain.program.ProgramValidation
 import com.example.myapplication.domain.program.WorkoutDetail
 import com.example.myapplication.domain.program.WorkoutExerciseItem
 import com.example.myapplication.domain.program.WorkoutSummary
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class ProgramRepositoryImpl(
     private val programDao: ProgramDao,
 ) : ProgramRepository {
@@ -34,23 +30,12 @@ class ProgramRepositoryImpl(
         combine(
             programDao.observeWorkoutEntity(id),
             programDao.observeAppState(),
-        ) { workout, state ->
-            workout to (state?.currentWorkoutId == id)
-        }.flatMapLatest { (workout, isCurrent) ->
-            if (workout == null) {
-                flowOf(null)
-            } else {
-                combine(
-                    programDao.observeWorkoutExercises(id),
-                    programDao.observeSessionCount(id),
-                ) { exercises, sessionCount ->
-                    workout.toDetail(
-                        isCurrent = isCurrent,
-                        hasSessions = sessionCount > 0,
-                        exercises = exercises.map { it.toDomain() },
-                    )
-                }
-            }
+            programDao.observeWorkoutExercises(id),
+        ) { workout, state, exercises ->
+            workout?.toDetail(
+                isCurrent = state?.currentWorkoutId == id,
+                exercises = exercises.map { it.toDomain() },
+            )
         }
 
     override suspend fun createWorkout(name: String): Result<Long> = runCatching {
@@ -132,13 +117,11 @@ internal fun WorkoutExerciseWithName.toDomain(): WorkoutExerciseItem = WorkoutEx
 
 internal fun WorkoutEntity.toDetail(
     isCurrent: Boolean,
-    hasSessions: Boolean,
     exercises: List<WorkoutExerciseItem>,
 ): WorkoutDetail = WorkoutDetail(
     id = id,
     name = name,
     position = position,
     isCurrent = isCurrent,
-    hasSessions = hasSessions,
     exercises = exercises,
 )

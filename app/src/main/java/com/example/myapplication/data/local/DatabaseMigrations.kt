@@ -162,5 +162,80 @@ object DatabaseMigrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `session_new` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`workout_id` INTEGER, " +
+                    "`workout_name` TEXT NOT NULL, " +
+                    "`started_at` INTEGER NOT NULL, " +
+                    "`finished_at` INTEGER, " +
+                    "`local_date` TEXT NOT NULL, " +
+                    "FOREIGN KEY(`workout_id`) REFERENCES `workout`(`id`) " +
+                    "ON UPDATE NO ACTION ON DELETE SET NULL )",
+            )
+            db.execSQL(
+                "INSERT INTO `session_new` " +
+                    "(`id`, `workout_id`, `workout_name`, `started_at`, `finished_at`, " +
+                    "`local_date`) " +
+                    "SELECT `id`, `workout_id`, `workout_name`, `started_at`, `finished_at`, " +
+                    "`local_date` FROM `session`",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `session_exercise_new` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`session_id` INTEGER NOT NULL, " +
+                    "`exercise_id` INTEGER, " +
+                    "`replaced_exercise_id` INTEGER, " +
+                    "`position` INTEGER NOT NULL, " +
+                    "`exercise_name` TEXT NOT NULL, " +
+                    "`description` TEXT, " +
+                    "`status` TEXT, " +
+                    "`skipped` INTEGER NOT NULL DEFAULT 0, " +
+                    "FOREIGN KEY(`session_id`) REFERENCES `session`(`id`) " +
+                    "ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                    "FOREIGN KEY(`exercise_id`) REFERENCES `exercise`(`id`) " +
+                    "ON UPDATE NO ACTION ON DELETE SET NULL , " +
+                    "FOREIGN KEY(`replaced_exercise_id`) REFERENCES `exercise`(`id`) " +
+                    "ON UPDATE NO ACTION ON DELETE SET NULL )",
+            )
+            db.execSQL(
+                "INSERT INTO `session_exercise_new` " +
+                    "(`id`, `session_id`, `exercise_id`, `replaced_exercise_id`, `position`, " +
+                    "`exercise_name`, `description`, `status`, `skipped`) " +
+                    "SELECT `id`, `session_id`, `exercise_id`, `replaced_exercise_id`, " +
+                    "`position`, `exercise_name`, `description`, `status`, `skipped` " +
+                    "FROM `session_exercise`",
+            )
+            db.execSQL("DROP TABLE `session_exercise`")
+            db.execSQL("DROP TABLE `session`")
+            db.execSQL("ALTER TABLE `session_new` RENAME TO `session`")
+            db.execSQL("ALTER TABLE `session_exercise_new` RENAME TO `session_exercise`")
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_session_workout_id` " +
+                    "ON `session` (`workout_id`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_session_local_date` " +
+                    "ON `session` (`local_date`)",
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                    "`index_session_exercise_session_id_position` " +
+                    "ON `session_exercise` (`session_id`, `position`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_session_exercise_exercise_id` " +
+                    "ON `session_exercise` (`exercise_id`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_session_exercise_replaced_exercise_id` " +
+                    "ON `session_exercise` (`replaced_exercise_id`)",
+            )
+        }
+    }
+
+    val ALL: Array<Migration> =
+        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 }

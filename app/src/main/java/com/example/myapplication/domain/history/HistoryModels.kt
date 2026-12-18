@@ -22,7 +22,7 @@ data class HistorySet(
 
 data class HistoryExercise(
     val id: Long,
-    val exerciseId: Long,
+    val exerciseId: Long?,
     val name: String,
     val position: Int,
     val description: String?,

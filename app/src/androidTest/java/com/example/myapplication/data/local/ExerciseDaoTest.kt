@@ -45,7 +45,7 @@ class ExerciseDaoTest {
     }
 
     @Test
-    fun usageInWorkoutIsCounted() = runBlocking {
+    fun deletingExerciseRemovesWorkoutLinksAndKeepsFinishedSessionSnapshots() = runBlocking {
         val machineId = database.machineDao().insert(MachineEntity(name = "Жим", baseWeightKg = 7.0))
         val exerciseId = database.exerciseDao().insert(
             ExerciseEntity(machineId = machineId, name = "Жим лёжа", restSeconds = 60),
@@ -56,19 +56,59 @@ class ExerciseDaoTest {
             "INSERT INTO workout_exercise (id, workout_id, exercise_id, position) " +
                 "VALUES (1, 1, $exerciseId, 1)",
         )
+        db.execSQL(
+            "INSERT INTO exercise_max (id, exercise_id, weight_kg, set_on) " +
+                "VALUES (1, $exerciseId, 100.0, 1000)",
+        )
+        db.execSQL(
+            "INSERT INTO session (id, workout_id, workout_name, started_at, finished_at, " +
+                "local_date) VALUES (1, 1, 'A', 0, 2000, '2026-12-18')",
+        )
+        db.execSQL(
+            "INSERT INTO session_exercise (id, session_id, exercise_id, position, exercise_name) " +
+                "VALUES (1, 1, $exerciseId, 1, 'Жим лёжа')",
+        )
+        db.execSQL(
+            "INSERT INTO session_set (id, session_exercise_id, set_number, kind, weight_kg, " +
+                "reps) VALUES (1, 1, 1, 'REQUIRED', 70.0, 8)",
+        )
 
-        assertEquals(1, database.exerciseDao().countWorkoutUsage(exerciseId))
-        assertEquals(0, database.exerciseDao().countSessionUsage(exerciseId))
+        database.exerciseDao().deleteExerciseChecked(exerciseId).getOrThrow()
+
+        assertEquals(0, database.exerciseDao().observeAll().first().size)
+        db.query("SELECT COUNT(*) FROM workout_exercise").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(0, cursor.getInt(0))
+        }
+        db.query("SELECT COUNT(*) FROM exercise_max").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(0, cursor.getInt(0))
+        }
+        db.query("SELECT exercise_id, exercise_name FROM session_exercise WHERE id = 1")
+            .use { cursor ->
+                cursor.moveToFirst()
+                assertEquals(true, cursor.isNull(0))
+                assertEquals("Жим лёжа", cursor.getString(1))
+            }
+        db.query("SELECT COUNT(*) FROM session_set WHERE session_exercise_id = 1")
+            .use { cursor ->
+                cursor.moveToFirst()
+                assertEquals(1, cursor.getInt(0))
+            }
     }
 
     @Test
-    fun usageInSessionIsCounted() = runBlocking {
+    fun deletingExerciseUsedInOpenSessionIsRejected() = runBlocking {
         val machineId = database.machineDao().insert(MachineEntity(name = "Жим", baseWeightKg = 7.0))
         val exerciseId = database.exerciseDao().insert(
             ExerciseEntity(machineId = machineId, name = "Жим лёжа", restSeconds = 60),
         )
         val db = database.openHelper.writableDatabase
         db.execSQL("INSERT INTO workout (id, name, position) VALUES (1, 'A', 1)")
+        db.execSQL(
+            "INSERT INTO workout_exercise (id, workout_id, exercise_id, position) " +
+                "VALUES (1, 1, $exerciseId, 1)",
+        )
         db.execSQL(
             "INSERT INTO session (id, workout_id, workout_name, started_at, local_date) " +
                 "VALUES (1, 1, 'A', 0, '2026-12-11')",
@@ -78,8 +118,18 @@ class ExerciseDaoTest {
                 "VALUES (1, 1, $exerciseId, 1, 'Жим лёжа')",
         )
 
-        assertEquals(0, database.exerciseDao().countWorkoutUsage(exerciseId))
-        assertEquals(1, database.exerciseDao().countSessionUsage(exerciseId))
+        val result = database.exerciseDao().deleteExerciseChecked(exerciseId)
+
+        assertEquals(true, result.isFailure)
+        assertNotNull(database.exerciseDao().getById(exerciseId))
+        db.query("SELECT COUNT(*) FROM workout_exercise").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(1, cursor.getInt(0))
+        }
+        db.query("SELECT exercise_id FROM session_exercise WHERE id = 1").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(exerciseId, cursor.getLong(0))
+        }
     }
 
     @Test

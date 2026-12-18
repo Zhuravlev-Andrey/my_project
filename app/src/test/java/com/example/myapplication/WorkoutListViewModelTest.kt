@@ -141,7 +141,6 @@ class WorkoutListViewModelTest {
                     name = it.name,
                     position = it.position,
                     isCurrent = it.isCurrent,
-                    hasSessions = false,
                     exercises = if (it.id == 2L) {
                         listOf(
                             WorkoutExerciseItem(

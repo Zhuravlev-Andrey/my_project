@@ -79,12 +79,6 @@ abstract class ProgramDao {
     @Query("DELETE FROM workout WHERE id = :id")
     abstract suspend fun deleteWorkoutById(id: Long)
 
-    @Query("SELECT COUNT(*) FROM session WHERE workout_id = :workoutId")
-    abstract suspend fun countSessions(workoutId: Long): Int
-
-    @Query("SELECT COUNT(*) FROM session WHERE workout_id = :workoutId")
-    abstract fun observeSessionCount(workoutId: Long): Flow<Int>
-
     @Query(
         "SELECT we.*, e.name AS exercise_name, m.name AS machine_name, pr.name AS rule_name " +
             "FROM workout_exercise we " +
@@ -149,11 +143,6 @@ abstract class ProgramDao {
     @Transaction
     open suspend fun deleteWorkoutChecked(id: Long): Result<Unit> {
         getWorkout(id) ?: return Result.failure(IllegalArgumentException("Тренировка не найдена"))
-        if (countSessions(id) > 0) {
-            return Result.failure(
-                IllegalStateException("Нельзя удалить тренировку: по ней есть история"),
-            )
-        }
         ensureAppState()
         val state = getAppState()
         if (state?.currentWorkoutId == id) {

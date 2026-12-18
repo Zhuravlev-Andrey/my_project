@@ -71,14 +71,15 @@ class ProgramRepositoryImplTest {
     }
 
     @Test
-    fun deleteWorkoutWithHistoryIsRejected() = runTest {
+    fun deleteWorkoutWithHistoryKeepsSessions() = runTest {
         val workout = repository.createWorkout("A").getOrThrow()
-        dao.sessions.value = mapOf(workout to 1)
+        dao.sessions.value = mapOf(100L to workout)
 
         val result = repository.deleteWorkout(workout)
 
-        assertTrue(result.isFailure)
-        assertEquals(1, repository.observeWorkouts().first().size)
+        assertTrue(result.isSuccess)
+        assertTrue(repository.observeWorkouts().first().isEmpty())
+        assertEquals(mapOf(100L to null), dao.sessions.value)
     }
 
     @Test
@@ -126,7 +127,7 @@ private class FakeProgramDao : ProgramDao() {
     val state = MutableStateFlow<AppStateEntity?>(null)
     val workouts = MutableStateFlow<List<WorkoutEntity>>(emptyList())
     val links = MutableStateFlow<List<WorkoutExerciseEntity>>(emptyList())
-    val sessions = MutableStateFlow<Map<Long, Int>>(emptyMap())
+    val sessions = MutableStateFlow<Map<Long, Long?>>(emptyMap())
     private var nextWorkoutId = 1L
     private var nextLinkId = 1L
 
@@ -180,13 +181,10 @@ private class FakeProgramDao : ProgramDao() {
     override suspend fun deleteWorkoutById(id: Long) {
         workouts.value = workouts.value.filterNot { it.id == id }
         links.value = links.value.filterNot { it.workoutId == id }
-        sessions.value = sessions.value - id
+        sessions.value = sessions.value.mapValues { (_, workoutId) ->
+            if (workoutId == id) null else workoutId
+        }
     }
-
-    override suspend fun countSessions(workoutId: Long): Int = sessions.value[workoutId] ?: 0
-
-    override fun observeSessionCount(workoutId: Long): Flow<Int> =
-        sessions.map { it[workoutId] ?: 0 }
 
     override fun observeWorkoutExercises(workoutId: Long): Flow<List<WorkoutExerciseWithName>> =
         links.map { list ->

@@ -305,6 +305,36 @@ class WorkoutRepositoryImplTest {
     }
 
     @Test
+    fun finishingSessionWithDeletedWorkoutKeepsCurrentWorkout() = runTest {
+        seedWorkout()
+        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        dao.sessions[sessionId] = dao.sessions.getValue(sessionId).copy(workoutId = null)
+
+        val result = repository.finishSession(sessionId).getOrThrow()
+
+        assertNotNull(dao.sessions.getValue(sessionId).finishedAt)
+        assertNull(result.nextWorkoutId)
+        assertEquals(10L, dao.currentWorkoutId)
+    }
+
+    @Test
+    fun loadSessionHandlesDeletedExerciseWithSnapshot() = runTest {
+        seedWorkout()
+        val sessionId = repository.startCurrentWorkout().getOrThrow()
+        val exercise = repository.loadSession(sessionId)!!.exercises.first()
+        dao.sessionExercises[exercise.id] = dao.sessionExercises.getValue(exercise.id)
+            .copy(exerciseId = null)
+        dao.exercises.clear()
+
+        val loaded = repository.loadSession(sessionId)!!.exercises.first()
+
+        assertEquals("Жим лёжа", loaded.name)
+        assertEquals(0L, loaded.exerciseId)
+        assertNull(loaded.maxWeightKg)
+        assertTrue(loaded.pastWeights.isEmpty())
+    }
+
+    @Test
     fun finishedSessionCannotChangeSets() = runTest {
         seedWorkout()
         val sessionId = repository.startCurrentWorkout().getOrThrow()

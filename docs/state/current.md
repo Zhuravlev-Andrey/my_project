@@ -84,6 +84,18 @@ Change `13-refine-workout-screen` реализован 2026-12-18: порядо�
 13-refine-workout-screen --strict --no-interactive` зелёные; спеки `workout` и `history`
 синхронизированы, change заархивирован в
 `openspec/changes/archive/2026-12-18-13-refine-workout-screen/`.
+Change `14-rework-entity-deletion` реализован 2026-12-18: удаление упражнения разрешено при
+использовании в тренировках и завершённых сессиях (упражнение удаляется из справочника и
+тренировок, история и снимки сохраняются; блокируется только использование в незавершённой
+сессии), удаление тренировки с историей разрешено (шаблон и его упражнения удаляются,
+завершённые сессии и снимок названия сохраняются, `current_workout_id` очищается); Room-схема
+поднята до v5 (`session.workout_id` и `session_exercise.exercise_id` — nullable с `SET NULL`,
+`MIGRATION_4_5`), подтверждения удаления сообщают о сохранении истории; ADR-037 (принято), R-87
+заменяет R-35/R-38 в части запрета удаления с историей; `build`, `lintDebug`, `test`,
+`compileDebugAndroidTestKotlin`, `connectedDebugAndroidTest` (99 тестов, 0 падений) и `openspec
+validate 14-rework-entity-deletion --strict --no-interactive` зелёные; спеки `catalog`,
+`program`, `history` синхронизированы, change заархивирован в
+`openspec/changes/archive/2026-12-18-14-rework-entity-deletion/`.
 
 ## Фокус
 
@@ -107,12 +119,14 @@ Change `13-refine-workout-screen` реализован 2026-12-18: порядо�
   уровня MVP нет (`docs/state/open-questions.md`).
 - 23 user stories (`docs/product/user-stories.md`), FR-01…FR-33, 7 use cases, ADR-001…ADR-036
   и диаграммы.
-- Архитектура: одномодульная MVVM + UDF, ручной DI; Room-схема v4 (13 таблиц), снимки истории,
-  `app_state.current_workout_id`, `session.local_date`.
-- Модель (синхронизирована с R-65…R-85): правило прогрессии владеет строками подходов,
+- Архитектура: одномодульная MVVM + UDF, ручной DI; Room-схема v5 (13 таблиц), снимки истории,
+  `session.workout_id` и `session_exercise.exercise_id` nullable (`SET NULL`) для сохранения
+  истории, `app_state.current_workout_id`, `session.local_date`.
+- Модель (синхронизирована с R-65…R-87): правило прогрессии владеет строками подходов,
   роли `REQUIRED`/`CALCULATED` (ADR-029); `machine` без типа (ADR-032); программы удалены,
   тренировка — верхний уровень (ADR-034); вес тела в отдельной таблице `body_weight` (ADR-030).
-  `session_set.rir` убран из MVP; в подходе одно целевое число повторов (`reps`/`target_reps`, ADR-035).
+  `session_set.rir` убран из MVP; в подходе одно целевое число повторов (`reps`/`target_reps`, ADR-035);
+  удаление упражнения и тренировки сохраняет историю (ADR-037).
 - Этап 5 (2026-12-10): подключены Room 2.8.5 + KSP, схема v1 из 13 таблиц экспортируется в
   `app/schemas/…/1.json`; `AppContainer` (ручной DI) в `MyApplication`; сквозной срез
   `MainActivity → AppNavHost → MachineListScreen` → `MachineListViewModel` → `MachineRepository` →
@@ -237,8 +251,8 @@ Change `13-refine-workout-screen` реализован 2026-12-18: порядо�
   (`MachineListScreenTest`, `ExerciseListScreenTest`, `MachineDetailScreenTest`,
   `ExerciseDetailScreenTest`, `RuleListScreenTest`, `RuleDetailScreenTest`, `WorkoutScreenTest`);
   `build`, `lintDebug`, `test`, `connectedDebugAndroidTest` зелёные на эмуляторе API 37.
-- OpenSpec: схема `spec-driven`, активные changes `14-rework-entity-deletion`,
-  `15-start-any-workout`, `16-remove-replace-exercise` (запланированы);
+- OpenSpec: схема `spec-driven`, активные changes `15-start-any-workout`,
+  `16-remove-replace-exercise` (запланированы);
   `13-refine-workout-screen` и `12-refine-workout-session` заархивированы, реализовано 7 спек
   (`catalog`, `program`, `workout`, `history`, `progression`, `app-quality`, `navigation`);
   `00-add-walking-skeleton`
@@ -255,7 +269,9 @@ Change `13-refine-workout-screen` реализован 2026-12-18: порядо�
   `10-refine-weight-grid` — в `openspec/changes/archive/2026-12-16-10-refine-weight-grid/`,
   `11-unify-entity-ux` — в `openspec/changes/archive/2026-12-17-11-unify-entity-ux/`,
   `12-refine-workout-session` — в `openspec/changes/archive/2026-12-17-12-refine-workout-session/`,
-  `13-refine-workout-screen` — в `openspec/changes/archive/2026-12-18-13-refine-workout-screen/`.
+  `13-refine-workout-screen` — в `openspec/changes/archive/2026-12-18-13-refine-workout-screen/`,
+  `14-rework-entity-deletion` — в
+  `openspec/changes/archive/2026-12-18-14-rework-entity-deletion/`.
 
 ## Блокеры и известные проблемы
 

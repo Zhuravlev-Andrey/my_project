@@ -1,7 +1,7 @@
-# ER-диаграмма v4
+# ER-диаграмма v5
 
 Уровень детализации: таблицы, ключи и связи; полные поля — в
-`docs/architecture/data-model.md`. Синхронизировано с R-65…R-83 2026-12-15.
+`docs/architecture/data-model.md`. Синхронизировано с R-65…R-87 2026-12-18.
 
 ```mermaid
 erDiagram
@@ -13,9 +13,9 @@ erDiagram
     progression_rule |o--o{ exercise : applies_to
     progression_rule ||--o{ progression_rule_row : has
     exercise ||--o{ exercise_max : has
-    workout ||--o{ session : produces
+    workout |o--o{ session : produces
     session ||--o{ session_exercise : has
-    exercise ||--o{ session_exercise : used_in
+    exercise |o--o{ session_exercise : snapshot_of
     session_exercise ||--o{ session_set : has
     progression_rule_row |o--o{ session_set : snapshot_of
     session |o--o{ body_weight : records
@@ -111,7 +111,11 @@ erDiagram
     }
 ```
 
-- `session.workout_id` — `RESTRICT`: тренировку с историей удалить нельзя (ADR-024, R-83).
+- `session.workout_id` — `SET NULL`: удаление тренировки сохраняет сессию со снимком названия
+  (ADR-037, R-87).
+- `session_exercise.exercise_id` — `SET NULL`: удаление упражнения сохраняет снимок в истории;
+  `workout_exercise.exercise_id` — `RESTRICT`, связи шаблона удаляются явно в транзакции
+  (ADR-037, R-87).
 - `session.workout_name` — снимок названия (ADR-020).
 - `session_set.rir` в MVP отсутствует (R-16).
 - У `machine` нет типа (R-69); `weight_option.value_kg` редактируется (R-69).

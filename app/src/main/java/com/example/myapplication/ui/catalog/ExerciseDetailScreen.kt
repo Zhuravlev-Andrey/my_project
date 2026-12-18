@@ -183,7 +183,12 @@ fun ExerciseDetailScreen(
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("Удалить упражнение?") },
-            text = { Text("Упражнение будет удалено, если оно не используется.") },
+            text = {
+                Text(
+                    "Упражнение будет удалено из справочника и тренировок. " +
+                        "История тренировок сохранится.",
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {

@@ -22,7 +22,6 @@ data class WorkoutDetail(
     val name: String,
     val position: Int,
     val isCurrent: Boolean,
-    val hasSessions: Boolean,
     val exercises: List<WorkoutExerciseItem>,
 )
 

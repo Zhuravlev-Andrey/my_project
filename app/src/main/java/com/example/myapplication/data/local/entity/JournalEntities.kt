@@ -15,7 +15,7 @@ import com.example.myapplication.domain.model.SetKind
             entity = WorkoutEntity::class,
             parentColumns = ["id"],
             childColumns = ["workout_id"],
-            onDelete = ForeignKey.RESTRICT,
+            onDelete = ForeignKey.SET_NULL,
         ),
     ],
     indices = [
@@ -25,7 +25,7 @@ import com.example.myapplication.domain.model.SetKind
 )
 data class SessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    @ColumnInfo(name = "workout_id") val workoutId: Long,
+    @ColumnInfo(name = "workout_id") val workoutId: Long?,
     @ColumnInfo(name = "workout_name") val workoutName: String,
     @ColumnInfo(name = "started_at") val startedAt: Long,
     @ColumnInfo(name = "finished_at") val finishedAt: Long? = null,
@@ -45,7 +45,7 @@ data class SessionEntity(
             entity = ExerciseEntity::class,
             parentColumns = ["id"],
             childColumns = ["exercise_id"],
-            onDelete = ForeignKey.RESTRICT,
+            onDelete = ForeignKey.SET_NULL,
         ),
         ForeignKey(
             entity = ExerciseEntity::class,
@@ -63,7 +63,7 @@ data class SessionEntity(
 data class SessionExerciseEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "session_id") val sessionId: Long,
-    @ColumnInfo(name = "exercise_id") val exerciseId: Long,
+    @ColumnInfo(name = "exercise_id") val exerciseId: Long?,
     @ColumnInfo(name = "replaced_exercise_id") val replacedExerciseId: Long? = null,
     val position: Int,
     @ColumnInfo(name = "exercise_name") val exerciseName: String,
