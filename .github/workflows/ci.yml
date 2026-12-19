@@ -22,6 +22,9 @@ jobs:
           java-version: '25'
           cache: gradle
 
+      - name: Check documentation consistency
+        run: python3 scripts/check_docs.py
+
       - name: Build, test and lint
         run: ./gradlew build lintDebug --no-daemon
 

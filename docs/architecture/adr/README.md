@@ -20,16 +20,16 @@
 | [ADR-016](ADR-016-session-local-date.md) | Локальная дата сессии | Принято |
 | [ADR-017](ADR-017-remove-unused-fields.md) | Удаление неиспользуемых полей | Принято |
 | [ADR-018](ADR-018-cascade-delete-program-history.md) | Каскадное удаление программы с историей | Отклонено (заменено ADR-024) |
-| [ADR-019](ADR-019-immutable-finished-sessions.md) | Завершённые сессии неизменяемы | Предложено |
-| [ADR-020](ADR-020-workout-name-snapshot.md) | Снимок названия тренировки в сессии | Предложено |
+| [ADR-019](ADR-019-immutable-finished-sessions.md) | Завершённые сессии неизменяемы | Принято |
+| [ADR-020](ADR-020-workout-name-snapshot.md) | Снимок названия тренировки в сессии | Принято |
 | [ADR-021](ADR-021-unified-docs-openspec.md) | Единая папка `docs/` и поведение в OpenSpec | Принято |
-| [ADR-022](ADR-022-recompute-recommendations.md) | Рекомендации по весу не хранятся, пересчитываются | Предложено |
-| [ADR-023](ADR-023-progression-reps-max.md) | Повышение по `reps_max` во всех рабочих подходах | Заменён ADR-029 (успех по расчётному подходу) |
-| [ADR-024](ADR-024-program-delete-restrict.md) | Удаление программы без `CASCADE` на `session` | Предложено |
-| [ADR-025](ADR-025-skip-replace-exercise.md) | Пропуск и замена упражнения в сессии | Заменён ADR-038 в части замены; пропуск остаётся |
+| [ADR-022](ADR-022-recompute-recommendations.md) | Рекомендации по весу не хранятся, пересчитываются | Принято |
+| [ADR-023](ADR-023-progression-reps-max.md) | Повышение по `reps_max` во всех рабочих подходах | Отклонено (заменено ADR-029: успех по расчётному подходу) |
+| [ADR-024](ADR-024-program-delete-restrict.md) | Удаление программы без `CASCADE` на `session` | Принято; заменён ADR-037 в части запрета удаления тренировки с историей |
+| [ADR-025](ADR-025-skip-replace-exercise.md) | Пропуск и замена упражнения в сессии | Принято; заменён ADR-038 в части замены; пропуск остаётся |
 | [ADR-026](ADR-026-layer-boundaries-domain.md) | Границы слоёв: `domain` без Android и Room | Принято |
-| [ADR-027](ADR-027-reusable-progression-rules.md) | Переиспользуемые правила прогрессии | Предложено |
-| [ADR-028](ADR-028-remove-warmup.md) | Удаление роли `WARMUP` | Предложено |
+| [ADR-027](ADR-027-reusable-progression-rules.md) | Переиспользуемые правила прогрессии | Принято; параметры уточнены ADR-029 (R-65, R-66, R-75) |
+| [ADR-028](ADR-028-remove-warmup.md) | Удаление роли `WARMUP` | Принято; роли уточнены ADR-029 (`REQUIRED`/`CALCULATED`) |
 | [ADR-029](ADR-029-rule-owned-scheme.md) | Схема подходов принадлежит правилу прогрессии | Принято |
 | [ADR-030](ADR-030-body-weight-table.md) | Вес тела отдельной append-only таблицей | Принято |
 | [ADR-031](ADR-031-multiple-programs.md) | Поддержка нескольких программ | Отклонено (заменено ADR-034) |

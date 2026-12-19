@@ -1,30 +1,12 @@
 # Архитектура: обзор
 
-Текущие решения перенесены из прежнего memory bank (история в git) 2026-12-03. Изменения
-относительно текущих решений помечены `[ПРЕДЛОЖЕНИЕ]` и оформляются ADR со статусом «предложено»
-на шаге 6. Детали модели — в `docs/architecture/data-model.md`, стек и команды — в
-`docs/architecture/tech-context.md`.
+Документ описывает текущую архитектуру и границы слоёв. Поведение системы и проверяемые
+сценарии — только в `openspec/specs/`; история архитектурных решений — в
+`docs/architecture/adr/`. Детали модели — в `docs/architecture/data-model.md`, стек и команды —
+в `docs/architecture/tech-context.md`. Текущий срез проекта — в `docs/state/current.md`. Если
+документ расходится с фактом — заводится `C-NN` в `docs/state/conflicts.md`.
 
-## Текущее состояние кода
-
-- Один Gradle-модуль `:app`.
-- Room подключён через KSP; `AppDatabase` версии 1 со всеми 13 таблицами схемы v1, схема
-  экспортируется в `app/schemas/` (ADR-011).
-- Есть слои `domain/catalog`, `data/local` + `data/catalog`, `ui/catalog` и ручной DI
-  `AppContainer` в `MyApplication`.
-- Сквозной срез (walking skeleton): `MainActivity → AppNavHost → MachineListScreen` →
-  `MachineListViewModel` → `MachineRepository` (`domain`) → `MachineRepositoryImpl` → `MachineDao`
-  → Room. Список тренажёров и добавление тренажёра работают, данные переживают перезапуск.
-- Навигация пока — заглушка `AppNavHost` с одним экраном; нижняя навигация R-81 — этап 6.
-- Остальные экраны и фичи MVP ещё не реализованы. `app/src/main/start.kts` больше не нужен как
-  источник модели: схема v1 перенесена в `data/local/entity`.
-- Приложение полностью офлайн (ADR-004), сетевых разрешений нет; системный backup отключён
-  (ADR-012).
-
-Источник: `app/src/main/java/com/example/myapplication/MainActivity.kt`,
-`app/build.gradle.kts`, `app/schemas/`.
-
-## Текущая архитектура (этап 2)
+## Текущая архитектура
 
 Одномодульное Compose-приложение, MVVM + однонаправленный поток данных (UDF). Слои разделены
 пакетами внутри `:app`; отдельных Gradle-модулей на MVP нет.
@@ -32,7 +14,7 @@
 ```
 UI (Compose)  →  ViewModel  →  Repository  →  DAO / Room
      ↑                │              │
-     └── UiState ←────┘              └── domain/calc (чистые расчёты)
+     └── UiState ←────┘              └── domain (чистые расчёты)
 ```
 
 - `ui/` — экраны, компоненты, навигация, тема. Экраны получают `UiState` и отправляют события в
@@ -40,15 +22,15 @@ UI (Compose)  →  ViewModel  →  Repository  →  DAO / Room
 - `ui/<feature>/` — `<Feature>Screen.kt`, `<Feature>ViewModel.kt`, `UiState` (data class или
   sealed interface), одноразовые события — через `Channel`/`SharedFlow`.
 - `domain/` — чистые функции без Android: расчёт веса по сетке, оценка прогрессии, статус
-  упражнения, валидация ввода. Тестируются JVM-тестами.
+  упражнения, валидация ввода, интерфейсы репозиториев. Тестируются JVM-тестами.
 - `data/local/` — Room: `entity/`, `dao/`, `AppDatabase`, `DatabaseMigrations`.
-- `data/repository/` — интерфейсы и реализации, отдают `Flow` для чтения и `suspend` для записи.
-- `data/backup/` — JSON-экспорт/импорт и DTO бэкапа.
+- `data/<feature>/` — реализации репозиториев, отдают `Flow` для чтения и `suspend` для записи;
+  `SharedPreferencesRejectionStore` — отметка отклонения рекомендации (ADR-033).
+- `data/backup/` — JSON-экспорт/импорт и DTO бэкапа: план после MVP (R-44, ADR-010).
 - `di/` — ручной DI: `AppContainer` в `MyApplication`.
-- `MainActivity` — единственная Activity, `setContent { AppNavHost() }`, edge-to-edge. Реализовано
-  на этапе 5: `AppNavHost` показывает `MachineListScreen` (без библиотеки навигации).
+- `MainActivity` — единственная Activity, `setContent { AppNavHost() }`, edge-to-edge.
 
-Источник: ADR-007, ADR-008.
+Источник: ADR-007, ADR-008, ADR-026, `app/src/main/java/com/example/myapplication/`.
 
 ## Правило зависимостей
 
@@ -75,81 +57,46 @@ ui ──────────────→ domain ←───────
 
 ## Группировка по фичам внутри слоёв
 
-`[ПРЕДЛОЖЕНИЕ]` Внутри каждого слоя код группируется по фичам, а не только по техническим ролям:
+Текущая структура пакетов (R-41, ADR-026):
 
 ```
 com.example.myapplication
 ├── domain/
+│   ├── model/          # общие типы: статусы, SetKind
 │   ├── catalog/        # тренажёры, сетки, упражнения
-│   ├── program/        # программы, тренировки, правила прогрессии
-│   ├── workout/        # старт, подходы, завершение
-│   ├── history/        # сессии, история упражнения
-│   └── progression/    # максимумы, рекомендации
+│   ├── program/        # тренировки-шаблоны, состав, текущая тренировка
+│   ├── workout/        # сессия, подходы, максимумы, таймер
+│   ├── history/        # завершённые тренировки, история подходов
+│   └── progression/    # правила, рекомендации, прогресс, вес тела
 ├── data/
+│   ├── local/          # Room: entity/, dao/, AppDatabase, миграции
 │   ├── catalog/
 │   ├── program/
 │   ├── workout/
 │   ├── history/
-│   └── backup/
-└── ui/
-    ├── catalog/
-    ├── program/
-    ├── workout/
-    ├── history/
-    ├── progress/
-    └── settings/
+│   └── progression/
+├── ui/
+│   ├── navigation/
+│   ├── catalog/
+│   ├── program/
+│   ├── workout/
+│   ├── history/
+│   ├── progress/
+│   ├── progression/
+│   ├── more/           # «Ещё», «Данные»
+│   └── theme/
+└── di/
 ```
 
-`[НУЖНО РЕШЕНИЕ]` Точные имена пакетов и необходимость `domain/model` vs модели внутри фич
-фиксируются ADR на шаге 6.
+Имена `program`/`Program*` сохранены после уплощения тренировок (R-83, ADR-034) как техдолг;
+отдельный `data/backup/` появится после MVP (R-44).
 
-## Сценарии
+## Сценарии и потоки
 
-`[ПРЕДЛОЖЕНИЕ]` Сценарии описаны как целевое распределение ответственности; поведение будет
-уточнено в `openspec/specs/` при реализации.
-
-### StartWorkout
-
-1. UI запрашивает у ViewModel старт текущей тренировки.
-2. ViewModel вызывает доменный сценарий/репозиторий.
-3. `domain` читает `plan.current_workout_id`, тренировку, `workout_exercise`, правила прогрессии
-   и прошлые веса/максимумы.
-4. `data` создаёт `session` (`started_at`, `local_date`) и `session_exercise` со снимками названий
-   и порядка.
-5. UI получает `UiState` с упражнениями, строками правил, предвыбранными весом и повторами.
-
-Источник семантики: BR-07, BR-21, BR-25.
-
-### LogSet
-
-1. UI отправляет событие с весом, повторами и ролью подхода.
-2. ViewModel валидирует ввод через `domain`.
-3. `data` сохраняет `session_set` со снимком целей и фактическими значениями.
-4. Если у упражнения не было `exercise_max`, после первого сохранённого рабочего подхода
-   создаётся максимум по успеху расчётного подхода (`CALCULATED`).
-5. UI обновляет состояние и запускает таймер отдыха.
-
-Источник: BR-08, BR-09, BR-12, US-08…US-10.
-
-### FinishWorkout
-
-1. UI подтверждает завершение сессии.
-2. `domain` формирует рекомендации по уже выставленным статусам упражнений и серии.
-3. `data` выставляет `finished_at` и сдвигает текущую тренировку на следующую по `position`.
-4. UI показывает итог; завершённая сессия неизменяема. Если завершение отменено, сессия остаётся
-   незавершённой и восстановимой.
-
-Источник: BR-16…BR-19, BR-25, R-22. Момент переключения `current_workout_id` решён: при
-завершении сессии, с ручной правкой.
-
-### ApplyRecommendation
-
-1. В начале следующей тренировки UI показывает рекомендацию.
-2. Пользователь применяет или отклоняет её.
-3. При применении `data` добавляет новую запись `exercise_max` (снимок веса и позиции сетки).
-4. При отклонении максимум не меняется.
-
-Источник: BR-19, ADR-014.
+Поведение и проверяемые сценарии не дублируются в этом документе: источник истины —
+`openspec/specs/` (области `workout`, `history`, `progression`, `program`, `catalog`,
+`navigation`, `app-quality`). Исторические проектные сценарии этапа 2 заменены реализованными
+спеками; sequence-диаграммы для сложных новых потоков добавляются в `design.md` change-а.
 
 ## Один модуль и проверка границ
 
@@ -182,31 +129,32 @@ com.example.myapplication
 
 ## Риски и спайки
 
-- Room + KSP на AGP 9.5.1 / Kotlin 2.2.10 — проверить сборку в walking skeleton (этап 5).
-- kotlinx.serialization + R8 — keep-правила и release-сборка; проверить на этапе 5/7.
-- Миграции Room — схемы и `MigrationTestHelper` настроить до первой миграции (этап 5/7).
-- minSdk 24 — `java.time` недоступен без desugaring; используем `Long`-таймстемпы.
-- Navigation Compose с типизированными маршрутами требует kotlinx.serialization — учесть в
-  зависимостях.
-- Циклические FK `plan.current_workout_id` ↔ `workout.plan_id` — проверить создание схемы и
-  удаление на этапе 5; альтернатива — хранить `current_workout_position` без FK.
-- Переход к `domain`-моделям и интерфейсам репозиториев в `domain` — новое решение, требует ADR и
-  проверки объёма MVP.
+Проверено на этапах 5–8: Room + KSP на AGP 9.5.1 / Kotlin 2.2.10, R8 и release-сборка,
+миграции Room v1→v6 (`MigrationTest`), minSdk 24 (используются `Long`-таймстемпы), отказ от
+Navigation Compose в пользу `AppScreen`. Остаточные известные проблемы и ручные проверки —
+в `docs/state/current.md` и `docs/state/testing-report.md`: проверка на API 24, живой TalkBack,
+замер прокрутки на реальном устройстве, решение по baseline profile после подтверждённой
+проблемы. Риск отсутствия внешней валидации принят на этапе 0.
 
-Источник: прежний memory bank (история в git).
+Источник: `docs/state/testing-report.md`, `docs/state/current.md`, ADR-004, ADR-007.
 
 ## Процесс
 
-- OpenSpec схема `spec-driven`; поведение — в `openspec/specs/`, изменения — в `openspec/changes/`.
-- Спеки пишутся в Given/When/Then, артефакты и UI — на русском.
-- Решения, которые трудно откатить, фиксируются в ADR.
+- Поведение — в `openspec/specs/`, изменения — в `openspec/changes/` (схема `spec-driven`);
+  спеки пишутся в Given/When/Then, артефакты и UI — на русском.
+- Правила работы и карта методологии — `AGENTS.md`, `docs/README.md`, `docs/methodology.md`,
+  `openspec/config.yaml`; статусы — `docs/state/roadmap.md` и `docs/state/current.md`.
+- Трудно откатываемые решения фиксируются в ADR; противоречия — `C-NN` в
+  `docs/state/conflicts.md`, решения владельца — `R-NN` в `docs/product/decisions.md`.
 
-Источник: `openspec/config.yaml`, ADR-001.
+Источник: `openspec/config.yaml`, ADR-001, ADR-021.
 
 ## Связанные документы
 
+- Методология и карта структуры: `docs/methodology.md`
 - Модель данных: `docs/architecture/data-model.md`
 - Технический контекст: `docs/architecture/tech-context.md`
 - ADR: `docs/architecture/adr/`
 - Открытые вопросы: `docs/state/open-questions.md`
+- Расхождения: `docs/state/conflicts.md`
 - Диаграммы: `docs/architecture/context.md`, `docs/architecture/er.md`, `docs/ux/screens.md`

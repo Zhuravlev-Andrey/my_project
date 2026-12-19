@@ -4,36 +4,48 @@ context: |
   Платформа: Android-смартфоны (minSdk 24, targetSdk 37).
   Стек: Kotlin 2.2.10, Jetpack Compose (BOM 2026.02.01), Material 3, Gradle 9.6.0, AGP 9.5.1.
   Модуль: один (:app), package com.example.myapplication.
-  Команды: build=./gradlew build, test=./gradlew test, lint=./gradlew lint, run=./gradlew installDebug.
+  Продукт: офлайн-конструктор тренировок.
+  Команды: build=./gradlew build, test=./gradlew test, lint=./gradlew lint, run=./gradlew installDebug,
+  инструментальные тесты=./gradlew connectedAndroidTest, проверка документации=python3 scripts/check_docs.py.
   Язык артефактов OpenSpec и текстов интерфейса: русский.
-  Целевой продукт по черновику app/src/main/start.kts (не подключён к сборке) — офлайн-конструктор тренировок.
-  Память проекта: перед работой над любым артефактом прочитай docs/state/current.md,
-  docs/state/roadmap.md, docs/product/vision.md и docs/product/decisions.md;
-  остальные файлы — по необходимости. Работай в рамках текущего этапа и его Exit-критерия.
+  Карта методологии: docs/methodology.md. Правила документации: docs/README.md.
+  Память проекта: перед работой над артефактом прочитай docs/state/current.md,
+  docs/state/roadmap.md, docs/product/vision.md и docs/product/decisions.md; проверь
+  docs/state/conflicts.md и docs/state/open-questions.md; остальные файлы — по необходимости.
+  Текущий этап и статус — только в docs/state/current.md и docs/state/roadmap.md.
   Поведение реализованной системы описано в openspec/specs/ — это источник правды; запланированное
-  поведение — в openspec/changes/. Не добавляй секреты и персональные данные.
+  поведение — в openspec/changes/. Противоречия не разрешай самостоятельно: фиксируй C-NN в
+  docs/state/conflicts.md, решение владельца — R-NN в docs/product/decisions.md.
+  Не добавляй секреты и персональные данные.
 
 rules:
   proposal:
     - Явно указывай, что out of scope
     - Сверяйся с docs/product/vision.md; не выходи за границы проекта
     - Не дублируй существующее поведение из openspec/specs/ — ссылайся на спеку
+    - Проверь docs/state/conflicts.md; при обнаружении расхождения зафиксируй C-NN и не разрешай его сам
   specs:
     - Используй формат Given/When/Then
     - Сначала ищи существующие паттерны в openspec/specs/ и openspec/changes/, не изобретай новые
     - Изменения поведения отражай в OpenSpec, а не в `docs/`
+    - Неподтверждённое требование не пиши в спеку, пока открыт Q-NN или C-NN
   design:
     - Следуй docs/architecture/overview.md; при отклонении объясни причину
     - Для сложных потоков добавляй sequence-диаграммы
     - Учитывай ограничения из docs/architecture/tech-context.md и docs/architecture/data-model.md
+    - При архитектурном решении опиши ADR (статус «предложено» до реализации и «принято» после)
   tasks:
     - Последней задачей всегда добавляй «Обновить docs/state/current.md»
     - Если change влияет на архитектуру — задача «Добавить ADR и запись в docs/product/decisions.md»
     - Каждая задача должна быть проверяема командой или тестом
+    - Если change выявил или закрывает противоречие — задача «Обновить docs/state/conflicts.md»
+    - Если проблема системная или повторилась — задача «Добавить правило (AGENTS.md/docs/methodology.md/openspec/config.yaml) или автоматическую проверку (тест/скрипт/хук/CI)»
 
 operations:
   apply:
     guidance:
       - После выполнения задач обнови docs/state/current.md
-      - Перед archive убедись, что docs/state/current.md отражает текущий срез, а не журнал
+      - Проверь docs/state/conflicts.md: новые и закрытые расхождения отражены, у повторяющейся проблемы есть правило или проверка
+      - Перед archive убедись, что docs/state/current.md отражает текущий срез, а не журнал (до 200 строк)
       - Проверь change командой openspec validate <change> --strict --no-interactive
+      - Запусти python3 scripts/check_docs.py и профильные проверки (build/lint/test/connectedAndroidTest)
