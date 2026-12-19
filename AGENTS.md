@@ -1,7 +1,7 @@
 # my_project
 
-Android-приложение «Треня» на Kotlin и Jetpack Compose; MVP реализован, сейчас этап 8
-«Подготовка к релизу» (документы, подпись, материалы магазина — `docs/release/`).
+Android-приложение «Треня» — офлайн-конструктор и дневник тренировок на Kotlin и Jetpack Compose.
+Текущее состояние и этап проекта — в `docs/state/current.md` и `docs/state/roadmap.md`.
 
 ## Стек
 
@@ -11,16 +11,12 @@ Android-приложение «Треня» на Kotlin и Jetpack Compose; MVP 
 
 ## Структура
 
-- `app/src/main/java/com/example/myapplication/` — код приложения (`MainActivity.kt`, `ui/theme/`)
-- `app/src/main/res/` — ресурсы: строки, темы, иконки
-- `docs/README.md` — правила заполнения и обновления документации
-- `docs/product/` — видение, US, глоссарий, решения владельца
-- `docs/architecture/` — обзор, модель данных, ADR (`docs/architecture/adr/README.md`)
-- `docs/ux/` — потоки, дизайн-система, экраны, карта use cases
-- `docs/state/` — текущий этап, статусы, roadmap, вопросы
-- `docs/release/` — чек-лист релиза, юридические документы, FAQ, листинг, бета-отчёт
-- `openspec/changes/` — запланированные изменения (`<NN>-add-<area>`)
-- `openspec/specs/` — поведение реализованных функций
+- Код: `app/src/main/java/com/example/myapplication/` (`domain/`, `data/`, `ui/`, `di/`)
+- Ресурсы: `app/src/main/res/`
+- Карта методологии и все правила: `docs/methodology.md`
+- Индекс документации: `docs/README.md`
+- Правила OpenSpec: `openspec/config.yaml`
+- История: `openspec/changes/archive/`, решения — `docs/product/decisions.md`, ADR — `docs/architecture/adr/`
 
 ## Команды
 
@@ -32,28 +28,40 @@ Android-приложение «Треня» на Kotlin и Jetpack Compose; MVP 
 - Линт: `./gradlew lint`
 - Release с R8: `./gradlew assembleRelease`; AAB для Google Play: `./gradlew bundleRelease`
 - Проверка change: `openspec validate <change> --strict --no-interactive`
+- Проверка согласованности документации: `python3 scripts/check_docs.py`
 
-## Правила
+## Постоянные правила
 
-- Артефакты OpenSpec и тексты интерфейса — на русском.
-- Источник истины по требованиям — `docs/`, по поведению — `openspec/`, по статусам —
-  `docs/state/`.
-- Изменения планировать через OpenSpec: `openspec propose`, затем `openspec apply`; после
-  реализации — `openspec archive`.
-- Не коммитить `local.properties`, `.gradle/` и `build/`.
+- Этот файл — постоянные правила для агента; подробный регламент — `docs/methodology.md`.
+- Источник истины: требования — `docs/`, поведение — `openspec/specs/`, запланированное
+  поведение — `openspec/changes/`, статусы — `docs/state/roadmap.md` и `docs/state/current.md`.
+- Менять поведение только через OpenSpec change: `propose → apply → archive`. Прямые правки кода
+  вне change запрещены, включая hotfix (он тоже change с повышенной версией).
+- Противоречия не разрешать самостоятельно: фиксировать `C-NN` в `docs/state/conflicts.md`, при
+  необходимости заводить `Q-NN`, решение владельца — `R-NN` в `docs/product/decisions.md`;
+  синхронизировать источники; повторяющуюся проблему превращать в правило или автоматическую
+  проверку. Подробный порядок — `docs/methodology.md`, раздел 6.
+- Не дублировать один факт в разных файлах: ссылка вместо копии. Требования — в `docs/`,
+  проверяемые сценарии — только в OpenSpec.
+- Архитектурное решение: ADR в `docs/architecture/adr/` (`предложено` до реализации, `принято`
+  после), запись в реестре и `R-NN` в `docs/product/decisions.md`.
+- `current.md` — только срез (не журнал, до 200 строк); историю вести в
+  `openspec/changes/archive/` и `docs/product/decisions.md`.
+- Старые `R-NN`, ADR и архив не переписывать: заменять пометками/статусами.
+- Не добавлять секреты, токены и персональные данные в документацию, OpenSpec и код.
+- Не коммитить `local.properties`, `.gradle/`, `build/`, ключи; коммит — только по отдельной
+  команде.
 
-## Источники истины и порядок чтения
+## Порядок чтения
 
-1. В начале каждой сессии читай по порядку: `docs/state/current.md` → `docs/state/roadmap.md` →
-   `docs/product/vision.md` → `docs/product/decisions.md`; остальные файлы — по необходимости.
-2. Работай строго в рамках текущего этапа в `docs/state/` и его Exit-критерия; статусы обновляй
-   только в таблице `docs/state/roadmap.md` и в `docs/state/current.md`.
-3. Перед созданием proposal/design/tasks сверяйся с `docs/architecture/overview.md`,
-   `docs/architecture/tech-context.md` и `docs/architecture/data-model.md`.
-4. Поведение реализованной системы — в `openspec/specs/`; запланированное — в
-   `openspec/changes/`. Не дублируй поведение в `docs/`.
-5. После завершения change (перед `openspec archive`) обнови `docs/state/current.md`.
-6. При архитектурном решении добавь ADR в `docs/architecture/adr/` и запись в
-   `docs/product/decisions.md`.
-7. По команде «update memory bank» обнови `docs/state/current.md` и `docs/state/roadmap.md`.
-8. Не храни секреты, токены и персональные данные в `docs/` и OpenSpec.
+1. В начале каждой сессии: `docs/state/current.md` → `docs/state/roadmap.md` →
+   `docs/product/vision.md` → `docs/product/decisions.md`; затем проверить
+   `docs/state/conflicts.md` и `docs/state/open-questions.md`; остальное — по необходимости.
+2. Перед нетривиальной задачей или изменением документации: `docs/methodology.md`.
+3. Перед proposal/design/tasks: `docs/architecture/overview.md`,
+   `docs/architecture/tech-context.md`, `docs/architecture/data-model.md`.
+4. Работать в рамках текущего этапа и его Exit-критерия.
+5. После change обновить `docs/state/current.md` (срез); при закрытии этапа — таблицу
+   `docs/state/roadmap.md`. По команде «update memory bank» обновить `current.md` и `roadmap.md`,
+   проверить `conflicts.md` и `open-questions.md`.
+6. `prompt-migration.md` — исторический документ разовой миграции, не действующая инструкция.

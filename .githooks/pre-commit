@@ -28,6 +28,10 @@ if printf '%s\n' "$diff" | grep -E '^\+' | grep -Eiq \
     fail "в изменениях найден возможный секрет"
 fi
 
+if command -v python3 >/dev/null 2>&1; then
+    python3 scripts/check_docs.py
+fi
+
 if [ "${RUN_GRADLE_CHECKS:-0}" = "1" ]; then
     ./gradlew testDebugUnitTest lintDebug
 fi
