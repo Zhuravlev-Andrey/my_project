@@ -23,8 +23,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.R
 import com.example.myapplication.domain.catalog.Exercise
 import com.example.myapplication.ui.components.AppTopBar
 
@@ -121,11 +123,13 @@ private fun ExerciseRow(
         ) {
             Text(exercise.name, style = MaterialTheme.typography.titleMedium)
             Text(
-                text = "${exercise.machineName} · отдых ${exercise.restSeconds} с",
+                text = stringResource(R.string.exercise_machine_label, exercise.machineName),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                text = exercise.progressionRuleName?.let { "Правило: $it" } ?: "Без правила",
+                text = exercise.progressionRuleName?.let {
+                    stringResource(R.string.exercise_rule_label, it)
+                } ?: stringResource(R.string.exercise_no_rule_label),
                 style = MaterialTheme.typography.bodySmall,
             )
         }

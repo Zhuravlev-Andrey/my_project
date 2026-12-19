@@ -46,7 +46,7 @@ class ExerciseListScreenTest {
     }
 
     @Test
-    fun listShowsExerciseAndHasNoInlineDelete() {
+    fun listShowsExerciseLabelsWithoutRestAndHasNoInlineDelete() {
         setContent(
             ExerciseListUiState.Content(
                 listOf(
@@ -57,6 +57,16 @@ class ExerciseListScreenTest {
                         name = "Жим лёжа",
                         technique = null,
                         restSeconds = 90,
+                        progressionRuleId = 1,
+                        progressionRuleName = "Базовое",
+                    ),
+                    Exercise(
+                        id = 2,
+                        machineId = 2,
+                        machineName = "Коврик",
+                        name = "Планка",
+                        technique = null,
+                        restSeconds = 60,
                         progressionRuleId = null,
                         progressionRuleName = null,
                     ),
@@ -65,6 +75,10 @@ class ExerciseListScreenTest {
         )
 
         composeRule.onNodeWithText("Жим лёжа").assertIsDisplayed()
+        composeRule.onNodeWithText("Тренажёр: Жим Смита").assertIsDisplayed()
+        composeRule.onNodeWithText("Правило: Базовое").assertIsDisplayed()
+        composeRule.onNodeWithText("Правило: без правила").assertIsDisplayed()
+        composeRule.onNodeWithText("отдых", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText("Удалить").assertDoesNotExist()
     }
 }

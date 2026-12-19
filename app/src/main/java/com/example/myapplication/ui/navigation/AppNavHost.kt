@@ -110,6 +110,7 @@ fun AppNavHost(container: AppContainer) {
     var selectedHistorySessionId by rememberSaveable { mutableStateOf(0L) }
     var exerciseDetailReturn by rememberSaveable { mutableStateOf(AppScreen.EXERCISES) }
     var pendingWorkoutId by rememberSaveable { mutableStateOf(0L) }
+    var showSessionExercisePicker by rememberSaveable { mutableStateOf(false) }
     var exerciseFormToken by rememberSaveable { mutableStateOf(0) }
     var selectedRuleId by rememberSaveable { mutableStateOf(0L) }
     var ruleFormToken by rememberSaveable { mutableStateOf(0) }
@@ -123,6 +124,7 @@ fun AppNavHost(container: AppContainer) {
         screen = exerciseDetailReturn
     }
     BackHandler(enabled = screen == AppScreen.WORKOUT_SESSION) {
+        showSessionExercisePicker = false
         screen = AppScreen.WORKOUTS
     }
     BackHandler(enabled = screen == AppScreen.HISTORY_SESSION) {
@@ -200,6 +202,7 @@ fun AppNavHost(container: AppContainer) {
                     container = container,
                     onSessionOpened = { id ->
                         selectedSessionId = id
+                        showSessionExercisePicker = false
                         screen = AppScreen.WORKOUT_SESSION
                     },
                     onAddExercise = { workoutId ->
@@ -225,8 +228,24 @@ fun AppNavHost(container: AppContainer) {
                 AppScreen.WORKOUT_SESSION -> WorkoutSessionRoute(
                     container = container,
                     sessionId = selectedSessionId,
-                    onFinished = { screen = AppScreen.WORKOUTS },
-                    onBack = { screen = AppScreen.WORKOUTS },
+                    showExercisePicker = showSessionExercisePicker,
+                    onExercisePickerVisibleChange = { showSessionExercisePicker = it },
+                    onExerciseClick = { exerciseId ->
+                        selectedId = exerciseId
+                        exerciseDetailReturn = AppScreen.WORKOUT_SESSION
+                        pendingWorkoutId = 0L
+                        exerciseFormToken += 1
+                        showSessionExercisePicker = true
+                        screen = AppScreen.EXERCISE_DETAIL
+                    },
+                    onFinished = {
+                        showSessionExercisePicker = false
+                        screen = AppScreen.WORKOUTS
+                    },
+                    onBack = {
+                        showSessionExercisePicker = false
+                        screen = AppScreen.WORKOUTS
+                    },
                 )
 
                 AppScreen.EXERCISE_PICKER -> ExercisePickerRoute(
@@ -237,6 +256,13 @@ fun AppNavHost(container: AppContainer) {
                         selectedId = 0L
                         exerciseDetailReturn = AppScreen.EXERCISE_PICKER
                         pendingWorkoutId = selectedWorkoutId
+                        exerciseFormToken += 1
+                        screen = AppScreen.EXERCISE_DETAIL
+                    },
+                    onExerciseClick = { exerciseId ->
+                        selectedId = exerciseId
+                        exerciseDetailReturn = AppScreen.EXERCISE_PICKER
+                        pendingWorkoutId = 0L
                         exerciseFormToken += 1
                         screen = AppScreen.EXERCISE_DETAIL
                     },
@@ -340,6 +366,11 @@ fun AppNavHost(container: AppContainer) {
                                 container.programRepository.addExercise(workoutId, exerciseId)
                                 screen = AppScreen.WORKOUTS
                             }
+                        } else if (
+                            exerciseDetailReturn == AppScreen.EXERCISE_PICKER ||
+                            exerciseDetailReturn == AppScreen.WORKOUT_SESSION
+                        ) {
+                            screen = exerciseDetailReturn
                         }
                     },
                 )
@@ -452,6 +483,9 @@ private fun WorkoutListRoute(
 private fun WorkoutSessionRoute(
     container: AppContainer,
     sessionId: Long,
+    showExercisePicker: Boolean,
+    onExercisePickerVisibleChange: (Boolean) -> Unit,
+    onExerciseClick: (Long) -> Unit,
     onFinished: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -508,6 +542,9 @@ private fun WorkoutSessionRoute(
         onSkipBodyWeight = viewModel::skipBodyWeight,
         onStopRest = viewModel::stopRestTimer,
         onBack = onBack,
+        showExercisePicker = showExercisePicker,
+        onExercisePickerVisibleChange = onExercisePickerVisibleChange,
+        onExerciseClick = onExerciseClick,
     )
 }
 
@@ -550,6 +587,7 @@ private fun ExercisePickerRoute(
     workoutId: Long,
     onBack: () -> Unit,
     onCreateNew: () -> Unit,
+    onExerciseClick: (Long) -> Unit,
     onAdded: () -> Unit,
 ) {
     val viewModel: ExercisePickerViewModel = viewModel(
@@ -574,7 +612,8 @@ private fun ExercisePickerRoute(
         message = message,
         onMessageShown = viewModel::clearMessage,
         onBack = onBack,
-        onExerciseClick = viewModel::addExercise,
+        onExerciseClick = onExerciseClick,
+        onAddExercise = viewModel::addExercise,
         onCreateNew = onCreateNew,
     )
 }

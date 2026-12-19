@@ -172,6 +172,7 @@ class ExerciseDetailViewModel(
                         _form.update { it.copy(isSaving = false) }
                         _message.value = "Изменения сохранены"
                         refreshHistory(currentId.value)
+                        _events.tryEmit(ExerciseDetailEvent.Saved(currentId.value))
                     }
                     .onFailure { error ->
                         _form.update {

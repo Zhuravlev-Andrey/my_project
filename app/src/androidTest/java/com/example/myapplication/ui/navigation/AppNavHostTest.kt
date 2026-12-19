@@ -17,7 +17,11 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.example.myapplication.support.TestAppContainer
+import com.example.myapplication.support.seedWorkoutWithExercise
+import com.example.myapplication.support.waitForNoText
+import com.example.myapplication.support.waitForText
 import com.example.myapplication.ui.theme.MyApplicationTheme
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -152,5 +156,80 @@ class AppNavHostTest {
 
         composeRule.onNodeWithContentDescription("Назад").performClick()
         composeRule.onNodeWithText("Прогресс").assertIsDisplayed()
+    }
+
+    @Test
+    fun workoutExercisePickerAddsAndReturnsToWorkoutsAndPicker() {
+        val (seeded, secondExerciseId) = runBlocking {
+            val container = testContainer.container
+            val seeded = container.seedWorkoutWithExercise()
+            val secondId = container.exerciseRepository.addExercise(
+                machineId = seeded.machineId,
+                name = "Тяга",
+                technique = null,
+                restSeconds = 60,
+                progressionRuleId = seeded.ruleId,
+            ).getOrThrow()
+            seeded to secondId
+        }
+        setContent()
+
+        composeRule.waitForText("Начать тренировку")
+        composeRule.onNodeWithText("Добавить упражнение").performClick()
+        composeRule.waitForText("Выбрать упражнение")
+
+        composeRule.onNodeWithTag("exercise_picker_row_${seeded.exerciseId}")
+            .assertIsDisplayed()
+            .performClick()
+        composeRule.waitForText("Упражнение")
+        composeRule.onNodeWithContentDescription("Назад").performClick()
+        composeRule.waitForText("Выбрать упражнение")
+
+        composeRule.onNodeWithTag("exercise_picker_row_${seeded.exerciseId}").performClick()
+        composeRule.waitForText("Жим лёжа")
+        composeRule.onNodeWithText("Сохранить").performClick()
+        composeRule.waitForText("Выбрать упражнение")
+
+        composeRule.onNodeWithContentDescription("Добавить упражнение «Тяга»").performClick()
+        composeRule.waitForText("Добавить упражнение")
+        composeRule.onNodeWithText("Выбрать упражнение").assertDoesNotExist()
+        assertTrue(secondExerciseId > 0L)
+    }
+
+    @Test
+    fun sessionExercisePickerReturnsToPickerAndClosesAfterAdd() {
+        val seeded = runBlocking {
+            val container = testContainer.container
+            val seeded = container.seedWorkoutWithExercise()
+            container.exerciseRepository.addExercise(
+                machineId = seeded.machineId,
+                name = "Тяга",
+                technique = null,
+                restSeconds = 60,
+                progressionRuleId = seeded.ruleId,
+            ).getOrThrow()
+            seeded
+        }
+        setContent()
+
+        composeRule.waitForText("Начать тренировку")
+        composeRule.onNodeWithText("Начать тренировку").performClick()
+        composeRule.waitForText("Упражнение 1 из 1")
+        composeRule.onNodeWithText("Добавить упражнение").performClick()
+        composeRule.waitForText("Тренажёр: Тренажёр")
+
+        composeRule.onNodeWithTag("exercise_picker_row_${seeded.exerciseId}").performClick()
+        composeRule.waitForText("Упражнение")
+        composeRule.onNodeWithContentDescription("Назад").performClick()
+        composeRule.waitForText("Тренажёр: Тренажёр")
+
+        composeRule.onNodeWithTag("exercise_picker_row_${seeded.exerciseId}").performClick()
+        composeRule.waitForText("Жим лёжа")
+        composeRule.onNodeWithText("Сохранить").performClick()
+        composeRule.waitForText("Тренажёр: Тренажёр")
+
+        composeRule.onNodeWithContentDescription("Добавить упражнение «Тяга»").performClick()
+        composeRule.waitForNoText("Тренажёр: Тренажёр")
+        composeRule.waitForText("Упражнение 2 из 2")
     }
 }

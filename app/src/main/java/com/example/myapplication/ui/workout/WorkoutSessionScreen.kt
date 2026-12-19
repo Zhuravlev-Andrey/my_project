@@ -60,6 +60,7 @@ import com.example.myapplication.domain.workout.SessionExerciseView
 import com.example.myapplication.domain.workout.SessionSetView
 import com.example.myapplication.domain.workout.remainingRestSeconds
 import com.example.myapplication.ui.components.AppTopBar
+import com.example.myapplication.ui.components.ExercisePickerRow
 import com.example.myapplication.ui.components.PrimaryButton
 import com.example.myapplication.ui.components.SecondaryButton
 import com.example.myapplication.ui.components.StatusBadge
@@ -97,10 +98,12 @@ fun WorkoutSessionScreen(
     onSkipBodyWeight: () -> Unit,
     onStopRest: () -> Unit,
     onBack: () -> Unit,
+    showExercisePicker: Boolean = false,
+    onExercisePickerVisibleChange: (Boolean) -> Unit = {},
+    onExerciseClick: (Long) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    var showAddExercise by remember { mutableStateOf(false) }
 
     LaunchedEffect(message) {
         if (message != null) {
@@ -246,7 +249,7 @@ fun WorkoutSessionScreen(
                                     onDeleteSet = onDeleteSet,
                                     onCompleteExercise = onCompleteExercise,
                                     onSkipExercise = onSkipExercise,
-                                    onAddExercise = { showAddExercise = true },
+                                    onAddExercise = { onExercisePickerVisibleChange(true) },
                                     onUpdateDescription = onUpdateDescription,
                                     onApplyRecommendation = {
                                         onApplyRecommendation(current.exerciseId)
@@ -270,14 +273,15 @@ fun WorkoutSessionScreen(
         }
     }
 
-    if (showAddExercise) {
+    if (showExercisePicker) {
         AddExerciseDialog(
             exercises = exercises,
-            onDismiss = { showAddExercise = false },
-            onSelect = { exerciseId ->
-                showAddExercise = false
+            onDismiss = { onExercisePickerVisibleChange(false) },
+            onAddExercise = { exerciseId ->
+                onExercisePickerVisibleChange(false)
                 onAddExercise(exerciseId)
             },
+            onExerciseClick = onExerciseClick,
         )
     }
 
@@ -791,7 +795,8 @@ private fun SetRowEditor(
 private fun AddExerciseDialog(
     exercises: List<Exercise>,
     onDismiss: () -> Unit,
-    onSelect: (Long) -> Unit,
+    onAddExercise: (Long) -> Unit,
+    onExerciseClick: (Long) -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -802,12 +807,11 @@ private fun AddExerciseDialog(
             } else {
                 LazyColumn {
                     items(exercises, key = { it.id }) { exercise ->
-                        TextAction(
-                            onClick = { onSelect(exercise.id) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(exercise.name)
-                        }
+                        ExercisePickerRow(
+                            exercise = exercise,
+                            onAddClick = { onAddExercise(exercise.id) },
+                            onClick = { onExerciseClick(exercise.id) },
+                        )
                     }
                 }
             }

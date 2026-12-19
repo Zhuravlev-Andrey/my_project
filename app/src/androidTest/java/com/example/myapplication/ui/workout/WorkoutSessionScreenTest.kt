@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.domain.catalog.Exercise
 import com.example.myapplication.domain.model.ExerciseStatus
 import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.domain.progression.WeightRecommendation
@@ -473,6 +474,76 @@ class WorkoutSessionScreenTest {
         setContent()
 
         composeRule.onAllNodesWithText("Добавить упражнение").assertCountEquals(1)
+    }
+
+    @Test
+    fun exercisePickerAddClosesSheetAndRowOpensExercise() {
+        var addedId = 0L
+        var openedId = 0L
+        var pickerVisible by mutableStateOf(false)
+        composeRule.setContent {
+            MyApplicationTheme {
+                WorkoutSessionScreen(
+                    uiState = WorkoutSessionUiState(
+                        session = session(),
+                        loading = false,
+                        focusedExerciseId = 10,
+                    ),
+                    message = null,
+                    exercises = listOf(
+                        Exercise(
+                            id = 7,
+                            machineId = 1,
+                            machineName = "Жим Смита",
+                            name = "Тяга",
+                            technique = null,
+                            restSeconds = 60,
+                            progressionRuleId = 1,
+                            progressionRuleName = "Базовое",
+                        ),
+                    ),
+                    restStartedAt = null,
+                    restSeconds = null,
+                    pendingBodyWeight = false,
+                    onMessageShown = {},
+                    onSaveSet = { _, _, _, _, _ -> },
+                    onSaveMax = { _, _ -> },
+                    onAddSet = {},
+                    onDeleteSet = { _, _, _ -> },
+                    onCompleteExercise = { _, _ -> },
+                    onSkipExercise = {},
+                    onAddExercise = { addedId = it },
+                    onSelectExercise = {},
+                    onUpdateDescription = { _, _ -> },
+                    onApplyRecommendation = {},
+                    onRejectRecommendation = { _, _ -> },
+                    onFinish = {},
+                    onSaveBodyWeight = {},
+                    onSkipBodyWeight = {},
+                    onStopRest = {},
+                    onBack = {},
+                    showExercisePicker = pickerVisible,
+                    onExercisePickerVisibleChange = { pickerVisible = it },
+                    onExerciseClick = { openedId = it },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Добавить упражнение").performClick()
+        composeRule.onNodeWithText("Тренажёр: Жим Смита").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Добавить упражнение «Тяга»").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(7L, addedId)
+        assertEquals(false, pickerVisible)
+        composeRule.onNodeWithText("Тренажёр: Жим Смита").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Добавить упражнение").performClick()
+        composeRule.onNodeWithTag("exercise_picker_row_7").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(7L, openedId)
     }
 
     @Test
