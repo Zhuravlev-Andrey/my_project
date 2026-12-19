@@ -25,8 +25,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.R
 import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.ui.components.AppTopBar
 import com.example.myapplication.ui.components.ConfirmDialog
@@ -193,7 +195,7 @@ private fun RuleRowEditor(
                     onValueChange = { onChange(row.copy(reps = it)) },
                     label = { Text("Повторы") },
                     supportingText = {
-                        Text("Число повторов, которое нужно выполнить в подходе")
+                        Text(stringResource(R.string.rule_reps_hint))
                     },
                     singleLine = true,
                     enabled = enabled,

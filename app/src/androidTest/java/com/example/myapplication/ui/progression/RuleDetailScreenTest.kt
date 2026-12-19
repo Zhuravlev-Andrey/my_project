@@ -46,4 +46,14 @@ class RuleDetailScreenTest {
 
         composeRule.onNodeWithText("Удалить").assertIsDisplayed()
     }
+
+    @Test
+    fun repsFieldShowsShortHint() {
+        setContent(isNew = true)
+
+        composeRule.onNodeWithText("Число повторов").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Число повторов, которое нужно выполнить в подходе",
+        ).assertDoesNotExist()
+    }
 }

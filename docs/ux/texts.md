@@ -1,7 +1,7 @@
 # Тексты интерфейса
 
 Состояние: этап 3, утверждено владельцем 2026-12-07 (R-61), уточнено 2026-12-19 (R-72…R-81,
-R-94).
+R-94, R-95).
 Строки переносятся в
 `app/src/main/res/values/strings.xml`; здесь — русские формулировки и правила.
 
@@ -104,7 +104,7 @@ R-94).
 | `session_finish_exercise` | Завершить упражнение |
 | `session_next_exercise` | Перейти к следующему упражнению |
 | `session_status` | Статус |
-| `session_description` | Описание |
+| `session_description` | Добавить описание к упражнению |
 | `session_history_title` | История подходов |
 | `session_history_empty` | Ещё нет выполненных подходов. |
 | `session_start_weight_title` | Введите стартовый вес |
@@ -168,6 +168,7 @@ R-94).
 | `rule_add_set` | Добавить подход |
 | `rule_percent` | Процент |
 | `rule_reps` | Повторы |
+| `rule_reps_hint` | Число повторов |
 | `rule_role_required` | Обязательный |
 | `rule_role_calc` | Расчётный |
 | `rule_calc_hint` | Расчётный подход определяет успех и следующий максимальный вес; обычно это самый тяжёлый подход. |
@@ -208,6 +209,7 @@ R-94).
 | `cd_edit` | Редактировать |
 | `cd_add` | Добавить |
 | `cd_add_exercise` | Добавить упражнение «%1$s» |
+| `cd_delete_weight_step` | Удалить ступень %1$d |
 | `cd_delete` | Удалить |
 | `cd_status_below` | Ниже цели |
 | `cd_status_normal` | В цели |

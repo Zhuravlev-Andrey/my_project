@@ -19,11 +19,16 @@ Q-37…Q-41 — после MVP.
 
 ## Активные changes
 
-Активных changes нет. Завершённые change-и — в `openspec/changes/archive/`; решения — в
+Завершён и архивирован change `21-refine-session-and-forms`
+(`openspec/changes/archive/2026-12-19-21-refine-session-and-forms/`). Предложения `22`–`27`
+находятся в `openspec/changes/`. Завершённые change-и — в `openspec/changes/archive/`; решения — в
 `docs/product/decisions.md`.
 
 ## Фокус
 
+- Архивирован change `21-refine-session-and-forms` (R-95): правки формы правила, поля максимального
+  веса, карточки упражнения, сетки весов, модальных окон и вибрация окончания отдыха; спеки
+  синхронизированы, проверки пройдены.
 - Наблюдение за MVP-релизом 1.0 (`versionCode 1`, `versionName 1.0`, 2026-12-18…2026-12-21):
   фиксировать замечания и инциденты в разделе мониторинга; блокирующие дефекты закрывать
   hotfix-change-ом с повышенным `versionCode`.
@@ -36,7 +41,7 @@ Q-37…Q-41 — после MVP.
 
 - MVP реализован; этапы 0–8 закрыты (статусы — `docs/state/roadmap.md`). Релиз 1.0 выпущен
   2026-12-18; этап 9 «Запуск» в работе.
-- Решения владельца R-01…R-92 — в `docs/product/decisions.md`; открытых вопросов уровня MVP нет,
+- Решения владельца R-01…R-95 — в `docs/product/decisions.md`; открытых вопросов уровня MVP нет,
   Q-37…Q-41 перенесены после MVP (`docs/state/open-questions.md`). Открытых расхождений,
   блокирующих этап, нет; реестр — `docs/state/conflicts.md`.
 - 23 user stories (`docs/product/user-stories.md`), 7 областей спек OpenSpec (`catalog`,

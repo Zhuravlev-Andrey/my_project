@@ -1,15 +1,21 @@
 package com.example.myapplication.ui.workout
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -21,9 +27,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.catalog.Exercise
 import com.example.myapplication.domain.model.ExerciseStatus
@@ -96,6 +104,8 @@ class WorkoutSessionScreenTest {
         onDeleteSet: (Long, Long?, Long?) -> Unit = { _, _, _ -> },
         onSelectExercise: (Long) -> Unit = {},
         onUpdateDescription: (Long, String) -> Unit = { _, _ -> },
+        onSaveMax: (SessionExerciseView, Double) -> Unit = { _, _ -> },
+        fontScale: Float = 1f,
     ) {
         setContentWithCallbacks(
             onSave = onSave,
@@ -111,6 +121,8 @@ class WorkoutSessionScreenTest {
             onDeleteSet = onDeleteSet,
             onSelectExercise = onSelectExercise,
             onUpdateDescription = onUpdateDescription,
+            onSaveMax = onSaveMax,
+            fontScale = fontScale,
         )
     }
 
@@ -128,40 +140,47 @@ class WorkoutSessionScreenTest {
         onDeleteSet: (Long, Long?, Long?) -> Unit,
         onSelectExercise: (Long) -> Unit,
         onUpdateDescription: (Long, String) -> Unit,
+        onSaveMax: (SessionExerciseView, Double) -> Unit,
+        fontScale: Float,
     ) {
         composeRule.setContent {
-            MyApplicationTheme {
-                WorkoutSessionScreen(
-                    uiState = WorkoutSessionUiState(
-                        session = sessionOverride ?: session(hasWeightGrid),
-                        loading = false,
-                        focusedExerciseId = focusedExerciseId,
-                    ),
-                    message = null,
-                    exercises = emptyList(),
-                    restStartedAt = restStartedAt,
-                    restSeconds = restSeconds,
-                    pendingBodyWeight = false,
-                    exerciseHistory = exerciseHistory,
-                    recommendations = recommendations,
-                    onMessageShown = {},
-                    onSaveSet = onSave,
-                    onSaveMax = { _, _ -> },
-                    onAddSet = {},
-                    onDeleteSet = onDeleteSet,
-                    onCompleteExercise = onCompleteExercise,
-                    onSkipExercise = {},
-                    onAddExercise = {},
-                    onSelectExercise = onSelectExercise,
-                    onUpdateDescription = onUpdateDescription,
-                    onApplyRecommendation = {},
-                    onRejectRecommendation = { _, _ -> },
-                    onFinish = {},
-                    onSaveBodyWeight = {},
-                    onSkipBodyWeight = {},
-                    onStopRest = onStopRest,
-                    onBack = {},
-                )
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, fontScale),
+            ) {
+                MyApplicationTheme {
+                    WorkoutSessionScreen(
+                        uiState = WorkoutSessionUiState(
+                            session = sessionOverride ?: session(hasWeightGrid),
+                            loading = false,
+                            focusedExerciseId = focusedExerciseId,
+                        ),
+                        message = null,
+                        exercises = emptyList(),
+                        restStartedAt = restStartedAt,
+                        restSeconds = restSeconds,
+                        pendingBodyWeight = false,
+                        exerciseHistory = exerciseHistory,
+                        recommendations = recommendations,
+                        onMessageShown = {},
+                        onSaveSet = onSave,
+                        onSaveMax = onSaveMax,
+                        onAddSet = {},
+                        onDeleteSet = onDeleteSet,
+                        onCompleteExercise = onCompleteExercise,
+                        onSkipExercise = {},
+                        onAddExercise = {},
+                        onSelectExercise = onSelectExercise,
+                        onUpdateDescription = onUpdateDescription,
+                        onApplyRecommendation = {},
+                        onRejectRecommendation = { _, _ -> },
+                        onFinish = {},
+                        onSaveBodyWeight = {},
+                        onSkipBodyWeight = {},
+                        onStopRest = onStopRest,
+                        onBack = {},
+                    )
+                }
             }
         }
     }
@@ -169,6 +188,7 @@ class WorkoutSessionScreenTest {
     private fun setRestContent(
         startedAt: Long,
         seconds: Int,
+        haptic: HapticFeedback? = null,
     ) {
         composeRule.setContent {
             MyApplicationTheme {
@@ -207,6 +227,7 @@ class WorkoutSessionScreenTest {
                         restSeconds = null
                     },
                     onBack = {},
+                    hapticFeedback = haptic ?: LocalHapticFeedback.current,
                 )
             }
         }
@@ -275,7 +296,7 @@ class WorkoutSessionScreenTest {
         var savedExerciseId = 0L
         setContent(onSave = { exercise, _, _, _, _ -> savedExerciseId = exercise.id })
 
-        composeRule.onNodeWithText("Сохранить").performClick()
+        composeRule.onNodeWithTag("set_save_1").performClick()
 
         assertEquals(10L, savedExerciseId)
     }
@@ -284,7 +305,7 @@ class WorkoutSessionScreenTest {
     fun showsSkipAndHasNoReplaceAction() {
         setContent()
 
-        composeRule.onNodeWithText("Пропустить").assertIsDisplayed()
+        composeRule.onNodeWithText("Пропустить упражнение").assertIsDisplayed()
         composeRule.onNodeWithText("Заменить").assertDoesNotExist()
     }
 
@@ -366,7 +387,7 @@ class WorkoutSessionScreenTest {
 
         composeRule.onNodeWithTag("set_weight_1").assertIsEnabled()
         composeRule.onNodeWithTag("set_reps_1").assertIsEnabled()
-        composeRule.onNodeWithText("Сохранить").performClick()
+        composeRule.onNodeWithTag("set_save_1").performClick()
 
         assertEquals(35.0, savedWeight, 0.0001)
         assertEquals(8, savedReps)
@@ -397,6 +418,68 @@ class WorkoutSessionScreenTest {
         setContent()
 
         composeRule.onNodeWithText("Изменить максимальный вес").assertIsDisplayed()
+    }
+
+    @Test
+    fun maxWeightFieldAndSaveShareRowAtNormalScale() {
+        setContent(sessionOverride = sessionWithoutMax())
+
+        val input = composeRule.onNodeWithTag("exercise_max_input")
+            .fetchSemanticsNode().boundsInRoot
+        val save = composeRule.onNodeWithTag("exercise_max_save")
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(save.left >= input.right)
+        assertTrue(save.top < input.bottom && save.bottom > input.top)
+    }
+
+    @Test
+    fun maxWeightButtonsWrapUnderFieldAt200Percent() {
+        setContent(sessionOverride = sessionWithoutMax(), fontScale = 2f)
+
+        val input = composeRule.onNodeWithTag("exercise_max_input")
+            .fetchSemanticsNode().boundsInRoot
+        val save = composeRule.onNodeWithTag("exercise_max_save")
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(save.top >= input.bottom)
+    }
+
+    @Test
+    fun maxWeightSaveUsesSaveLabelAndInvokesCallback() {
+        var savedValue = 0.0
+        setContent(
+            sessionOverride = sessionWithoutMax(),
+            onSaveMax = { _, value -> savedValue = value },
+        )
+
+        composeRule.onNodeWithText("Ок").assertDoesNotExist()
+        composeRule.onNodeWithTag("exercise_max_input").performTextReplacement("42.5")
+        composeRule.onNodeWithTag("exercise_max_save").assertTextEquals("Сохранить")
+            .performClick()
+
+        assertEquals(42.5, savedValue, 0.0001)
+    }
+
+    private fun sessionWithoutMax() = session().let { base ->
+        base.copy(
+            exercises = base.exercises.map { it.copy(maxWeightKg = null) },
+        )
+    }
+
+    @Test
+    fun editMaxWeightShowsCancelAndSaveInOneRow() {
+        setContent()
+
+        composeRule.onNodeWithText("Изменить максимальный вес").performClick()
+
+        val input = composeRule.onNodeWithTag("exercise_max_input")
+            .fetchSemanticsNode().boundsInRoot
+        val cancel = composeRule.onNodeWithText("Отмена")
+            .fetchSemanticsNode().boundsInRoot
+        val save = composeRule.onNodeWithTag("exercise_max_save")
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(cancel.left >= input.right)
+        assertTrue(save.left >= cancel.right)
+        assertTrue(save.top < input.bottom && save.bottom > input.top)
     }
 
     @Test
@@ -459,14 +542,40 @@ class WorkoutSessionScreenTest {
             ),
         )
 
-        val actionsTop = composeRule.onNodeWithText("Завершить упражнение")
-            .fetchSemanticsNode().boundsInRoot.top
-        val descriptionTop = composeRule.onNodeWithText("Описание")
-            .fetchSemanticsNode().boundsInRoot.top
-        val historyTop = composeRule.onNodeWithText("История подходов")
-            .fetchSemanticsNode().boundsInRoot.top
-        assertTrue(actionsTop < descriptionTop)
-        assertTrue(descriptionTop < historyTop)
+        val finish = composeRule.onNodeWithText("Завершить упражнение")
+            .fetchSemanticsNode().boundsInRoot
+        val add = composeRule.onNodeWithText("Добавить упражнение")
+            .fetchSemanticsNode().boundsInRoot
+        val skip = composeRule.onNodeWithText("Пропустить упражнение")
+            .fetchSemanticsNode().boundsInRoot
+        val description = composeRule.onNodeWithText("Добавить описание к упражнению")
+            .fetchSemanticsNode().boundsInRoot
+        val history = composeRule.onNodeWithText("История подходов")
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(finish.bottom <= add.top)
+        assertTrue(finish.bottom <= skip.top)
+        assertTrue(add.bottom <= description.top)
+        assertTrue(skip.bottom <= description.top)
+        assertTrue(description.bottom <= history.top)
+        assertTrue(finish.width > add.width)
+        assertTrue(add.width > 0f && skip.width > 0f)
+    }
+
+    @Test
+    fun completedExerciseHidesPrimaryAndShowsStatusInPlace() {
+        val base = session()
+        setContent(
+            sessionOverride = base.copy(
+                exercises = base.exercises.map {
+                    it.copy(status = ExerciseStatus.NORMAL, skipped = false)
+                },
+            ),
+        )
+
+        composeRule.onNodeWithText("Завершить упражнение").assertDoesNotExist()
+        composeRule.onNodeWithTag("exercise_status_placeholder").assertIsDisplayed()
+        composeRule.onNodeWithText("норма").assertIsDisplayed()
+        composeRule.onNodeWithText("Добавить упражнение").assertIsDisplayed()
     }
 
     @Test
@@ -616,7 +725,7 @@ class WorkoutSessionScreenTest {
         )
 
         composeRule.onNodeWithTag("rest_timer_modal").assertIsDisplayed()
-        composeRule.onNodeWithTag("session_content").performTouchInput { click(Offset(2f, 2f)) }
+        composeRule.onNodeWithTag("rest_timer_scrim").performTouchInput { click(Offset(2f, 2f)) }
 
         composeRule.onNodeWithTag("rest_timer_modal").assertDoesNotExist()
         composeRule.onNodeWithTag("rest_timer_banner").assertIsDisplayed()
@@ -633,5 +742,27 @@ class WorkoutSessionScreenTest {
 
         composeRule.onNodeWithTag("rest_timer_modal").assertDoesNotExist()
         composeRule.onNodeWithTag("rest_timer_banner").assertDoesNotExist()
+    }
+
+    @Test
+    fun restTimerVibratesWhenFinished() {
+        val haptic = RecordingHaptic()
+        setRestContent(
+            startedAt = System.currentTimeMillis() - 61_000,
+            seconds = 60,
+            haptic = haptic,
+        )
+        composeRule.waitForIdle()
+
+        assertEquals(listOf(HapticFeedbackType.LongPress), haptic.types)
+        composeRule.onNodeWithTag("rest_timer_modal").assertDoesNotExist()
+    }
+
+    private class RecordingHaptic : HapticFeedback {
+        val types = mutableListOf<HapticFeedbackType>()
+
+        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+            types += hapticFeedbackType
+        }
     }
 }

@@ -1,9 +1,8 @@
 package com.example.myapplication.ui.workout
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -25,11 +26,14 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,9 +45,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -51,6 +58,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.myapplication.R
 import com.example.myapplication.domain.catalog.Exercise
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
@@ -101,6 +110,7 @@ fun WorkoutSessionScreen(
     showExercisePicker: Boolean = false,
     onExercisePickerVisibleChange: (Boolean) -> Unit = {},
     onExerciseClick: (Long) -> Unit = {},
+    hapticFeedback: HapticFeedback = LocalHapticFeedback.current,
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -136,6 +146,7 @@ fun WorkoutSessionScreen(
 
     LaunchedEffect(restActive, remaining) {
         if (restActive && remaining <= 0) {
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
             onStopRest()
         }
     }
@@ -165,33 +176,7 @@ fun WorkoutSessionScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .testTag("session_content")
-                    .pointerInput(restActive, restModalVisible) {
-                        if (!restActive || !restModalVisible) return@pointerInput
-                        awaitEachGesture {
-                            val down = awaitFirstDown(
-                                requireUnconsumed = false,
-                                pass = PointerEventPass.Final,
-                            )
-                            var isTap = false
-                            while (true) {
-                                val event = awaitPointerEvent(PointerEventPass.Final)
-                                val change = event.changes.firstOrNull { it.id == down.id }
-                                    ?: break
-                                if (!change.pressed) {
-                                    isTap = !down.isConsumed && !change.isConsumed
-                                    break
-                                }
-                                if (change.isConsumed) break
-                                if ((change.position - down.position).getDistance() >
-                                    viewConfiguration.touchSlop
-                                ) {
-                                    break
-                                }
-                            }
-                            if (isTap) restModalVisible = false
-                        }
-                    },
+                    .testTag("session_content"),
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     if (restActive && !restModalVisible) {
@@ -266,7 +251,7 @@ fun WorkoutSessionScreen(
                     RestTimerModal(
                         remainingSeconds = remaining,
                         onStopRest = onStopRest,
-                        modifier = Modifier.align(Alignment.Center),
+                        onDismiss = { restModalVisible = false },
                     )
                 }
             }
@@ -290,6 +275,28 @@ fun WorkoutSessionScreen(
             onSave = onSaveBodyWeight,
             onSkip = onSkipBodyWeight,
         )
+    }
+}
+
+@Composable
+private fun MaxWeightActions(
+    hasMax: Boolean,
+    onCancel: () -> Unit,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (hasMax) {
+            TextAction(onClick = onCancel) { Text("Отмена") }
+        }
+        PrimaryButton(
+            onClick = onSave,
+            modifier = Modifier.testTag("exercise_max_save"),
+        ) { Text("Сохранить") }
     }
 }
 
@@ -323,27 +330,51 @@ private fun RestTimerBanner(
 private fun RestTimerModal(
     remainingSeconds: Int,
     onStopRest: () -> Unit,
-    modifier: Modifier = Modifier,
+    onDismiss: () -> Unit,
 ) {
-    Card(
-        modifier = modifier
-            .padding(24.dp)
-            .widthIn(min = 240.dp)
-            .testTag("rest_timer_modal")
-            .pointerInput(Unit) {
-                detectTapGestures(onTap = {})
-            },
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f))
+                .testTag("rest_timer_scrim")
+                .pointerInput(onDismiss) {
+                    detectTapGestures { onDismiss() }
+                },
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = "Отдых: $remainingSeconds с",
-                style = MaterialTheme.typography.titleLarge,
-            )
-            TextAction(onClick = onStopRest) { Text("Пропустить отдых") }
+            Surface(
+                modifier = Modifier
+                    .padding(24.dp)
+                    .widthIn(min = 240.dp)
+                    .testTag("rest_timer_modal")
+                    .pointerInput(Unit) {
+                        detectTapGestures(onTap = {})
+                    },
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 6.dp,
+                shadowElevation = 6.dp,
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = "Отдых",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = "$remainingSeconds с",
+                        style = MaterialTheme.typography.displayLarge,
+                    )
+                    TextAction(onClick = onStopRest) { Text("Пропустить отдых") }
+                }
+            }
         }
     }
 }
@@ -414,9 +445,6 @@ private fun ExerciseCard(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
                 )
-                exerciseBadgeKind(exercise)?.let { kind ->
-                    StatusBadge(kind)
-                }
             }
             exercise.ruleName?.let { name ->
                 Text("Правило: $name", style = MaterialTheme.typography.bodySmall)
@@ -451,57 +479,96 @@ private fun ExerciseCard(
             if (!locked) {
                 val hasMax = exercise.maxWeightKg != null
                 if (!hasMax || editingMax) {
-                    OutlinedTextField(
-                        value = maxInput,
-                        onValueChange = {
-                            maxInput = it
-                            maxError = null
-                        },
-                        label = { Text("Максимальный вес, кг") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        enabled = !locked,
-                        modifier = Modifier.testTag("exercise_max_input"),
-                    )
-                    maxError?.let { error ->
-                        Text(
-                            text = error,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                    val fontScale = LocalDensity.current.fontScale
+                    val wrapButtons = fontScale >= 1.5f
+                    val onCancelMax = {
+                        editingMax = false
+                        maxError = null
+                        maxInput = exercise.maxWeightKg?.let { formatWeight(it) } ?: ""
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (hasMax) {
-                            TextAction(
-                                onClick = {
-                                    editingMax = false
-                                    maxError = null
-                                    maxInput = exercise.maxWeightKg?.let { formatWeight(it) } ?: ""
-                                },
-                            ) { Text("Отмена") }
+                    val onSaveMaxClick = {
+                        val value = parseMaxInput(maxInput)
+                        val error = if (value == null) {
+                            "Введите максимальный вес больше 0"
+                        } else {
+                            com.example.myapplication.domain.workout.ExerciseMaxPolicy
+                                .validateWeight(value)
                         }
-                        PrimaryButton(
-                            onClick = {
-                                val value = parseMaxInput(maxInput)
-                                val error = if (value == null) {
-                                    "Введите максимальный вес больше 0"
-                                } else {
-                                    com.example.myapplication.domain.workout.ExerciseMaxPolicy
-                                        .validateWeight(value)
-                                }
-                                if (error != null || value == null) {
-                                    maxError = error ?: "Введите максимальный вес больше 0"
-                                } else {
+                        if (error != null || value == null) {
+                            maxError = error ?: "Введите максимальный вес больше 0"
+                        } else {
+                            maxError = null
+                            editingMax = false
+                            onSaveMax(exercise, value)
+                        }
+                    }
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (wrapButtons) {
+                            OutlinedTextField(
+                                value = maxInput,
+                                onValueChange = {
+                                    maxInput = it
                                     maxError = null
-                                    editingMax = false
-                                    onSaveMax(exercise, value)
-                                }
-                            },
-                        ) { Text("Ок") }
+                                },
+                                label = { Text("Максимальный вес, кг") },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Decimal,
+                                ),
+                                singleLine = true,
+                                enabled = !locked,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("exercise_max_input"),
+                            )
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.CenterEnd,
+                            ) {
+                                MaxWeightActions(
+                                    hasMax = hasMax,
+                                    onCancel = onCancelMax,
+                                    onSave = onSaveMaxClick,
+                                )
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                OutlinedTextField(
+                                    value = maxInput,
+                                    onValueChange = {
+                                        maxInput = it
+                                        maxError = null
+                                    },
+                                    label = { Text("Максимальный вес, кг") },
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Decimal,
+                                    ),
+                                    singleLine = true,
+                                    enabled = !locked,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("exercise_max_input"),
+                                )
+                                MaxWeightActions(
+                                    hasMax = hasMax,
+                                    onCancel = onCancelMax,
+                                    onSave = onSaveMaxClick,
+                                )
+                            }
+                        }
+                        maxError?.let { error ->
+                            Text(
+                                text = error,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
                 } else {
                     SecondaryButton(
@@ -541,10 +608,10 @@ private fun ExerciseCard(
             if (!locked) {
                 TextAction(onClick = { onAddSet(exercise.id) }) { Text("Добавить подход") }
             }
-            if (!sessionFinished) {
-                Row(
+            if (!sessionFinished || locked) {
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (!locked) {
                         PrimaryButton(
@@ -552,23 +619,49 @@ private fun ExerciseCard(
                                 savedDescription = description
                                 onCompleteExercise(exercise.id, description)
                             },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text("Завершить упражнение")
                         }
+                    } else {
+                        exerciseBadgeKind(exercise)?.let { kind ->
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("exercise_status_placeholder"),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                StatusBadge(kind)
+                            }
+                        }
                     }
-                    SecondaryButton(
-                        onClick = onAddExercise,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text("Добавить упражнение")
+                    if (!sessionFinished) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            SecondaryButton(
+                                onClick = onAddExercise,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text("Добавить упражнение")
+                            }
+                            if (!locked) {
+                                SecondaryButton(
+                                    onClick = { onSkipExercise(exercise.id) },
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text("Пропустить упражнение")
+                                }
+                            }
+                        }
                     }
                 }
             }
             OutlinedTextField(
                 value = description,
                 onValueChange = { description = it },
-                label = { Text("Описание") },
+                label = { Text("Добавить описание к упражнению") },
                 enabled = !sessionFinished,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(
@@ -587,11 +680,6 @@ private fun ExerciseCard(
                         hadDescriptionFocus = state.isFocused
                     },
             )
-            if (!locked) {
-                SecondaryButton(onClick = { onSkipExercise(exercise.id) }) {
-                    Text("Пропустить")
-                }
-            }
             if (history.isNotEmpty()) {
                 ExerciseHistorySection(entries = history)
             }
@@ -785,12 +873,14 @@ private fun SetRowEditor(
                             onSave(w, r)
                         }
                     },
+                    modifier = Modifier.testTag("set_save_${row.ruleRow.setNumber}"),
                 ) { Text("Сохранить") }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddExerciseDialog(
     exercises: List<Exercise>,
@@ -798,14 +888,28 @@ private fun AddExerciseDialog(
     onAddExercise: (Long) -> Unit,
     onExerciseClick: (Long) -> Unit,
 ) {
-    AlertDialog(
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text("Добавить упражнение") },
-        text = {
+        sheetState = sheetState,
+        modifier = Modifier.testTag("session_exercise_picker_sheet"),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text("Добавить упражнение", style = MaterialTheme.typography.titleLarge)
             if (exercises.isEmpty()) {
                 Text("В справочнике пока нет упражнений")
             } else {
-                LazyColumn {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 480.dp),
+                ) {
                     items(exercises, key = { it.id }) { exercise ->
                         ExercisePickerRow(
                             exercise = exercise,
@@ -815,11 +919,12 @@ private fun AddExerciseDialog(
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextAction(onClick = onDismiss) { Text("Отмена") }
-        },
-    )
+            TextAction(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.End),
+            ) { Text("Отмена") }
+        }
+    }
 }
 
 @Composable

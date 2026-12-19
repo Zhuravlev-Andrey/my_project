@@ -34,4 +34,6 @@
     <string name="exercise_rule_label">Правило: %1$s</string>
     <string name="exercise_no_rule_label">Правило: без правила</string>
     <string name="cd_add_exercise">Добавить упражнение «%1$s»</string>
+    <string name="rule_reps_hint">Число повторов</string>
+    <string name="cd_delete_weight_step">Удалить ступень %1$d</string>
 </resources>

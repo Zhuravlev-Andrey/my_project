@@ -123,7 +123,7 @@ class FontScale200Test {
         composeRule.waitForText("Упражнение 1 из 1")
         composeRule.onNodeWithText("Жим лёжа").assertIsDisplayed()
         composeRule.onNodeWithTag("exercise_max_input").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Пропустить").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Пропустить упражнение").performScrollTo().assertIsDisplayed()
     }
 
     @Test

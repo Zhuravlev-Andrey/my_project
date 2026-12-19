@@ -55,7 +55,7 @@ class SessionRecoveryAndHistoryDeletionE2ETest {
         composeRule.onNodeWithText("Продолжить «A»").performClick()
         composeRule.waitForText("Упражнение 1 из 1")
 
-        composeRule.onNodeWithText("Пропустить").performClick()
+        composeRule.onNodeWithText("Пропустить упражнение").performClick()
         composeRule.waitForText("Записать вес тела после тренировки?")
         composeRule.onNodeWithTag("body_weight_skip").performClick()
         composeRule.waitForNoText("Упражнение 1 из 1")
