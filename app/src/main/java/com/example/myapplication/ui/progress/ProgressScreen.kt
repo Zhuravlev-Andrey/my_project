@@ -21,8 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +40,7 @@ import com.example.myapplication.domain.progression.ChartPoint
 import com.example.myapplication.domain.progression.ExerciseProgress
 import com.example.myapplication.domain.progression.MaxEntry
 import com.example.myapplication.domain.progression.ProgressionExercise
+import com.example.myapplication.ui.components.AppTopBar
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -56,12 +55,7 @@ fun ProgressScreen(
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = { Text("Прогресс") },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Назад") } },
-            )
-        },
+        topBar = { AppTopBar(title = "Прогресс", onBack = onBack) },
     ) { innerPadding ->
         Column(
             modifier = Modifier

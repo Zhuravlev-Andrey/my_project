@@ -3,7 +3,7 @@ package com.example.myapplication.ui.e2e
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -75,7 +75,7 @@ class SessionRecoveryAndHistoryDeletionE2ETest {
         setContent()
 
         composeRule.waitForText("Начать тренировку")
-        composeRule.onAllNodesWithText("⋯")[0].performClick()
+        composeRule.onNodeWithContentDescription("Меню тренировки").performClick()
         composeRule.waitForText("Переименовать")
         composeRule.onNodeWithText("Удалить").performClick()
         composeRule.waitForText("Удалить тренировку?")

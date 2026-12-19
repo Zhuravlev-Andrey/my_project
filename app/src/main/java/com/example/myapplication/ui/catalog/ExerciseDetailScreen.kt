@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -24,8 +22,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +39,10 @@ import com.example.myapplication.domain.catalog.ProgressionRuleRow
 import com.example.myapplication.domain.catalog.WeightOption
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.model.SetKind
+import com.example.myapplication.ui.components.AppTopBar
+import com.example.myapplication.ui.components.ConfirmDialog
+import com.example.myapplication.ui.components.PrimaryButton
+import com.example.myapplication.ui.components.TextAction
 import com.example.myapplication.ui.history.ExerciseHistorySection
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,14 +83,12 @@ fun ExerciseDetailScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text(if (isNew) "Новое упражнение" else "Упражнение") },
-                navigationIcon = {
-                    TextButton(onClick = onBack) { Text("Назад") }
-                },
+            AppTopBar(
+                title = if (isNew) "Новое упражнение" else "Упражнение",
+                onBack = onBack,
                 actions = {
                     if (!isNew) {
-                        TextButton(onClick = { confirmDelete = true }) { Text("Удалить") }
+                        TextAction(onClick = { confirmDelete = true }) { Text("Удалить") }
                     }
                 },
             )
@@ -169,7 +167,7 @@ fun ExerciseDetailScreen(
                 )
             }
 
-            Button(onClick = onSave, enabled = !form.isSaving) {
+            PrimaryButton(onClick = onSave, enabled = !form.isSaving) {
                 Text(if (form.isSaving) "Сохраняем…" else "Сохранить")
             }
 
@@ -180,26 +178,16 @@ fun ExerciseDetailScreen(
     }
 
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text("Удалить упражнение?") },
-            text = {
-                Text(
-                    "Упражнение будет удалено из справочника и тренировок. " +
-                        "История тренировок сохранится.",
-                )
+        ConfirmDialog(
+            title = "Удалить упражнение?",
+            text = "Упражнение будет удалено из справочника и тренировок. " +
+                "История тренировок сохранится.",
+            confirmLabel = "Удалить",
+            onConfirm = {
+                confirmDelete = false
+                onDelete()
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmDelete = false
-                        onDelete()
-                    },
-                ) { Text("Удалить") }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text("Отмена") }
-            },
+            onDismiss = { confirmDelete = false },
         )
     }
 }

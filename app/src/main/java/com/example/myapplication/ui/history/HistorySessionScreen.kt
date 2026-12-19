@@ -10,13 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,9 +21,11 @@ import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.history.HistoryExercise
 import com.example.myapplication.domain.history.HistorySession
 import com.example.myapplication.domain.history.HistorySet
-import com.example.myapplication.domain.model.ExerciseStatus
+import com.example.myapplication.ui.components.AppTopBar
+import com.example.myapplication.ui.components.StatusBadge
+import com.example.myapplication.ui.components.StatusBadgeKind
+import com.example.myapplication.ui.components.toBadgeKind
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistorySessionScreen(
     uiState: HistorySessionUiState,
@@ -36,11 +35,9 @@ fun HistorySessionScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text(uiState.session?.workoutName ?: "Тренировка") },
-                navigationIcon = {
-                    TextButton(onClick = onBack) { Text("Назад") }
-                },
+            AppTopBar(
+                title = uiState.session?.workoutName ?: "Тренировка",
+                onBack = onBack,
             )
         },
     ) { innerPadding ->
@@ -89,11 +86,12 @@ private fun HistoryExerciseCard(exercise: HistoryExercise) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(exercise.name, style = MaterialTheme.typography.titleMedium)
-                if (exercise.status != null) {
-                    Text(statusText(exercise.status), style = MaterialTheme.typography.labelLarge)
-                } else if (exercise.skipped) {
-                    Text("Пропущено", style = MaterialTheme.typography.labelLarge)
+                val badgeKind = when {
+                    exercise.status != null -> exercise.status.toBadgeKind()
+                    exercise.skipped -> StatusBadgeKind.SKIPPED
+                    else -> null
                 }
+                badgeKind?.let { StatusBadge(it) }
             }
             if (!exercise.description.isNullOrBlank()) {
                 Text(exercise.description, style = MaterialTheme.typography.bodySmall)
@@ -128,12 +126,6 @@ private fun targetText(set: HistorySet): String {
     val percent = set.plannedPercent?.let { "${formatWeight(it)}%" }
     val reps = set.targetReps?.let { "$it" }
     return listOfNotNull(percent, reps).joinToString(" · ").ifBlank { "цель не задана" }
-}
-
-internal fun statusText(status: ExerciseStatus): String = when (status) {
-    ExerciseStatus.BELOW -> "Статус: ниже"
-    ExerciseStatus.NORMAL -> "Статус: норма"
-    ExerciseStatus.ABOVE -> "Статус: выше"
 }
 
 internal fun formatWeight(value: Double): String {

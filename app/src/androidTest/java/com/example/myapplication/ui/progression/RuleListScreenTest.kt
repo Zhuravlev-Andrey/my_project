@@ -2,6 +2,7 @@ package com.example.myapplication.ui.progression
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import com.example.myapplication.ui.theme.MyApplicationTheme
@@ -30,7 +31,7 @@ class RuleListScreenTest {
     fun rootListHasNoBackAndHasCreateFab() {
         setContent()
 
-        composeRule.onNodeWithText("Назад").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Назад").assertDoesNotExist()
         composeRule.onNodeWithText("Создать правило").assertIsDisplayed()
     }
 

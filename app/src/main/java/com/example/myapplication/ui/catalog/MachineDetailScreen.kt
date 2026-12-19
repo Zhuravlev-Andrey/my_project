@@ -10,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -19,8 +18,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +31,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.catalog.WeightOption
+import com.example.myapplication.ui.components.AppTopBar
+import com.example.myapplication.ui.components.ConfirmDialog
+import com.example.myapplication.ui.components.PrimaryButton
+import com.example.myapplication.ui.components.TextAction
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,14 +71,12 @@ fun MachineDetailScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text(if (isNew) "Новый тренажёр" else "Тренажёр") },
-                navigationIcon = {
-                    TextButton(onClick = onBack) { Text("Назад") }
-                },
+            AppTopBar(
+                title = if (isNew) "Новый тренажёр" else "Тренажёр",
+                onBack = onBack,
                 actions = {
                     if (!isNew) {
-                        TextButton(onClick = { confirmDelete = true }) { Text("Удалить") }
+                        TextAction(onClick = { confirmDelete = true }) { Text("Удалить") }
                     }
                 },
             )
@@ -123,7 +122,7 @@ fun MachineDetailScreen(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            Button(onClick = onSave, enabled = !form.isSaving) {
+            PrimaryButton(onClick = onSave, enabled = !form.isSaving) {
                 Text(if (form.isSaving) "Сохраняем…" else "Сохранить")
             }
 
@@ -162,7 +161,7 @@ fun MachineDetailScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
                     )
-                    Button(onClick = onAddWeight) { Text("Добавить") }
+                    PrimaryButton(onClick = onAddWeight) { Text("Добавить") }
                 }
                 weightError?.let { error ->
                     Text(
@@ -176,21 +175,15 @@ fun MachineDetailScreen(
     }
 
     if (confirmDelete) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text("Удалить тренажёр?") },
-            text = { Text("Тренажёр и его сетка будут удалены.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmDelete = false
-                        onDeleteMachine()
-                    },
-                ) { Text("Удалить") }
+        ConfirmDialog(
+            title = "Удалить тренажёр?",
+            text = "Тренажёр и его сетка будут удалены.",
+            confirmLabel = "Удалить",
+            onConfirm = {
+                confirmDelete = false
+                onDeleteMachine()
             },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text("Отмена") }
-            },
+            onDismiss = { confirmDelete = false },
         )
     }
 }
@@ -226,6 +219,6 @@ private fun WeightOptionRow(
                     wasFocused = state.isFocused
                 },
         )
-        TextButton(onClick = onDelete) { Text("Удалить") }
+        TextAction(onClick = onDelete) { Text("Удалить") }
     }
 }

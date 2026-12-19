@@ -10,24 +10,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,20 +39,27 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.R
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.program.WorkoutDetail
 import com.example.myapplication.domain.program.WorkoutExerciseItem
 import com.example.myapplication.domain.program.WorkoutSummary
 import com.example.myapplication.domain.workout.OpenSessionInfo
+import com.example.myapplication.ui.components.AddFab
+import com.example.myapplication.ui.components.AppTopBar
+import com.example.myapplication.ui.components.ConfirmDialog
+import com.example.myapplication.ui.components.DestructiveButton
+import com.example.myapplication.ui.components.IconAction
+import com.example.myapplication.ui.components.PrimaryButton
+import com.example.myapplication.ui.components.TextAction
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkoutListScreen(
     uiState: WorkoutListUiState,
@@ -92,7 +97,7 @@ fun WorkoutListScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = { TopAppBar(title = { Text("Тренировки") }) },
+        topBar = { AppTopBar(title = stringResource(R.string.nav_today)) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             val selected = uiState.selectedWorkout
@@ -141,19 +146,29 @@ fun WorkoutListScreen(
                             FilterChip(
                                 selected = workout.id == uiState.selectedWorkoutId,
                                 onClick = { onSelectWorkout(workout.id) },
-                                label = {
-                                    Text(
-                                        if (workout.isCurrent) "● ${workout.name}" else workout.name,
-                                    )
+                                label = { Text(workout.name) },
+                                leadingIcon = if (workout.isCurrent) {
+                                    {
+                                        Icon(
+                                            painter = painterResource(
+                                                R.drawable.ic_fiber_manual_record,
+                                            ),
+                                            contentDescription = stringResource(
+                                                R.string.cd_current_workout,
+                                            ),
+                                            modifier = Modifier.size(12.dp),
+                                        )
+                                    }
+                                } else {
+                                    null
                                 },
                             )
                         }
-                        FloatingActionButton(
+                        AddFab(
                             onClick = { showCreateWorkout = true },
-                            modifier = Modifier
-                                .testTag("workout_create_fab")
-                                .semantics { contentDescription = "Создать тренировку" },
-                        ) { Text("+") }
+                            contentDescription = stringResource(R.string.cd_create_workout),
+                            modifier = Modifier.testTag("workout_create_fab"),
+                        )
                     }
 
                     uiState.workouts
@@ -168,24 +183,23 @@ fun WorkoutListScreen(
                                     text = selected.name,
                                     style = MaterialTheme.typography.titleMedium,
                                 )
-                                TextButton(
+                                IconAction(
                                     onClick = { workoutMenu = selected },
-                                    modifier = Modifier.semantics {
-                                        contentDescription = "Меню тренировки"
-                                    },
-                                ) { Text("⋯") }
+                                    iconRes = R.drawable.ic_more_vert,
+                                    contentDescription = stringResource(R.string.cd_workout_menu),
+                                )
                             }
                         }
 
                     if (openSession != null) {
-                        Button(
+                        PrimaryButton(
                             onClick = onContinueSession,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text("Продолжить «${openSession.workoutName}»")
                         }
                     } else if (uiState.selectedWorkout != null) {
-                        Button(
+                        PrimaryButton(
                             onClick = onStartWorkout,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -225,13 +239,13 @@ fun WorkoutListScreen(
             title = { Text(workout.name) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(
+                    TextAction(
                         onClick = {
                             workoutMenu = null
                             renamingWorkout = workout
                         },
                     ) { Text("Переименовать") }
-                    TextButton(
+                    TextAction(
                         onClick = {
                             workoutMenu = null
                             deletingWorkout = workout
@@ -240,7 +254,7 @@ fun WorkoutListScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { workoutMenu = null }) { Text("Закрыть") }
+                TextAction(onClick = { workoutMenu = null }) { Text("Закрыть") }
             },
         )
     }
@@ -259,25 +273,15 @@ fun WorkoutListScreen(
     }
 
     deletingWorkout?.let { workout ->
-        AlertDialog(
-            onDismissRequest = { deletingWorkout = null },
-            title = { Text("Удалить тренировку?") },
-            text = {
-                Text(
-                    "Тренировка будет удалена. История завершённых тренировок сохранится.",
-                )
+        ConfirmDialog(
+            title = "Удалить тренировку?",
+            text = "Тренировка будет удалена. История завершённых тренировок сохранится.",
+            confirmLabel = stringResource(R.string.action_delete),
+            onConfirm = {
+                deletingWorkout = null
+                onDeleteWorkout(workout.id)
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        deletingWorkout = null
-                        onDeleteWorkout(workout.id)
-                    },
-                ) { Text("Удалить") }
-            },
-            dismissButton = {
-                TextButton(onClick = { deletingWorkout = null }) { Text("Отмена") }
-            },
+            onDismiss = { deletingWorkout = null },
         )
     }
 
@@ -292,10 +296,10 @@ fun WorkoutListScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = onContinueSession) { Text("Продолжить") }
+                PrimaryButton(onClick = onContinueSession) { Text("Продолжить") }
             },
             dismissButton = {
-                TextButton(onClick = onDeleteOpenSession) { Text("Удалить") }
+                DestructiveButton(onClick = onDeleteOpenSession) { Text("Удалить") }
             },
         )
     }
@@ -365,14 +369,14 @@ private fun WorkoutExercises(
                                 style = MaterialTheme.typography.bodyLarge,
                                 modifier = Modifier.weight(1f),
                             )
-                            TextButton(
+                            IconAction(
                                 onClick = { menuExercise = item },
-                                modifier = Modifier.semantics {
-                                    contentDescription = "Меню упражнения ${item.name}"
-                                },
-                            ) {
-                                Text("⋯")
-                            }
+                                iconRes = R.drawable.ic_more_vert,
+                                contentDescription = stringResource(
+                                    R.string.cd_exercise_menu,
+                                    item.name,
+                                ),
+                            )
                         }
                         if (expandedExerciseId == item.id) {
                             if (item.machineName.isNotBlank()) {
@@ -400,13 +404,13 @@ private fun WorkoutExercises(
             title = { Text(item.name) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(
+                    TextAction(
                         onClick = {
                             menuExercise = null
                             onEditExercise(item.exerciseId)
                         },
                     ) { Text("Редактировать") }
-                    TextButton(
+                    TextAction(
                         onClick = {
                             menuExercise = null
                             onRemoveExercise(item.id)
@@ -415,7 +419,7 @@ private fun WorkoutExercises(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { menuExercise = null }) { Text("Закрыть") }
+                TextAction(onClick = { menuExercise = null }) { Text("Закрыть") }
             },
         )
     }
@@ -445,13 +449,13 @@ private fun NameDialog(
             )
         },
         confirmButton = {
-            TextButton(
+            PrimaryButton(
                 onClick = { onConfirm(value) },
                 enabled = value.isNotBlank(),
             ) { Text(confirmLabel) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена") }
+            TextAction(onClick = onDismiss) { Text("Отмена") }
         },
     )
 }

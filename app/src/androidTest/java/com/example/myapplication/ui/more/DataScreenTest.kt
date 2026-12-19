@@ -2,6 +2,7 @@ package com.example.myapplication.ui.more
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.example.myapplication.ui.theme.MyApplicationTheme
@@ -37,7 +38,7 @@ class DataScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Назад").performClick()
+        composeRule.onNodeWithContentDescription("Назад").performClick()
 
         assertEquals(1, backCalls)
     }

@@ -8,10 +8,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
-import com.example.myapplication.domain.model.ExerciseStatus
+import com.example.myapplication.ui.components.StatusBadge
+import com.example.myapplication.ui.components.toBadgeKind
 
 @Composable
 fun ExerciseHistorySection(
@@ -35,10 +37,11 @@ private fun ExerciseHistoryBlock(entry: ExerciseHistoryEntry) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(entry.localDate, style = MaterialTheme.typography.bodySmall)
             entry.status?.let {
-                Text(statusLabel(it), style = MaterialTheme.typography.labelSmall)
+                StatusBadge(kind = it.toBadgeKind())
             }
         }
         if (entry.sets.isEmpty()) {
@@ -53,12 +56,6 @@ private fun ExerciseHistoryBlock(entry: ExerciseHistoryEntry) {
             }
         }
     }
-}
-
-fun statusLabel(status: ExerciseStatus): String = when (status) {
-    ExerciseStatus.BELOW -> "ниже"
-    ExerciseStatus.NORMAL -> "норма"
-    ExerciseStatus.ABOVE -> "выше"
 }
 
 private fun formatHistoryWeight(value: Double): String {

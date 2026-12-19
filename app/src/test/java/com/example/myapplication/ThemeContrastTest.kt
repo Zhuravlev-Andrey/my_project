@@ -20,6 +20,7 @@ import kotlin.math.min
 
 class ThemeContrastTest {
     private val normalTextMinimum = 4.5
+    private val largeTextAndUiMinimum = 3.0
 
     private fun contrast(foreground: Color, background: Color): Double {
         val first = foreground.luminance()
@@ -27,11 +28,16 @@ class ThemeContrastTest {
         return (max(first, second) + 0.05) / (min(first, second) + 0.05)
     }
 
-    private fun assertContrast(name: String, foreground: Color, background: Color) {
+    private fun assertContrast(
+        name: String,
+        foreground: Color,
+        background: Color,
+        minimum: Double = normalTextMinimum,
+    ) {
         val ratio = contrast(foreground, background)
         assertTrue(
-            "$name: контраст ${"%.2f".format(ratio)}:1 ниже $normalTextMinimum:1",
-            ratio >= normalTextMinimum,
+            "$name: контраст ${"%.2f".format(ratio)}:1 ниже $minimum:1",
+            ratio >= minimum,
         )
     }
 
@@ -74,5 +80,15 @@ class ThemeContrastTest {
         )
         assertContrast("error/onError", scheme.onError, scheme.error)
         assertContrast("errorContainer/onErrorContainer", scheme.onErrorContainer, scheme.errorContainer)
+        assertContrast("primaryContainer/primary", scheme.primary, scheme.primaryContainer)
+        assertContrast("secondaryContainer/secondary", scheme.secondary, scheme.secondaryContainer)
+        assertContrast("tertiaryContainer/tertiary", scheme.tertiary, scheme.tertiaryContainer)
+        assertContrast("errorContainer/error", scheme.error, scheme.errorContainer)
+        assertContrast(
+            "outline/surface",
+            scheme.outline,
+            scheme.surface,
+            minimum = largeTextAndUiMinimum,
+        )
     }
 }

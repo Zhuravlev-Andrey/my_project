@@ -8,8 +8,24 @@
     <string name="menu_more">Ещё</string>
 
     <string name="title_progress">Прогресс</string>
+    <string name="title_completed_workouts">Завершённые тренировки</string>
     <string name="title_data">Данные</string>
+    <string name="subtitle_progress">График максимумов и вес тела</string>
+    <string name="subtitle_completed_workouts">История завершённых тренировок</string>
+    <string name="subtitle_data">Локальное хранение данных</string>
     <string name="action_back">Назад</string>
+    <string name="action_delete">Удалить</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="cd_create_workout">Создать тренировку</string>
+    <string name="cd_workout_menu">Меню тренировки</string>
+    <string name="cd_exercise_menu">Меню упражнения %1$s</string>
+    <string name="cd_current_workout">Текущая тренировка</string>
+    <string name="cd_status">Статус: %1$s</string>
+    <string name="status_below">ниже</string>
+    <string name="status_normal">норма</string>
+    <string name="status_above">выше</string>
+    <string name="status_skipped">пропущено</string>
+    <string name="status_completed">завершено</string>
     <string name="data_local_only">Все данные хранятся на устройстве.</string>
     <string name="data_export_after_mvp">Экспорт и импорт появятся после MVP.</string>
     <string name="warning_no_weight_grid">У тренажёра нет сетки весов — расчёт весов и рекомендации недоступны</string>

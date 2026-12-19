@@ -2,7 +2,7 @@ package com.example.myapplication.ui.a11y
 
 import android.content.Context
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -50,7 +50,7 @@ class AccessibilityAuditTest {
         composeRule.waitForText("Начать тренировку")
         composeRule.assertAccessibleClickTargets()
 
-        composeRule.onAllNodesWithText("⋯")[0].performClick()
+        composeRule.onNodeWithContentDescription("Меню тренировки").performClick()
         composeRule.waitForText("Переименовать")
         composeRule.assertAccessibleClickTargets()
         composeRule.onNodeWithText("Закрыть").performClick()
@@ -83,15 +83,15 @@ class AccessibilityAuditTest {
         composeRule.onNodeWithText("A").performClick()
         composeRule.waitForText("Жим лёжа")
         composeRule.assertAccessibleClickTargets()
-        composeRule.onNodeWithText("Назад").performClick()
+        composeRule.onNodeWithContentDescription("Назад").performClick()
         composeRule.waitForText("Завершённые тренировки")
-        composeRule.onNodeWithText("Назад").performClick()
+        composeRule.onNodeWithContentDescription("Назад").performClick()
         composeRule.waitForText("Прогресс")
 
         composeRule.onNodeWithText("Прогресс").performClick()
         composeRule.waitForText("Нужно хотя бы одно завершённое упражнение.")
         composeRule.assertAccessibleClickTargets()
-        composeRule.onNodeWithText("Назад").performClick()
+        composeRule.onNodeWithContentDescription("Назад").performClick()
         composeRule.waitForText("Данные")
         composeRule.onNodeWithText("Данные").performClick()
         composeRule.waitForText("Все данные хранятся на устройстве.")
@@ -109,7 +109,7 @@ class AccessibilityAuditTest {
         composeRule.onNodeWithText("Создать тренажёр").performClick()
         composeRule.waitForText("Сохранить")
         composeRule.assertAccessibleClickTargets()
-        composeRule.onNodeWithText("Назад").performClick()
+        composeRule.onNodeWithContentDescription("Назад").performClick()
         composeRule.waitForText("Создать тренажёр")
 
         composeRule.onNodeWithTag("nav_exercises").performClick()

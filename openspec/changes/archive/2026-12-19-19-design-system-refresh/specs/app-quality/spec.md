@@ -1,6 +1,6 @@
 # Spec Delta
 
-## ADDED Requirements
+## MODIFIED Requirements
 
 ### Requirement: Семантическая палитра и контраст
 Светлая тема MUST использовать фиксированные семантические роли Material 3: primary для основных

@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -18,10 +19,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.model.ExerciseStatus
 import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.domain.progression.WeightRecommendation
@@ -296,7 +299,9 @@ class WorkoutSessionScreenTest {
         )
 
         composeRule.onNodeWithText("норма").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Статус: норма").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Статус: норма")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(32.dp)
     }
 
     @Test
@@ -402,7 +407,7 @@ class WorkoutSessionScreenTest {
                         sessionId = 2,
                         localDate = "2026-12-10",
                         startedAt = 1000,
-                        status = null,
+                        status = ExerciseStatus.ABOVE,
                         sets = listOf(
                             HistorySet(
                                 setNumber = 1,
@@ -422,6 +427,10 @@ class WorkoutSessionScreenTest {
         composeRule.onNodeWithText("История подходов").assertIsDisplayed()
         composeRule.onNodeWithText("2026-12-10").assertIsDisplayed()
         composeRule.onNodeWithText("Подход 1: 100 кг × 8").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Статус: выше")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(32.dp)
     }
 
     @Test

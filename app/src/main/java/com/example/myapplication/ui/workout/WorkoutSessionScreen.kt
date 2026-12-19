@@ -18,24 +18,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,7 +41,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
@@ -61,24 +54,19 @@ import androidx.compose.ui.unit.dp
 import com.example.myapplication.R
 import com.example.myapplication.domain.catalog.Exercise
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
-import com.example.myapplication.domain.model.ExerciseStatus
 import com.example.myapplication.domain.progression.WeightRecommendation
 import com.example.myapplication.domain.workout.RuleRowView
 import com.example.myapplication.domain.workout.SessionExerciseView
 import com.example.myapplication.domain.workout.SessionSetView
 import com.example.myapplication.domain.workout.remainingRestSeconds
+import com.example.myapplication.ui.components.AppTopBar
+import com.example.myapplication.ui.components.PrimaryButton
+import com.example.myapplication.ui.components.SecondaryButton
+import com.example.myapplication.ui.components.StatusBadge
+import com.example.myapplication.ui.components.StatusBadgeKind
+import com.example.myapplication.ui.components.TextAction
+import com.example.myapplication.ui.components.toBadgeKind
 import com.example.myapplication.ui.history.ExerciseHistorySection
-import com.example.myapplication.ui.history.statusLabel
-import com.example.myapplication.ui.theme.StatusAboveContainer
-import com.example.myapplication.ui.theme.StatusAboveContent
-import com.example.myapplication.ui.theme.StatusBelowContainer
-import com.example.myapplication.ui.theme.StatusBelowContent
-import com.example.myapplication.ui.theme.StatusCompletedContainer
-import com.example.myapplication.ui.theme.StatusCompletedContent
-import com.example.myapplication.ui.theme.StatusNormalContainer
-import com.example.myapplication.ui.theme.StatusNormalContent
-import com.example.myapplication.ui.theme.StatusSkippedContainer
-import com.example.myapplication.ui.theme.StatusSkippedContent
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -152,11 +140,9 @@ fun WorkoutSessionScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text(uiState.session?.workoutName ?: "Тренировка") },
-                navigationIcon = {
-                    TextButton(onClick = onBack) { Text("Назад") }
-                },
+            AppTopBar(
+                title = uiState.session?.workoutName ?: "Тренировка",
+                onBack = onBack,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -324,7 +310,7 @@ private fun RestTimerBanner(
                 text = "Отдых: $remainingSeconds с",
                 style = MaterialTheme.typography.titleMedium,
             )
-            TextButton(onClick = onStopRest) { Text("Пропустить отдых") }
+            TextAction(onClick = onStopRest) { Text("Пропустить отдых") }
         }
     }
 }
@@ -353,7 +339,7 @@ private fun RestTimerModal(
                 text = "Отдых: $remainingSeconds с",
                 style = MaterialTheme.typography.titleLarge,
             )
-            TextButton(onClick = onStopRest) { Text("Пропустить отдых") }
+            TextAction(onClick = onStopRest) { Text("Пропустить отдых") }
         }
     }
 }
@@ -424,8 +410,8 @@ private fun ExerciseCard(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
                 )
-                exerciseStatusChip(exercise)?.let { chip ->
-                    ExerciseStatusChip(chip)
+                exerciseBadgeKind(exercise)?.let { kind ->
+                    StatusBadge(kind)
                 }
             }
             exercise.ruleName?.let { name ->
@@ -486,7 +472,7 @@ private fun ExerciseCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (hasMax) {
-                            TextButton(
+                            TextAction(
                                 onClick = {
                                     editingMax = false
                                     maxError = null
@@ -494,7 +480,7 @@ private fun ExerciseCard(
                                 },
                             ) { Text("Отмена") }
                         }
-                        Button(
+                        PrimaryButton(
                             onClick = {
                                 val value = parseMaxInput(maxInput)
                                 val error = if (value == null) {
@@ -514,7 +500,7 @@ private fun ExerciseCard(
                         ) { Text("Ок") }
                     }
                 } else {
-                    OutlinedButton(
+                    SecondaryButton(
                         onClick = {
                             maxInput = exercise.maxWeightKg?.let { formatWeight(it) } ?: ""
                             maxError = null
@@ -549,7 +535,7 @@ private fun ExerciseCard(
                 )
             }
             if (!locked) {
-                TextButton(onClick = { onAddSet(exercise.id) }) { Text("Добавить подход") }
+                TextAction(onClick = { onAddSet(exercise.id) }) { Text("Добавить подход") }
             }
             if (!sessionFinished) {
                 Row(
@@ -557,7 +543,7 @@ private fun ExerciseCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (!locked) {
-                        Button(
+                        PrimaryButton(
                             onClick = {
                                 savedDescription = description
                                 onCompleteExercise(exercise.id, description)
@@ -567,7 +553,7 @@ private fun ExerciseCard(
                             Text("Завершить упражнение")
                         }
                     }
-                    OutlinedButton(
+                    SecondaryButton(
                         onClick = onAddExercise,
                         modifier = Modifier.weight(1f),
                     ) {
@@ -598,7 +584,7 @@ private fun ExerciseCard(
                     },
             )
             if (!locked) {
-                OutlinedButton(onClick = { onSkipExercise(exercise.id) }) {
+                SecondaryButton(onClick = { onSkipExercise(exercise.id) }) {
                     Text("Пропустить")
                 }
             }
@@ -614,13 +600,13 @@ private fun ExerciseCard(
             title = { Text("Подход ${row.ruleRow.setNumber}") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(
+                    TextAction(
                         onClick = {
                             menuRow = null
                             editingRowNumber = row.ruleRow.setNumber
                         },
                     ) { Text("Изменить/Обновить") }
-                    TextButton(
+                    TextAction(
                         onClick = {
                             menuRow = null
                             onDeleteSet(
@@ -633,55 +619,17 @@ private fun ExerciseCard(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { menuRow = null }) { Text("Закрыть") }
+                TextAction(onClick = { menuRow = null }) { Text("Закрыть") }
             },
         )
     }
 }
 
-private data class StatusChipModel(
-    val label: String,
-    val container: Color,
-    val content: Color,
-)
-
-@Composable
-private fun ExerciseStatusChip(model: StatusChipModel) {
-    Surface(
-        color = model.container,
-        contentColor = model.content,
-        shape = RoundedCornerShape(50),
-        modifier = Modifier.semantics { contentDescription = "Статус: ${model.label}" },
-    ) {
-        Text(
-            text = model.label,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        )
-    }
-}
-
-private fun exerciseStatusChip(exercise: SessionExerciseView): StatusChipModel? {
-    if (exercise.skipped) {
-        return StatusChipModel("пропущено", StatusSkippedContainer, StatusSkippedContent)
-    }
+private fun exerciseBadgeKind(exercise: SessionExerciseView): StatusBadgeKind? {
+    if (exercise.skipped) return StatusBadgeKind.SKIPPED
     val status = exercise.status ?: exercise.computedStatus
-    if (status != null) {
-        return when (status) {
-            ExerciseStatus.BELOW -> StatusChipModel(
-                statusLabel(status), StatusBelowContainer, StatusBelowContent,
-            )
-            ExerciseStatus.NORMAL -> StatusChipModel(
-                statusLabel(status), StatusNormalContainer, StatusNormalContent,
-            )
-            ExerciseStatus.ABOVE -> StatusChipModel(
-                statusLabel(status), StatusAboveContainer, StatusAboveContent,
-            )
-        }
-    }
-    if (exercise.isCompleted) {
-        return StatusChipModel("завершено", StatusCompletedContainer, StatusCompletedContent)
-    }
+    if (status != null) return status.toBadgeKind()
+    if (exercise.isCompleted) return StatusBadgeKind.COMPLETED
     return null
 }
 
@@ -724,8 +672,8 @@ private fun RecommendationBanner(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onApply) { Text("Применить") }
-                TextButton(onClick = onReject) { Text("Отклонить") }
+                TextAction(onClick = onApply) { Text("Применить") }
+                TextAction(onClick = onReject) { Text("Отклонить") }
             }
         }
     }
@@ -825,7 +773,7 @@ private fun SetRowEditor(
                 modifier = Modifier.weight(1f).testTag("set_reps_${row.ruleRow.setNumber}"),
             )
             if (!locked && editing) {
-                Button(
+                PrimaryButton(
                     onClick = {
                         val w = weight.toDoubleOrNull()
                         val r = reps.toIntOrNull()
@@ -854,7 +802,7 @@ private fun AddExerciseDialog(
             } else {
                 LazyColumn {
                     items(exercises, key = { it.id }) { exercise ->
-                        TextButton(
+                        TextAction(
                             onClick = { onSelect(exercise.id) },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -865,7 +813,7 @@ private fun AddExerciseDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена") }
+            TextAction(onClick = onDismiss) { Text("Отмена") }
         },
     )
 }
@@ -893,14 +841,14 @@ private fun BodyWeightDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            PrimaryButton(
                 onClick = { value.toDoubleOrNull()?.let(onSave) },
                 enabled = value.toDoubleOrNull() != null,
                 modifier = Modifier.testTag("body_weight_save"),
             ) { Text("Сохранить") }
         },
         dismissButton = {
-            TextButton(
+            TextAction(
                 onClick = onSkip,
                 modifier = Modifier.testTag("body_weight_skip"),
             ) { Text("Пропустить") }

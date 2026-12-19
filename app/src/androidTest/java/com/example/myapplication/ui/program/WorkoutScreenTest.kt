@@ -1,14 +1,18 @@
 package com.example.myapplication.ui.program
 
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.history.HistorySet
 import com.example.myapplication.domain.model.SetKind
@@ -98,8 +102,13 @@ class WorkoutListScreenTest {
             ),
         )
 
-        composeRule.onNodeWithTag("workout_create_fab").assertIsDisplayed().assertHasClickAction()
-        composeRule.onNodeWithText("+").assertIsDisplayed()
+        val fab = composeRule.onNodeWithTag("workout_create_fab")
+            .assertIsDisplayed()
+            .assertHasClickAction()
+        val bounds = fab.fetchSemanticsNode().boundsInRoot
+        assertTrue("FAB должен быть круглым", abs(bounds.width - bounds.height) < 1f)
+        composeRule.onNodeWithContentDescription("Создать тренировку").assertIsDisplayed()
+        composeRule.onNodeWithText("+").assertDoesNotExist()
         composeRule.onNodeWithText("Создать тренировку").assertDoesNotExist()
         composeRule.onNodeWithText("Добавить тренировку").assertDoesNotExist()
     }
@@ -155,7 +164,8 @@ class WorkoutListScreenTest {
             ),
         )
 
-        composeRule.onNodeWithText("● A").assertIsDisplayed()
+        composeRule.onNode(hasText("A") and hasClickAction()).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Текущая тренировка").assertIsDisplayed()
     }
 
     @Test
@@ -249,12 +259,12 @@ class WorkoutListScreenTest {
 
         composeRule.onNodeWithText("Убрать").assertDoesNotExist()
 
-        composeRule.onAllNodesWithText("⋯")[1].performClick()
+        composeRule.onNodeWithContentDescription("Меню упражнения Жим лёжа").performClick()
         composeRule.onNodeWithText("Редактировать").assertIsDisplayed().performClick()
         assertEquals(10L, editedWorkoutId)
         assertEquals(2L, editedExerciseId)
 
-        composeRule.onAllNodesWithText("⋯")[1].performClick()
+        composeRule.onNodeWithContentDescription("Меню упражнения Жим лёжа").performClick()
         composeRule.onNodeWithText("Убрать").assertIsDisplayed().performClick()
         assertEquals(5L, removedExerciseId)
     }
@@ -276,7 +286,7 @@ class WorkoutListScreenTest {
             ),
         )
 
-        composeRule.onAllNodesWithText("⋯")[0].performClick()
+        composeRule.onNodeWithContentDescription("Меню тренировки").performClick()
 
         composeRule.onNodeWithText("Переименовать").assertIsDisplayed()
         composeRule.onNodeWithText("Удалить").assertIsDisplayed()
@@ -304,14 +314,18 @@ class WorkoutListScreenTest {
             onDeleteWorkout = { deletedWorkoutId = it },
         )
 
-        composeRule.onAllNodesWithText("⋯")[0].performClick()
+        composeRule.onNodeWithContentDescription("Меню тренировки").performClick()
         composeRule.onNodeWithText("Удалить").performClick()
 
         composeRule.onNodeWithText("Удалить тренировку?").assertIsDisplayed()
         composeRule.onNodeWithText(
             "Тренировка будет удалена. История завершённых тренировок сохранится.",
         ).assertIsDisplayed()
-        composeRule.onNodeWithText("Удалить").performClick()
+        composeRule.onNodeWithText("Отмена").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithText("Удалить")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
         assertEquals(10L, deletedWorkoutId)
     }
 

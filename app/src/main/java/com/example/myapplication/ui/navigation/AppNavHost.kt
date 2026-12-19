@@ -2,11 +2,21 @@ package com.example.myapplication.ui.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.NavigationBar
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,9 +26,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.R
@@ -132,50 +146,50 @@ fun AppNavHost(container: AppContainer) {
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
+            AppBottomBar {
+                AppNavItem(
                     selected = screen == AppScreen.WORKOUTS ||
                         screen == AppScreen.WORKOUT_SESSION ||
                         screen == AppScreen.EXERCISE_PICKER,
                     onClick = { screen = AppScreen.WORKOUTS },
-                    icon = { Text("Т", modifier = Modifier.clearAndSetSemantics {}) },
-                    label = { Text(stringResource(R.string.nav_today)) },
-                    modifier = Modifier.testTag("nav_today"),
+                    iconRes = R.drawable.ic_exercise,
+                    label = stringResource(R.string.nav_today),
+                    testTag = "nav_today",
                 )
-                NavigationBarItem(
+                AppNavItem(
                     selected = screen == AppScreen.EXERCISES ||
                         screen == AppScreen.EXERCISE_DETAIL,
                     onClick = { screen = AppScreen.EXERCISES },
-                    icon = { Text("У", modifier = Modifier.clearAndSetSemantics {}) },
-                    label = { Text(stringResource(R.string.nav_exercises)) },
-                    modifier = Modifier.testTag("nav_exercises"),
+                    iconRes = R.drawable.ic_self_improvement,
+                    label = stringResource(R.string.nav_exercises),
+                    testTag = "nav_exercises",
                 )
-                NavigationBarItem(
+                AppNavItem(
                     selected = screen == AppScreen.MACHINES ||
                         screen == AppScreen.MACHINE_DETAIL,
                     onClick = { screen = AppScreen.MACHINES },
-                    icon = { Text("С", modifier = Modifier.clearAndSetSemantics {}) },
-                    label = { Text(stringResource(R.string.nav_machines)) },
-                    modifier = Modifier.testTag("nav_machines"),
+                    iconRes = R.drawable.ic_construction,
+                    label = stringResource(R.string.nav_machines),
+                    testTag = "nav_machines",
                 )
-                NavigationBarItem(
+                AppNavItem(
                     selected = screen == AppScreen.RULES ||
                         screen == AppScreen.RULE_DETAIL,
                     onClick = { screen = AppScreen.RULES },
-                    icon = { Text("П", modifier = Modifier.clearAndSetSemantics {}) },
-                    label = { Text(stringResource(R.string.nav_rules)) },
-                    modifier = Modifier.testTag("nav_rules"),
+                    iconRes = R.drawable.ic_calculate,
+                    label = stringResource(R.string.nav_rules),
+                    testTag = "nav_rules",
                 )
-                NavigationBarItem(
+                AppNavItem(
                     selected = screen == AppScreen.MORE ||
                         screen == AppScreen.PROGRESS ||
                         screen == AppScreen.DATA ||
                         screen == AppScreen.COMPLETED_WORKOUTS ||
                         screen == AppScreen.HISTORY_SESSION,
                     onClick = { screen = AppScreen.MORE },
-                    icon = { Text("Е", modifier = Modifier.clearAndSetSemantics {}) },
-                    label = { Text(stringResource(R.string.menu_more)) },
-                    modifier = Modifier.testTag("nav_more"),
+                    iconRes = R.drawable.ic_more_horiz,
+                    label = stringResource(R.string.menu_more),
+                    testTag = "nav_more",
                 )
             }
         },
@@ -332,6 +346,58 @@ fun AppNavHost(container: AppContainer) {
             }
         }
     }
+}
+
+@Composable
+private fun AppBottomBar(content: @Composable RowScope.() -> Unit) {
+    Surface(
+        color = NavigationBarDefaults.containerColor,
+        tonalElevation = NavigationBarDefaults.Elevation,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(NavigationBarDefaults.windowInsets)
+                .defaultMinSize(minHeight = 80.dp)
+                .selectableGroup(),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun RowScope.AppNavItem(
+    selected: Boolean,
+    onClick: () -> Unit,
+    iconRes: Int,
+    label: String,
+    testTag: String,
+) {
+    val fontScale = LocalDensity.current.fontScale
+    val maxLines = if (fontScale >= 1.5f) 2 else 1
+    NavigationBarItem(
+        selected = selected,
+        onClick = onClick,
+        icon = {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+            )
+        },
+        label = {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = maxLines,
+                softWrap = maxLines > 1,
+                overflow = TextOverflow.Clip,
+                textAlign = TextAlign.Center,
+            )
+        },
+        modifier = Modifier.testTag(testTag),
+    )
 }
 
 @Composable

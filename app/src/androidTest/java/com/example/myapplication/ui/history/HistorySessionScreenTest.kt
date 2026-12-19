@@ -1,8 +1,11 @@
 package com.example.myapplication.ui.history
 
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.history.HistoryExercise
 import com.example.myapplication.domain.history.HistorySession
 import com.example.myapplication.domain.history.HistorySet
@@ -61,7 +64,10 @@ class HistorySessionScreenTest {
         composeRule.onNodeWithText("2026-12-10").assertIsDisplayed()
         composeRule.onNodeWithText("Тяжело").assertIsDisplayed()
         composeRule.onNodeWithText("Факт: 100 кг × 8").assertIsDisplayed()
-        composeRule.onNodeWithText("Статус: норма").assertIsDisplayed()
+        composeRule.onNodeWithText("норма").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Статус: норма")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(32.dp)
     }
 
     @Test

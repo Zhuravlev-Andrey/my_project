@@ -1,15 +1,25 @@
 package com.example.myapplication.ui.a11y
 
 import android.content.Context
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.example.myapplication.support.TestAppContainer
 import com.example.myapplication.support.seedWorkoutWithExercise
@@ -18,6 +28,9 @@ import com.example.myapplication.ui.navigation.AppNavHost
 import com.example.myapplication.ui.theme.MyApplicationTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -46,6 +59,57 @@ class FontScale200Test {
             ) {
                 MyApplicationTheme { AppNavHost(container = testContainer.container) }
             }
+        }
+    }
+
+    private fun textLayout(tag: String, label: String): TextLayoutResult {
+        val node = composeRule.onNode(
+            hasText(label) and hasAnyAncestor(hasTestTag(tag)),
+            useUnmergedTree = true,
+        ).fetchSemanticsNode()
+        val results = mutableListOf<TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        return results.first()
+    }
+
+    @Test
+    fun bottomNavigationLabelsWrapAtMostTwoLinesAt200PercentAnd360dp() {
+        composeRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = density.density, fontScale = 2f),
+            ) {
+                MyApplicationTheme {
+                    Box(modifier = Modifier.requiredWidth(360.dp)) {
+                        AppNavHost(container = testContainer.container)
+                    }
+                }
+            }
+        }
+
+        listOf(
+            "nav_today" to "Тренировки",
+            "nav_exercises" to "Упражнения",
+            "nav_machines" to "Тренажёры",
+            "nav_rules" to "Правила",
+            "nav_more" to "Ещё",
+        ).forEach { (tag, label) ->
+            val layout = textLayout(tag, label)
+            assertTextFits(layout, maxLines = 2, label = label)
+        }
+    }
+
+    private fun assertTextFits(layout: TextLayoutResult, maxLines: Int, label: String) {
+        assertTrue("$label: строк ${layout.lineCount}", layout.lineCount in 1..maxLines)
+        assertFalse("$label: текст превысил maxLines", layout.didOverflowHeight)
+        val maxWidth = layout.layoutInput.constraints.maxWidth.toFloat()
+        for (line in 0 until layout.lineCount) {
+            assertFalse("$label: строка $line обрезана", layout.isLineEllipsized(line))
+            val lineWidth = layout.getLineRight(line) - layout.getLineLeft(line)
+            assertTrue(
+                "$label: строка $line шире $maxWidth ($lineWidth)",
+                lineWidth <= maxWidth + 1f,
+            )
         }
     }
 
@@ -80,14 +144,14 @@ class FontScale200Test {
         composeRule.onNodeWithText("A").assertIsDisplayed().performClick()
         composeRule.waitForText("Жим лёжа")
         composeRule.onNodeWithText("Жим лёжа").assertIsDisplayed()
-        composeRule.onNodeWithText("Назад").performClick()
+        composeRule.onNodeWithContentDescription("Назад").performClick()
         composeRule.waitForText("Завершённые тренировки")
-        composeRule.onNodeWithText("Назад").performClick()
+        composeRule.onNodeWithContentDescription("Назад").performClick()
         composeRule.waitForText("Прогресс")
         composeRule.onNodeWithText("Прогресс").assertIsDisplayed().performClick()
         composeRule.waitForText("Нужно хотя бы одно завершённое упражнение.")
         composeRule.onNodeWithText("Нужно хотя бы одно завершённое упражнение.").assertIsDisplayed()
-        composeRule.onNodeWithText("Назад").performClick()
+        composeRule.onNodeWithContentDescription("Назад").performClick()
         composeRule.waitForText("Данные")
         composeRule.onNodeWithText("Данные").assertIsDisplayed().performClick()
         composeRule.waitForText("Все данные хранятся на устройстве.")
@@ -106,7 +170,7 @@ class FontScale200Test {
         composeRule.onNodeWithText("Создать тренажёр").assertIsDisplayed().performClick()
         composeRule.waitForText("Сохранить")
         composeRule.onNodeWithText("Сохранить").assertIsDisplayed()
-        composeRule.onNodeWithText("Назад").performClick()
+        composeRule.onNodeWithContentDescription("Назад").performClick()
         composeRule.waitForText("Создать тренажёр")
 
         composeRule.onNodeWithTag("nav_exercises").performClick()
