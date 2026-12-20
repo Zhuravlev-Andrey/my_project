@@ -27,9 +27,9 @@ Q-37…Q-41 — после MVP.
 `24-json-export-import` (`openspec/changes/archive/2026-12-20-24-json-export-import/`).
 Архивированы changes `25-ui-strings-and-quality`
 (`openspec/changes/archive/2026-12-20-25-ui-strings-and-quality/`) и `26-hig-guidance-pass`
-(`openspec/changes/archive/2026-12-20-26-hig-guidance-pass/`); предложение `27-update-app-icon`
-находится в `openspec/changes/`. Завершённые change-и — в `openspec/changes/archive/`; решения — в
-`docs/product/decisions.md`.
+(`openspec/changes/archive/2026-12-20-26-hig-guidance-pass/`). Change `27-update-app-icon`
+реализован в `openspec/changes/27-update-app-icon/` и ожидает ревью и архивации; завершённые
+change-и — в `openspec/changes/archive/`; решения — в `docs/product/decisions.md`.
 
 ## Фокус
 
@@ -60,6 +60,10 @@ Q-37…Q-41 — после MVP.
   подхода и accessibility-перестановка упражнений, «Позже» в напоминании о сессии, переходы из
   пустых списков формы упражнения; JVM-, instrumented- и E2E-тесты, lint и проверки документации
   пройдены.
+- Реализован change `27-update-app-icon` (R-93): adaptive-фон и legacy-иконки переведены на
+  `#0061A4`, store-ассеты перекрашены с сохранением композиции, добавлены `AppIconAssetsTest` и
+  правило иконки в `docs/ux/design-system.md`; иконка проверена на эмуляторе API 37, JVM-,
+  instrumented-тесты, lint и проверки документации пройдены; ожидается архивация после ревью.
 - Наблюдение за MVP-релизом 1.0 (`versionCode 1`, `versionName 1.0`, 2026-12-18…2026-12-21):
   фиксировать замечания и инциденты в разделе мониторинга; блокирующие дефекты закрывать
   hotfix-change-ом с повышенным `versionCode`.
@@ -96,7 +100,8 @@ Q-37…Q-41 — после MVP.
   backup отключён (ADR-004, ADR-012). Экспорт/импорт JSON через SAF реализован (R-44, R-99,
   ADR-010): `data/backup/`, `BackupDao`, `BackupFileStore`, экран «Данные».
 - Релиз: `docs/release/` — чек-лист, политика, условия, FAQ, листинг Google Play с Data Safety,
-  план коммуникации, план/отчёт закрытой беты, иконка 512×512 и feature graphic; release-подпись
+  план коммуникации, план/отчёт закрытой беты, иконка 512×512 и feature graphic в палитре
+  `#0061A4` (R-93); release-подпись
   из внешних `RELEASE_*`, `./gradlew assembleRelease` и `bundleRelease`; процесс релиза, откат и
   мониторинг — в `docs/architecture/tech-context.md`.
 - Тесты и качество: отчёт, матрица ручной проверки и известные ограничения —
