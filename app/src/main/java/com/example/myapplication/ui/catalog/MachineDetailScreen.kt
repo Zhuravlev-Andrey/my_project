@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.R
@@ -129,6 +130,7 @@ fun MachineDetailScreen(
                 label = { Text(stringResource(R.string.label_name)) },
                 singleLine = true,
                 enabled = !form.isSaving,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("machine_name_field")
@@ -148,6 +150,7 @@ fun MachineDetailScreen(
                 onValueChange = onNoteChange,
                 label = { Text(stringResource(R.string.machine_note_label)) },
                 enabled = !form.isSaving,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth().bringIntoViewOnIme(),
             )
             MachinePhotoBlock(

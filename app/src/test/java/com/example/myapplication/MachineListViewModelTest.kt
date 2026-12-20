@@ -61,6 +61,26 @@ class MachineListViewModelTest {
     }
 
     @Test
+    fun contentIncludesMachinePhotos() = runTest(dispatcher.scheduler) {
+        val machine = Machine(id = 1, name = "Жим Смита", baseWeightKg = 7.0, note = null)
+        val photo = byteArrayOf(1, 2, 3)
+        val viewModel = MachineListViewModel(
+            FakeMachineRepository(
+                machines = listOf(machine),
+                photos = mapOf(1L to photo),
+            ),
+        )
+        val job = launch { viewModel.uiState.collect { } }
+        advanceUntilIdle()
+
+        val content = viewModel.uiState.value as MachineListUiState.Content
+        assertEquals(listOf(machine), content.machines)
+        assertEquals(photo.toList(), content.photos[1L]?.toList())
+        job.cancel()
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
     fun deleteFailureExposesMessage() = runTest(dispatcher.scheduler) {
         val viewModel = MachineListViewModel(FailingMachineRepository())
         viewModel.deleteMachine(1)
@@ -71,8 +91,11 @@ class MachineListViewModelTest {
     }
 }
 
-private class FakeMachineRepository : MachineRepository {
-    private val state = MutableStateFlow<List<Machine>>(emptyList())
+private class FakeMachineRepository(
+    machines: List<Machine> = emptyList(),
+    private val photos: Map<Long, ByteArray> = emptyMap(),
+) : MachineRepository {
+    private val state = MutableStateFlow(machines)
 
     override fun observeMachines(): Flow<List<Machine>> = state
 
@@ -81,6 +104,8 @@ private class FakeMachineRepository : MachineRepository {
     override fun observeWeightOptions(machineId: Long): Flow<List<WeightOption>> = flow { emit(emptyList()) }
 
     override fun observeMachinePhoto(machineId: Long): Flow<ByteArray?> = flow { emit(null) }
+
+    override fun observeMachinePhotos(): Flow<Map<Long, ByteArray>> = flow { emit(photos) }
 
     override suspend fun getMachinePhoto(machineId: Long): ByteArray? = null
 
@@ -131,6 +156,10 @@ private class FailingMachineRepository : MachineRepository {
     }
 
     override fun observeMachinePhoto(machineId: Long): Flow<ByteArray?> = flow {
+        throw IllegalStateException("boom")
+    }
+
+    override fun observeMachinePhotos(): Flow<Map<Long, ByteArray>> = flow {
         throw IllegalStateException("boom")
     }
 

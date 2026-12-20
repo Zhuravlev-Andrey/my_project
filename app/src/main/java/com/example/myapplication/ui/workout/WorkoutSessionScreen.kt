@@ -67,6 +67,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -145,6 +146,7 @@ fun WorkoutSessionScreen(
     val restActive = restStarted != null && restTotal != null
     var restModalVisible by remember { mutableStateOf(true) }
     var confirmFinish by remember { mutableStateOf(false) }
+    var dismissedRecommendationExerciseId by remember { mutableStateOf<Long?>(null) }
     var now by remember(restStarted) { mutableStateOf(System.currentTimeMillis()) }
 
     LaunchedEffect(restStarted) {
@@ -160,6 +162,24 @@ fun WorkoutSessionScreen(
         remainingRestSeconds(now, restStarted, restTotal)
     } else {
         0
+    }
+
+    val sessionExercises = session?.exercises.orEmpty()
+    val focusedIndex = if (session == null) {
+        -1
+    } else {
+        sessionExercises.indexOfFirst { it.id == uiState.focusedExerciseId }
+            .takeIf { it >= 0 }
+            ?: sessionExercises.indexOfFirst { !it.isCompleted }.takeIf { it >= 0 }
+            ?: 0
+    }
+    val activeExercise = sessionExercises.getOrNull(focusedIndex)
+    val activeRecommendation = if (session == null || session.isFinished) {
+        null
+    } else {
+        activeExercise?.let { exercise ->
+            recommendations[exercise.id]?.takeIf { !exercise.isCompleted }
+        }
     }
 
     LaunchedEffect(restActive, remaining) {
@@ -203,11 +223,6 @@ fun WorkoutSessionScreen(
                 modifier = Modifier.padding(innerPadding).padding(24.dp),
             )
         } else {
-            val sessionExercises = session.exercises
-            val focusedIndex = sessionExercises.indexOfFirst { it.id == uiState.focusedExerciseId }
-                .takeIf { it >= 0 }
-                ?: sessionExercises.indexOfFirst { !it.isCompleted }.takeIf { it >= 0 }
-                ?: 0
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -285,7 +300,6 @@ fun WorkoutSessionScreen(
                                     sessionFinished = session.isFinished,
                                     machinePhoto = uiState.machinePhotos[current.machineId],
                                     history = exerciseHistory[current.id].orEmpty(),
-                                    recommendation = recommendations[current.id],
                                     onSaveSet = onSaveSet,
                                     onSaveMax = onSaveMax,
                                     onAddSet = onAddSet,
@@ -294,12 +308,6 @@ fun WorkoutSessionScreen(
                                     onSkipExercise = onSkipExercise,
                                     onAddExercise = { onExercisePickerVisibleChange(true) },
                                     onUpdateDescription = onUpdateDescription,
-                                    onApplyRecommendation = {
-                                        onApplyRecommendation(current.exerciseId)
-                                    },
-                                    onRejectRecommendation = {
-                                        onRejectRecommendation(current.exerciseId, current.id)
-                                    },
                                 )
                             }
                         }
@@ -365,6 +373,19 @@ fun WorkoutSessionScreen(
             },
             onDismiss = { confirmFinish = false },
             destructive = false,
+        )
+    }
+
+    if (
+        activeExercise != null &&
+        activeRecommendation != null &&
+        activeExercise.id != dismissedRecommendationExerciseId
+    ) {
+        RecommendationDialog(
+            recommendation = activeRecommendation,
+            onApply = { onApplyRecommendation(activeExercise.exerciseId) },
+            onReject = { onRejectRecommendation(activeExercise.exerciseId, activeExercise.id) },
+            onDismiss = { dismissedRecommendationExerciseId = activeExercise.id },
         )
     }
 }
@@ -477,7 +498,6 @@ private fun ExerciseCard(
     sessionFinished: Boolean,
     machinePhoto: ByteArray? = null,
     history: List<ExerciseHistoryEntry>,
-    recommendation: WeightRecommendation?,
     onSaveSet: (SessionExerciseView, RuleRowView, Double, Int, Long?) -> Unit,
     onSaveMax: (SessionExerciseView, Double) -> Unit,
     onAddSet: (Long) -> Unit,
@@ -486,8 +506,6 @@ private fun ExerciseCard(
     onSkipExercise: (Long) -> Unit,
     onAddExercise: () -> Unit,
     onUpdateDescription: (Long, String) -> Unit,
-    onApplyRecommendation: () -> Unit,
-    onRejectRecommendation: () -> Unit,
 ) {
     var description by remember(exercise.id) { mutableStateOf(exercise.description) }
     var savedDescription by remember(exercise.id) { mutableStateOf(exercise.description) }
@@ -584,22 +602,6 @@ private fun ExerciseCard(
                     text = stringResource(R.string.warning_no_weight_grid),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            if (exercise.pastWeights.isNotEmpty()) {
-                Text(
-                    stringResource(
-                        R.string.session_past_weights,
-                        exercise.pastWeights.joinToString { formatWeight(it) },
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            if (recommendation != null && !locked) {
-                RecommendationBanner(
-                    recommendation = recommendation,
-                    onApply = onApplyRecommendation,
-                    onReject = onRejectRecommendation,
                 )
             }
             if (!locked) {
@@ -796,7 +798,10 @@ private fun ExerciseCard(
                 onValueChange = { description = it },
                 label = { Text(stringResource(R.string.session_description_label)) },
                 enabled = !sessionFinished,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done,
+                ),
                 keyboardActions = KeyboardActions(
                     onDone = {
                         saveDescription()
@@ -884,64 +889,76 @@ private fun exerciseBadgeKind(exercise: SessionExerciseView): StatusBadgeKind? {
 }
 
 @Composable
-private fun RecommendationBanner(
+private fun RecommendationDialog(
     recommendation: WeightRecommendation,
     onApply: () -> Unit,
     onReject: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            when (recommendation) {
-                is WeightRecommendation.Raise -> {
-                    Text(
-                        stringResource(
-                            R.string.session_recommendation_raise,
-                            formatWeight(recommendation.recommendedMaxKg),
-                            formatWeight(recommendation.currentMaxKg),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Text(
-                        stringResource(
-                            R.string.session_recommendation_successes,
-                            recommendation.successes,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.testTag("recommendation_dialog"),
+        shape = MaterialTheme.shapes.extraLarge,
+        title = { Text(stringResource(R.string.session_recommendation_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                when (recommendation) {
+                    is WeightRecommendation.Raise -> {
+                        Text(
+                            stringResource(
+                                R.string.session_recommendation_raise,
+                                formatWeight(recommendation.recommendedMaxKg),
+                                formatWeight(recommendation.currentMaxKg),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            stringResource(
+                                R.string.session_recommendation_successes,
+                                recommendation.successes,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
 
-                is WeightRecommendation.Lower -> {
-                    val targetReps = pluralStringResource(
-                        R.plurals.rep_count,
-                        recommendation.targetReps,
-                        recommendation.targetReps,
-                    )
-                    Text(
-                        stringResource(
-                            R.string.session_recommendation_lower,
-                            formatWeight(recommendation.recommendedMaxKg),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Text(
-                        stringResource(
-                            R.string.session_recommendation_lower_reason,
-                            recommendation.failedReps,
-                            targetReps,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                    is WeightRecommendation.Lower -> {
+                        val targetReps = pluralStringResource(
+                            R.plurals.rep_count,
+                            recommendation.targetReps,
+                            recommendation.targetReps,
+                        )
+                        Text(
+                            stringResource(
+                                R.string.session_recommendation_lower,
+                                formatWeight(recommendation.recommendedMaxKg),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            stringResource(
+                                R.string.session_recommendation_lower_reason,
+                                recommendation.failedReps,
+                                targetReps,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextAction(onClick = onApply) { Text(stringResource(R.string.action_apply)) }
-                TextAction(onClick = onReject) { Text(stringResource(R.string.action_reject)) }
-            }
-        }
-    }
+        },
+        confirmButton = {
+            PrimaryButton(
+                onClick = onApply,
+                modifier = Modifier.testTag("recommendation_apply"),
+            ) { Text(stringResource(R.string.action_apply)) }
+        },
+        dismissButton = {
+            TextAction(
+                onClick = onReject,
+                modifier = Modifier.testTag("recommendation_reject"),
+            ) { Text(stringResource(R.string.action_reject)) }
+        },
+    )
 }
 
 private data class RowState(
@@ -1245,12 +1262,10 @@ private fun ExerciseCardPreview() {
                         ),
                     ),
                     sets = emptyList(),
-                    pastWeights = emptyList(),
                     hasWeightGrid = true,
                 ),
                 sessionFinished = false,
                 history = emptyList(),
-                recommendation = null,
                 onSaveSet = { _, _, _, _, _ -> },
                 onSaveMax = { _, _ -> },
                 onAddSet = {},
@@ -1259,8 +1274,6 @@ private fun ExerciseCardPreview() {
                 onSkipExercise = {},
                 onAddExercise = {},
                 onUpdateDescription = { _, _ -> },
-                onApplyRecommendation = {},
-                onRejectRecommendation = {},
             )
         }
     }

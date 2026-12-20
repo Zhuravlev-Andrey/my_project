@@ -115,6 +115,26 @@ class ProgressScreenTest {
     }
 
     @Test
+    fun bodyWeightChartDescriptionUsesChronologicalDates() {
+        setContent({
+            ProgressUiState(
+                selectedTab = ProgressTab.BODY_WEIGHT,
+                bodyWeight = BodyWeightOverview(
+                    last = BodyWeightEntry(weightKg = 81.0, localDate = "2026-12-15"),
+                    history = listOf(
+                        BodyWeightEntry(weightKg = 81.0, localDate = "2026-12-15"),
+                        BodyWeightEntry(weightKg = 80.0, localDate = "2026-12-01"),
+                    ),
+                ),
+            ).recompute(nowMillis)
+        })
+
+        composeRule.onNodeWithContentDescription(
+            "График веса тела (Последние 30 дней): 2026-12-01 — 2026-12-15, последний вес 81 кг",
+        ).assertIsDisplayed()
+    }
+
+    @Test
     fun switchesBetweenMaximaAndBodyWeightChips() {
         var state by mutableStateOf(
             maximaState().copy(

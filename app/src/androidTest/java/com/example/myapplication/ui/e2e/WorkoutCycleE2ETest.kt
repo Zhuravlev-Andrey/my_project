@@ -40,6 +40,40 @@ class WorkoutCycleE2ETest {
     }
 
     @Test
+    fun finishingWorkoutSelectsNextCurrentWorkoutAndShowsItsExercises() {
+        runBlocking {
+            val container = testContainer.container
+            val seeded = container.seedWorkoutWithExercise("A")
+            val secondWorkoutId = container.programRepository.createWorkout("B").getOrThrow()
+            val secondExerciseId = container.exerciseRepository.addExercise(
+                machineId = seeded.machineId,
+                name = "Тяга",
+                technique = null,
+                restSeconds = 60,
+                progressionRuleId = seeded.ruleId,
+            ).getOrThrow()
+            container.programRepository.addExercise(secondWorkoutId, secondExerciseId).getOrThrow()
+        }
+        composeRule.setContent {
+            MyApplicationTheme { AppNavHost(container = testContainer.container) }
+        }
+
+        composeRule.waitForText("Начать тренировку")
+        composeRule.onNodeWithText("Начать тренировку").performClick()
+        composeRule.waitForText("Упражнение 1 из 1")
+        composeRule.waitForText("Жим лёжа")
+
+        composeRule.onNodeWithTag("session_finish_top").performClick()
+        composeRule.waitForText("Завершить тренировку?")
+        composeRule.onNodeWithText("Завершить").performClick()
+        composeRule.waitForText("Записать вес тела после тренировки?")
+        composeRule.onNodeWithTag("body_weight_skip").performClick()
+
+        composeRule.waitForText("1. Тяга")
+        composeRule.onNodeWithText("1. Тяга").assertIsDisplayed()
+    }
+
+    @Test
     fun fullWorkoutCycleUpdatesHistoryAndProgress() {
         runBlocking { testContainer.container.seedWorkoutWithExercise() }
         composeRule.setContent {

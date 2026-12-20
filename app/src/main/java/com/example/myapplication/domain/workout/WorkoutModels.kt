@@ -46,7 +46,6 @@ data class SessionExerciseView(
     val ruleName: String?,
     val ruleRows: List<RuleRowView>,
     val sets: List<SessionSetView>,
-    val pastWeights: List<Double>,
     val hasWeightGrid: Boolean = true,
 ) {
     val hasMax: Boolean get() = maxWeightKg != null

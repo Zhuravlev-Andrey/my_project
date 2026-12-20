@@ -11,6 +11,8 @@ interface MachineRepository {
 
     fun observeMachinePhoto(machineId: Long): Flow<ByteArray?>
 
+    fun observeMachinePhotos(): Flow<Map<Long, ByteArray>>
+
     suspend fun getMachinePhoto(machineId: Long): ByteArray?
 
     suspend fun saveMachinePhoto(machineId: Long, jpeg: ByteArray): Result<Unit>

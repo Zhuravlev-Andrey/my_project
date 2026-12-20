@@ -74,6 +74,19 @@ class ProgressPeriodFilterTest {
     }
 
     @Test
+    fun bodyWeightChartPointsAreChronologicalOldestFirst() {
+        val newestFirst = listOf(
+            BodyWeightEntry(weightKg = 81.0, localDate = "2026-12-15"),
+            BodyWeightEntry(weightKg = 80.0, localDate = "2026-12-01"),
+        )
+
+        val points = ProgressPeriodFilter.bodyWeightChartPoints(newestFirst)
+
+        assertEquals(listOf("2026-12-01", "2026-12-15"), points.map { it.localDate })
+        assertEquals(listOf(80.0, 81.0), points.map { it.weightKg })
+    }
+
+    @Test
     fun availableMonthsAreDistinctAndNewestFirst() {
         val maxEntries = listOf(
             max(1, "2026-10-05"),

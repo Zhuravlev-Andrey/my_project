@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.R
@@ -116,6 +117,7 @@ fun ExerciseDetailScreen(
                 label = { Text(stringResource(R.string.label_name)) },
                 singleLine = true,
                 enabled = !form.isSaving,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
@@ -123,6 +125,7 @@ fun ExerciseDetailScreen(
                 onValueChange = onTechniqueChange,
                 label = { Text(stringResource(R.string.exercise_technique_label)) },
                 enabled = !form.isSaving,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(

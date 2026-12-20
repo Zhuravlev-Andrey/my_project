@@ -203,6 +203,30 @@ E2E-тесты используют `AppNavHost`, реальные репози�
 - Первый полный прогон дал 1 падение E2E из-за раннего совпадения текста верхней кнопки с
   нижней; тест переведён на ожидание `session_finish_bottom`, повторный полный прогон зелёный.
 
+## Change `32-post-release-fixes` (2026-12-20)
+
+- `./gradlew test lintDebug compileDebugAndroidTestKotlin` — успех; JVM-тестов 196, 0 падений:
+  новые тесты `WorkoutListViewModelTest` (выбор следует за новой текущей тренировкой, ручной
+  выбор сохраняется), `MachineRepositoryImplTest`/`MachineListViewModelTest` (фото в списке),
+  `ProgressPeriodFilterTest` (хронологический порядок графика веса тела), обновлённые тесты без
+  «Прошлых весов».
+- `./gradlew connectedDebugAndroidTest` на эмуляторе `Medium_Phone_API_37.0` (Android 17) —
+  успех: 208 тестов, 0 падений; добавлены/обновлены `MachineListScreenTest` (миниатюра фото и
+  отсутствие без фото), `WorkoutSessionScreenTest` (модальное окно рекомендации с primary
+  «Применить» и text «Отклонить», цели касания 48 dp, отсутствие «Прошлых весов»),
+  `ProgressScreenTest` (хронологические даты в описании графика), `WorkoutCycleE2ETest`
+  (после завершения сессии выбирается новая текущая тренировка и показываются её упражнения),
+  `MachineDaoTest` (`observeAllPhotos`), a11y/font-scale тесты.
+- `openspec validate 32-post-release-fixes --strict --no-interactive`, `python3
+  scripts/check_docs.py`, `python3 scripts/check_ui_strings.py` — успех.
+- Первый полный прогон дал 2 падения (`FontScale200Test` — гонка с загрузкой сетки весов,
+  `MachineListScreenTest` — `testTag` в объединённой семантике clickable-карточки) и одно
+  падение нового E2E из-за ожидания текста «Тяга» вместо «1. Тяга»; тесты исправлены, повторные
+  прогоны зелёные.
+- Ручная проверка на реальном устройстве (белые полосы над клавиатурой/меню, автозаглавные буквы,
+  скрытие нижней навигации при вводе, фото в списке, модальное окно рекомендации) — за
+  владельцем (R-100); автоматические проверки пройдены.
+
 ## Матрица ручной проверки
 
 | Проверка | Условия | Результат |

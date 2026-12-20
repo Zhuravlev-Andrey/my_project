@@ -249,7 +249,6 @@ R-94, R-95, R-97, R-98, R-100, R-101, R-102). Фактические ключи 
 |---|---|
 | `session_exercise_counter` | Упражнение %1$d из %2$d |
 | `session_base_weight_hint` | У тренажёра базовый вес %1$s кг; в расчёте веса не участвует |
-| `session_past_weights` | Прошлые веса: %1$s |
 | `session_max_weight_label` | Максимальный вес, кг |
 | `session_rest_banner` | Отдых: %1$d с |
 | `session_rest_title` | Отдых |
@@ -265,6 +264,7 @@ R-94, R-95, R-97, R-98, R-100, R-101, R-102). Фактические ключи 
 | `session_description_label` | Добавить описание к упражнению |
 | `session_set_title` | Подход %1$d |
 | `session_set_row_label` | Подход %1$d: %2$s%% · %3$d |
+| `session_recommendation_title` | Следующий максимальный вес |
 | `session_recommendation_raise` | Следующий максимальный вес: %1$s кг вместо %2$s кг. |
 | `session_recommendation_successes` | Успехов подряд: %1$d. |
 | `session_recommendation_lower` | Снизить максимальный вес до %1$s кг? |

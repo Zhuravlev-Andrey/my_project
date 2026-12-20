@@ -208,7 +208,6 @@
     <!-- Тренировка (сессия) -->
     <string name="session_exercise_counter">Упражнение %1$d из %2$d</string>
     <string name="session_base_weight_hint">У тренажёра базовый вес %1$s кг; в расчёте веса не участвует</string>
-    <string name="session_past_weights">Прошлые веса: %1$s</string>
     <string name="session_max_weight_label">Максимальный вес, кг</string>
     <string name="session_rest_banner">Отдых: %1$d с</string>
     <string name="session_rest_title">Отдых</string>
@@ -224,6 +223,7 @@
     <string name="session_description_label">Добавить описание к упражнению</string>
     <string name="session_set_title">Подход %1$d</string>
     <string name="session_set_row_label">Подход %1$d: %2$s%% · %3$d</string>
+    <string name="session_recommendation_title">Следующий максимальный вес</string>
     <string name="session_recommendation_raise">Следующий максимальный вес: %1$s кг вместо %2$s кг.</string>
     <string name="session_recommendation_successes">Успехов подряд: %1$d.</string>
     <string name="session_recommendation_lower">Снизить максимальный вес до %1$s кг?</string>

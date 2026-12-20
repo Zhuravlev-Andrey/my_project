@@ -50,6 +50,16 @@ class MachineRepositoryImplTest {
     }
 
     @Test
+    fun observeMachinePhotosReturnsPhotosByMachineId() = runTest {
+        val photo = byteArrayOf(1, 2, 3)
+        val id = repository.addMachine("Жим", 7.0, null, photo).getOrThrow()
+
+        val photos = repository.observeMachinePhotos().first()
+
+        assertEquals(photo.toList(), photos[id]?.toList())
+    }
+
+    @Test
     fun saveReplaceAndDeletePhoto() = runTest {
         val id = repository.addMachine("Жим", 7.0, null).getOrThrow()
         val first = byteArrayOf(1, 2)
@@ -191,6 +201,11 @@ private class FakeMachineDao : MachineDao() {
     var exercisesUsingMachine: Int = 0
 
     override fun observeAll(): Flow<List<MachineEntity>> = machines
+
+    override fun observeAllPhotos(): Flow<List<MachinePhotoEntity>> =
+        photos.map { map ->
+            map.map { (machineId, jpeg) -> MachinePhotoEntity(machineId = machineId, jpeg = jpeg) }
+        }
 
     override fun observeById(id: Long): Flow<MachineEntity?> =
         machines.map { list -> list.firstOrNull { it.id == id } }

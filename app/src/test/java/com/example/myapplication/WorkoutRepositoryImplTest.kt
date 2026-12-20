@@ -526,7 +526,6 @@ class WorkoutRepositoryImplTest {
         assertEquals("Жим лёжа", loaded.name)
         assertEquals(0L, loaded.exerciseId)
         assertNull(loaded.maxWeightKg)
-        assertTrue(loaded.pastWeights.isEmpty())
     }
 
     @Test

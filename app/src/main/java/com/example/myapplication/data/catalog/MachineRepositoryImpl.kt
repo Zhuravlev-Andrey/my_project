@@ -30,6 +30,11 @@ class MachineRepositoryImpl(
     override fun observeMachinePhoto(machineId: Long): Flow<ByteArray?> =
         machineDao.observePhoto(machineId)
 
+    override fun observeMachinePhotos(): Flow<Map<Long, ByteArray>> =
+        machineDao.observeAllPhotos().map { photos ->
+            photos.associate { it.machineId to it.jpeg }
+        }
+
     override suspend fun getMachinePhoto(machineId: Long): ByteArray? =
         machineDao.getPhoto(machineId)
 

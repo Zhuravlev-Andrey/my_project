@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -103,6 +104,47 @@ class WorkoutListViewModelTest {
     }
 
     @Test
+    fun followsNewCurrentWorkoutAfterSessionFinishes() = runTest(dispatcher.scheduler) {
+        val repository = FakeProgramRepository()
+        val viewModel = WorkoutListViewModel(
+            repository = repository,
+            workoutRepository = FakeWorkoutRepository(),
+            historyRepository = FakeHistoryRepository(),
+        )
+        val job = launch { viewModel.uiState.collect { } }
+        advanceUntilIdle()
+        assertEquals(2L, viewModel.uiState.value.selectedWorkoutId)
+
+        repository.setCurrent(1L)
+        advanceUntilIdle()
+
+        assertEquals(1L, viewModel.uiState.value.selectedWorkoutId)
+        assertEquals("A", viewModel.uiState.value.selectedWorkout?.name)
+        job.cancel()
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun manualSelectionStaysWhenCurrentWorkoutDoesNotChange() = runTest(dispatcher.scheduler) {
+        val repository = FakeProgramRepository()
+        val viewModel = WorkoutListViewModel(
+            repository = repository,
+            workoutRepository = FakeWorkoutRepository(),
+            historyRepository = FakeHistoryRepository(),
+        )
+        val job = launch { viewModel.uiState.collect { } }
+        advanceUntilIdle()
+
+        viewModel.selectWorkout(1)
+        repository.setCurrent(2L)
+        advanceUntilIdle()
+
+        assertEquals(1L, viewModel.uiState.value.selectedWorkoutId)
+        job.cancel()
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
     fun continuingOpenSessionDelegatesToRepository() = runTest(dispatcher.scheduler) {
         val workoutRepository = FakeWorkoutRepository().apply {
             openSession = OpenSessionInfo(
@@ -182,9 +224,15 @@ class WorkoutListViewModelTest {
     }
 
     private inner class FakeProgramRepository : ProgramRepository {
-        override fun observeWorkouts(): Flow<List<WorkoutSummary>> = flowOf(workouts)
+        private val workoutState = MutableStateFlow(workouts)
+
+        fun setCurrent(id: Long) {
+            workoutState.value = workoutState.value.map { it.copy(isCurrent = it.id == id) }
+        }
+
+        override fun observeWorkouts(): Flow<List<WorkoutSummary>> = workoutState
         override fun observeWorkout(id: Long): Flow<WorkoutDetail?> = flowOf(
-            workouts.firstOrNull { it.id == id }?.let {
+            workoutState.value.firstOrNull { it.id == id }?.let {
                 WorkoutDetail(
                     id = it.id,
                     name = it.name,

@@ -48,6 +48,7 @@ import com.example.myapplication.domain.progression.ExerciseProgress
 import com.example.myapplication.domain.progression.MaxEntry
 import com.example.myapplication.domain.progression.ProgressionExercise
 import com.example.myapplication.domain.progression.ProgressPeriod
+import com.example.myapplication.domain.progression.ProgressPeriodFilter
 import com.example.myapplication.ui.components.AppTopBar
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -426,7 +427,7 @@ private fun BodyWeightTab(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 else -> {
-                    val points = history.map { ChartPoint(localDate = it.localDate, weightKg = it.weightKg) }
+                    val points = ProgressPeriodFilter.bodyWeightChartPoints(history)
                     val description = stringResource(
                         R.string.cd_progress_body_weight_chart,
                         periodLabel,

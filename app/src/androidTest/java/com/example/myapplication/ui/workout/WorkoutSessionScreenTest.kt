@@ -97,7 +97,6 @@ class WorkoutSessionScreenTest {
                     ),
                 ),
                 sets = emptyList(),
-                pastWeights = listOf(33.0),
                 hasWeightGrid = hasWeightGrid,
             ),
         ),
@@ -123,6 +122,8 @@ class WorkoutSessionScreenTest {
         onSkipBodyWeight: () -> Unit = {},
         onFinish: () -> Unit = {},
         onExercisePickerVisibleChange: (Boolean) -> Unit = {},
+        onApplyRecommendation: (Long) -> Unit = {},
+        onRejectRecommendation: (Long, Long) -> Unit = { _, _ -> },
         fontScale: Float = 1f,
         machinePhotos: Map<Long, ByteArray> = emptyMap(),
     ) {
@@ -146,6 +147,8 @@ class WorkoutSessionScreenTest {
             onSkipBodyWeight = onSkipBodyWeight,
             onFinish = onFinish,
             onExercisePickerVisibleChange = onExercisePickerVisibleChange,
+            onApplyRecommendation = onApplyRecommendation,
+            onRejectRecommendation = onRejectRecommendation,
             fontScale = fontScale,
             machinePhotos = machinePhotos,
         )
@@ -171,6 +174,8 @@ class WorkoutSessionScreenTest {
         onSkipBodyWeight: () -> Unit,
         onFinish: () -> Unit,
         onExercisePickerVisibleChange: (Boolean) -> Unit,
+        onApplyRecommendation: (Long) -> Unit,
+        onRejectRecommendation: (Long, Long) -> Unit,
         fontScale: Float,
         machinePhotos: Map<Long, ByteArray>,
     ) {
@@ -204,8 +209,8 @@ class WorkoutSessionScreenTest {
                         onAddExercise = {},
                         onSelectExercise = onSelectExercise,
                         onUpdateDescription = onUpdateDescription,
-                        onApplyRecommendation = {},
-                        onRejectRecommendation = { _, _ -> },
+                        onApplyRecommendation = onApplyRecommendation,
+                        onRejectRecommendation = onRejectRecommendation,
                         onFinish = onFinish,
                         onSaveBodyWeight = onSaveBodyWeight,
                         onSkipBodyWeight = onSkipBodyWeight,
@@ -301,7 +306,9 @@ class WorkoutSessionScreenTest {
     }
 
     @Test
-    fun showsRecommendationWithActions() {
+    fun showsRecommendationInModalDialogWithDesignActions() {
+        var appliedExerciseId = 0L
+        var rejected: Pair<Long, Long>? = null
         setContent(
             recommendations = mapOf(
                 10L to WeightRecommendation.Raise(
@@ -310,13 +317,28 @@ class WorkoutSessionScreenTest {
                     successes = 2,
                 ),
             ),
+            onApplyRecommendation = { appliedExerciseId = it },
+            onRejectRecommendation = { exerciseId, sessionExerciseId ->
+                rejected = exerciseId to sessionExerciseId
+            },
         )
 
+        composeRule.onNodeWithTag("recommendation_dialog").assertIsDisplayed()
+        composeRule.onNodeWithText("Следующий максимальный вес").assertIsDisplayed()
         composeRule.onNodeWithText(
             "Следующий максимальный вес: 42.5 кг вместо 40 кг.",
         ).assertIsDisplayed()
-        composeRule.onNodeWithText("Применить").assertIsDisplayed()
-        composeRule.onNodeWithText("Отклонить").assertIsDisplayed()
+        val apply = composeRule.onNodeWithTag("recommendation_apply")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        val reject = composeRule.onNodeWithTag("recommendation_reject")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        apply.performClick()
+        assertEquals(5L, appliedExerciseId)
+        reject.performClick()
+        assertEquals(5L to 10L, rejected)
     }
 
     @Test
@@ -349,13 +371,13 @@ class WorkoutSessionScreenTest {
     }
 
     @Test
-    fun showsBaseWeightHintAndPastWeights() {
+    fun showsBaseWeightHintAndHidesPastWeights() {
         setContent()
 
         composeRule.onNodeWithText(
             "У тренажёра базовый вес 7 кг; в расчёте веса не участвует",
         ).assertIsDisplayed()
-        composeRule.onNodeWithText("Прошлые веса: 33").assertIsDisplayed()
+        composeRule.onNodeWithText("Прошлые веса", substring = true).assertDoesNotExist()
     }
 
     @Test

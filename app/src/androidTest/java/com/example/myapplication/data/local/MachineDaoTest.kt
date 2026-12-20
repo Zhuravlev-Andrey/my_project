@@ -108,6 +108,10 @@ class MachineDaoTest {
 
         assertEquals(first.toList(), dao.getPhoto(machineId)?.toList())
         assertEquals(first.toList(), dao.observePhoto(machineId).first()?.toList())
+        assertEquals(
+            first.toList(),
+            dao.observeAllPhotos().first().single { it.machineId == machineId }.jpeg.toList(),
+        )
 
         dao.upsertPhoto(MachinePhotoEntity(machineId = machineId, jpeg = second))
 

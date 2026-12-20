@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.example.myapplication.support.TestAppContainer
 import com.example.myapplication.support.seedWorkoutWithExercise
+import com.example.myapplication.support.waitForTag
 import com.example.myapplication.support.waitForText
 import com.example.myapplication.ui.navigation.AppNavHost
 import com.example.myapplication.ui.theme.MyApplicationTheme
@@ -193,6 +194,7 @@ class FontScale200Test {
         composeRule.waitForText("Создать тренажёр")
         composeRule.onNodeWithText("Тренажёр").performClick()
         composeRule.waitForText("Сетка весов")
+        composeRule.waitForTag("weight_option_field_1")
         composeRule.onNodeWithTag("weight_option_field_1").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("weight_option_delete_1").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Удалить ступень 1").assertIsDisplayed()

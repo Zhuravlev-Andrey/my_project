@@ -41,6 +41,9 @@ object ProgressPeriodFilter {
     fun bodyWeightMonths(entries: List<BodyWeightEntry>): List<String> =
         entries.map { it.localDate.take(7) }.distinct().sortedDescending()
 
+    fun bodyWeightChartPoints(entries: List<BodyWeightEntry>): List<ChartPoint> =
+        entries.asReversed().map { ChartPoint(localDate = it.localDate, weightKg = it.weightKg) }
+
     private fun matches(localDate: String, period: ProgressPeriod, nowMillis: Long): Boolean =
         when (period) {
             ProgressPeriod.AllTime -> true

@@ -474,7 +474,6 @@ class WorkoutSessionViewModelTest {
             ),
         ),
         sets = sets,
-        pastWeights = emptyList(),
     )
 
     private inner class FakeWorkoutRepository : WorkoutRepository {
@@ -576,6 +575,8 @@ class WorkoutSessionViewModelTest {
 
         override fun observeMachinePhoto(machineId: Long): Flow<ByteArray?> =
             flowOf(photos[machineId])
+
+        override fun observeMachinePhotos(): Flow<Map<Long, ByteArray>> = flowOf(photos)
 
         override suspend fun getMachinePhoto(machineId: Long): ByteArray? = photos[machineId]
         override suspend fun saveMachinePhoto(machineId: Long, jpeg: ByteArray): Result<Unit> {

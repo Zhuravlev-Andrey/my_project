@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -25,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.example.myapplication.R
 import com.example.myapplication.domain.catalog.ProgressionRuleSummary
 import com.example.myapplication.ui.components.AppTopBar
+import com.example.myapplication.ui.components.PrimaryButton
 
 @Composable
 fun RuleListScreen(
@@ -38,8 +38,13 @@ fun RuleListScreen(
         topBar = {
             AppTopBar(title = stringResource(R.string.rule_list_title))
         },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = onCreate) {
+        bottomBar = {
+            PrimaryButton(
+                onClick = onCreate,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
                 Text(stringResource(R.string.rule_create))
             }
         },

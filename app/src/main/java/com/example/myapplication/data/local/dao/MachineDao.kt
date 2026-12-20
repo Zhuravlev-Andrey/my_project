@@ -34,6 +34,9 @@ abstract class MachineDao {
     @Query("SELECT jpeg FROM machine_photo WHERE machine_id = :machineId")
     abstract fun observePhoto(machineId: Long): Flow<ByteArray?>
 
+    @Query("SELECT * FROM machine_photo")
+    abstract fun observeAllPhotos(): Flow<List<MachinePhotoEntity>>
+
     @Query("SELECT jpeg FROM machine_photo WHERE machine_id = :machineId")
     abstract suspend fun getPhoto(machineId: Long): ByteArray?
 

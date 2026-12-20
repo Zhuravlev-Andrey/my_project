@@ -21,40 +21,21 @@ Q-37…Q-41 — после MVP.
 
 Активных changes нет.
 
-Завершены и архивированы changes `21-refine-session-and-forms`
-(`openspec/changes/archive/2026-12-19-21-refine-session-and-forms/`),
-`22-progress-body-weight-tab` (`openspec/changes/archive/2026-12-20-22-progress-body-weight-tab/`)
-и `23-delete-history-and-reset-progress`
-(`openspec/changes/archive/2026-12-20-23-delete-history-and-reset-progress/`). Архивирован change
-`24-json-export-import` (`openspec/changes/archive/2026-12-20-24-json-export-import/`).
-Архивированы changes `25-ui-strings-and-quality`
-(`openspec/changes/archive/2026-12-20-25-ui-strings-and-quality/`) и `26-hig-guidance-pass`
-(`openspec/changes/archive/2026-12-20-26-hig-guidance-pass/`). Change `27-update-app-icon`
-архивирован в `openspec/changes/archive/2026-12-20-27-update-app-icon/`; завершённые
-change-и — в `openspec/changes/archive/`; решения — в `docs/product/decisions.md`.
-Hotfix change `28-fix-session-lifecycle-and-ruleless-sets` (R-103) архивирован в
-`openspec/changes/archive/2026-12-20-28-fix-session-lifecycle-and-ruleless-sets/`: исправлены
-пустая тренировка, продолжение/переключение/удаление незавершённых сессий, ручное завершение и
-сохранение подхода без правила; спеки `workout` и `program` синхронизированы; `versionCode 2`,
-`versionName "1.0.1"`. Hotfix change `30-fix-machine-form-creation-and-keyboard` (R-105)
-архивирован в `openspec/changes/archive/2026-12-20-30-fix-machine-form-creation-and-keyboard/`:
-ввод ступеней и полей тренажёра виден над клавиатурой, «Создать тренажёр» всегда открывает
-чистую форму нового тренажёра; спека `catalog` синхронизирована; `versionCode 3`,
-`versionName "1.0.2"`. Change `31-finish-workout-confirmation` (R-106) архивирован в
-`openspec/changes/archive/2026-12-20-31-finish-workout-confirmation/`: верхняя кнопка
-«Завершить тренировку» без дублирования нижней, подтверждение завершения сессии для всех кнопок;
-спека `workout` синхронизирована. Change `29-machine-photo` (R-104) архивирован в
-`openspec/changes/archive/2026-12-20-29-machine-photo/`: фото тренажёра, схема Room v7 и JSON
-`formatVersion` 2; спеки `catalog`, `workout`, `app-quality` синхронизированы.
+Завершённые changes архивированы в `openspec/changes/archive/`; последние —
+`28-fix-session-lifecycle-and-ruleless-sets` (R-103), `29-machine-photo` (R-104),
+`30-fix-machine-form-creation-and-keyboard` (R-105), `31-finish-workout-confirmation` (R-106) и
+`32-post-release-fixes` (R-107). Детали, проверки и решения — в архиве и
+`docs/product/decisions.md`.
 
 ## Фокус
 
-- Архивированы changes `21-refine-session-and-forms` … `31-finish-workout-confirmation`
-  (R-95…R-106, включая `29-machine-photo` и `31`); детали, проверки и решения — в
-  `openspec/changes/archive/` и `docs/product/decisions.md`.
-- Наблюдение за MVP-релизом 1.0/1.0.1 (`versionCode 1…2`, окно 2026-12-18…2026-12-21):
+- Архивированы changes `21-refine-session-and-forms` … `32-post-release-fixes`
+  (R-95…R-107); детали, проверки и решения — в `openspec/changes/archive/` и
+  `docs/product/decisions.md`.
+- Наблюдение за MVP-релизом 1.0/1.1.0 (`versionCode 1…4`, окно 2026-12-18…2026-12-21):
   фиксировать замечания и инциденты в разделе мониторинга; блокирующие дефекты закрывать
-  hotfix-change-ом с повышенным `versionCode`.
+  hotfix-change-ом с повышенным `versionCode`; текущая сборка — `versionCode 5`, `versionName
+  "1.1.1"` (change `32`).
 - По необходимости выполнить оставшиеся ручные проверки из известных проблем (API 24, живой
   TalkBack, замер прокрутки на реальном устройстве, ввод ступеней при открытой клавиатуре); при
   подтверждённой проблеме производительности — отдельный change по baseline profile.
@@ -64,12 +45,12 @@ Hotfix change `28-fix-session-lifecycle-and-ruleless-sets` (R-103) архиви�
 
 - MVP реализован; этапы 0–8 закрыты (статусы — `docs/state/roadmap.md`). Релиз 1.0 выпущен
   2026-12-18; этап 9 «Запуск» в работе.
-- Решения владельца R-01…R-102 — в `docs/product/decisions.md`; открытых вопросов уровня MVP нет,
+- Решения владельца R-01…R-107 — в `docs/product/decisions.md`; открытых вопросов уровня MVP нет,
   Q-37…Q-41 перенесены после MVP (`docs/state/open-questions.md`). Открытых расхождений,
   блокирующих этап, нет; реестр — `docs/state/conflicts.md`.
 - 23 user stories (`docs/product/user-stories.md`), 7 областей спек OpenSpec (`catalog`,
   `program`, `workout`, `history`, `progression`, `app-quality`, `navigation`),
-  ADR-001…ADR-040 (`docs/architecture/adr/`).
+  ADR-001…ADR-041 (`docs/architecture/adr/`).
 - Архитектура: одномодульная MVVM + UDF, ручной DI (`AppContainer`); Room-схема v7 (14 таблиц,
   включая `machine_photo`), схемы 1–7 в `app/schemas/`, миграции v1→v7 (`DatabaseMigrations.kt`);
   снимки истории,
@@ -86,7 +67,8 @@ Hotfix change `28-fix-session-lifecycle-and-ruleless-sets` (R-103) архиви�
   число повторов (ADR-035); явный максимальный вес append-only (ADR-036); удаление упражнения и
   тренировки сохраняет историю (ADR-037); замена упражнения удалена (ADR-038); расчёт веса —
   процент от максимума по сетке без базового веса (ADR-039, R-91); одно необязательное фото
-  тренажёра в `machine_photo` (ADR-040, R-104).
+  тренажёра в `machine_photo` (ADR-040, R-104) и миниатюрой в списке тренажёров (ADR-041,
+  R-107).
 - Приложение полностью офлайн: нет `INTERNET`, аккаунтов, аналитики и телеметрии; системный
   backup отключён (ADR-004, ADR-012). Экспорт/импорт JSON через SAF реализован (R-44, R-99,
   ADR-010): `data/backup/`, `BackupDao`, `BackupFileStore`, экран «Данные».
@@ -172,6 +154,14 @@ Hotfix change `28-fix-session-lifecycle-and-ruleless-sets` (R-103) архиви�
   `app/build/outputs/apk/release/app-release.apk` (`versionCode 4`, `versionName "1.1.0"`),
   SHA-256 `5ab8ad4643aaef276ae1d0168ef4301954ff5c4aa7a20e14e479796ed0dcb1a7`, включает changes
   `29-machine-photo` и `31-finish-workout-confirmation`; готов для установки владельцем.
+- 2026-12-20 — владелец сообщил о 8 замечаниях после 1.1.0: автозаглавные буквы в полях ввода,
+  белые полосы над клавиатурой и нижним меню, кнопки создания и «Добавить упражнение» поверх
+  списков, выбор предыдущей тренировки после завершения сессии, лишние «Прошлые веса» в сессии,
+  отсутствие фото в списке тренажёров, плашка рекомендации вместо модального окна, обратный
+  порядок графика веса тела. Change `32-post-release-fixes` (R-107, ADR-041) выполнен и
+  архивирован: JVM 196, lint, документационные проверки и 208 instrumented-тестов на эмуляторе
+  API 37 — без падений; `versionCode 5`, `versionName "1.1.1"`, детали — в
+  `docs/state/testing-report.md` и `openspec/changes/archive/2026-12-20-32-post-release-fixes/`.
 
 ## Следующие шаги
 

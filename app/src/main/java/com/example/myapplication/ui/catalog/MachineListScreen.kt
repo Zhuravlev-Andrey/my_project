@@ -1,18 +1,21 @@
 package com.example.myapplication.ui.catalog
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -23,6 +26,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -31,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import com.example.myapplication.R
 import com.example.myapplication.domain.catalog.Machine
 import com.example.myapplication.ui.components.AppTopBar
+import com.example.myapplication.ui.components.PrimaryButton
+import com.example.myapplication.ui.components.rememberMachinePhotoBitmap
 
 @Composable
 fun MachineListScreen(
@@ -54,8 +62,13 @@ fun MachineListScreen(
         modifier = modifier.fillMaxSize(),
         topBar = { AppTopBar(title = stringResource(R.string.nav_machines)) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = onAddClick) {
+        bottomBar = {
+            PrimaryButton(
+                onClick = onAddClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
                 Text(stringResource(R.string.machine_create))
             }
         },
@@ -102,6 +115,7 @@ fun MachineListScreen(
                     items(uiState.machines, key = { it.id }) { machine ->
                         MachineRow(
                             machine = machine,
+                            photo = uiState.photos[machine.id],
                             onClick = { onMachineClick(machine.id) },
                         )
                     }
@@ -114,6 +128,7 @@ fun MachineListScreen(
 @Composable
 private fun MachineRow(
     machine: Machine,
+    photo: ByteArray?,
     onClick: () -> Unit,
 ) {
     Card(
@@ -121,18 +136,45 @@ private fun MachineRow(
             .fillMaxWidth()
             .clickable(onClick = onClick),
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(machine.name, style = MaterialTheme.typography.titleMedium)
-            machine.note?.let { note ->
-                Text(
-                    text = note,
-                    style = MaterialTheme.typography.bodySmall,
-                )
+            if (photo != null) {
+                val bitmap = rememberMachinePhotoBitmap(photo, 144)
+                val photoDescription = stringResource(R.string.cd_machine_photo, machine.name)
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .semantics { contentDescription = photoDescription }
+                        .testTag("machine_list_photo_${machine.id}"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (bitmap != null) {
+                        Image(
+                            bitmap = bitmap,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(machine.name, style = MaterialTheme.typography.titleMedium)
+                machine.note?.let { note ->
+                    Text(
+                        text = note,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         }
     }

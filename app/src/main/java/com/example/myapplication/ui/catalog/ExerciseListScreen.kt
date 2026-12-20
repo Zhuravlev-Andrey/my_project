@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -31,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.example.myapplication.R
 import com.example.myapplication.domain.catalog.Exercise
 import com.example.myapplication.ui.components.AppTopBar
+import com.example.myapplication.ui.components.PrimaryButton
 
 @Composable
 fun ExerciseListScreen(
@@ -54,8 +54,13 @@ fun ExerciseListScreen(
         modifier = modifier.fillMaxSize(),
         topBar = { AppTopBar(title = stringResource(R.string.nav_exercises)) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = onAddClick) {
+        bottomBar = {
+            PrimaryButton(
+                onClick = onAddClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
                 Text(stringResource(R.string.exercise_create))
             }
         },

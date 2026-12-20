@@ -76,13 +76,33 @@ class WorkoutListViewModel(
 
     init {
         viewModelScope.launch {
+            var lastCurrentId: Long? = null
+            var initialized = false
             workouts.collect { list ->
-                val current = list.firstOrNull { it.id == selectedWorkoutId.value }
-                if (current == null) {
-                    selectedWorkoutId.value = list.firstOrNull { it.isCurrent }?.id
-                        ?: list.firstOrNull()?.id
-                        ?: 0L
+                val currentId = list.firstOrNull { it.isCurrent }?.id
+                val selection = selectedWorkoutId.value
+                val selectionExists = list.any { it.id == selection }
+                when {
+                    !initialized -> {
+                        initialized = true
+                        selectedWorkoutId.value = currentId
+                            ?: list.firstOrNull()?.id
+                            ?: 0L
+                    }
+
+                    currentId != lastCurrentId && currentId != null -> {
+                        if (currentId != selection) {
+                            selectedWorkoutId.value = currentId
+                        }
+                    }
+
+                    !selectionExists -> {
+                        selectedWorkoutId.value = currentId
+                            ?: list.firstOrNull()?.id
+                            ?: 0L
+                    }
                 }
+                lastCurrentId = currentId
             }
         }
         viewModelScope.launch {

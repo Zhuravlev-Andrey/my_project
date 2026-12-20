@@ -134,9 +134,6 @@ class WorkoutRepositoryImpl(
         val ruleName = ruleId?.let { workoutDao.getRuleName(it) }
         val latestMax = exerciseId?.let { workoutDao.getLatestMax(it) }
         val maxWeight = latestMax?.weightKg
-        val pastWeights = exerciseId
-            ?.let { workoutDao.getPastWeights(it, sessionId) }
-            .orEmpty()
         val computedStatus = if (
             exerciseId != null &&
             sessionExercise.status == null &&
@@ -181,7 +178,6 @@ class WorkoutRepositoryImpl(
                 grid = grid,
             ),
             sets = visibleSets.map { it.toView() },
-            pastWeights = pastWeights,
         )
     }
 

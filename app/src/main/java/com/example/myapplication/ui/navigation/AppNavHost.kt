@@ -9,10 +9,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -166,9 +170,13 @@ fun AppNavHost(container: AppContainer) {
         screen = AppScreen.MORE
     }
 
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            AppBottomBar {
+            if (!imeVisible) {
+                AppBottomBar {
                 AppNavItem(
                     selected = screen == AppScreen.WORKOUTS ||
                         screen == AppScreen.WORKOUT_SESSION ||
@@ -213,10 +221,18 @@ fun AppNavHost(container: AppContainer) {
                     label = stringResource(R.string.menu_more),
                     testTag = "nav_more",
                 )
+                }
             }
         },
     ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize().padding(innerPadding).imePadding()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .consumeWindowInsets(WindowInsets.navigationBars)
+                .imePadding(),
+        ) {
             when (screen) {
                 AppScreen.WORKOUTS -> WorkoutListRoute(
                     container = container,

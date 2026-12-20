@@ -129,8 +129,9 @@ com.example.myapplication
   `cacheDir/machine_photos/`, галерея — через `PickVisualMedia`; новые разрешения не добавляются.
   В манифесте — один неэкспортируемый `FileProvider` (`${applicationId}.fileprovider`), отдающий
   только `cache-path machine_photos/`; временный файл удаляется после обработки/отмены, при
-  старте маршрута удаляются устаревшие файлы. `ManifestPolicyTest` проверяет один provider и
-  отсутствие разрешений.
+  старте маршрута удаляются устаревшие файлы. Фото также показывается миниатюрой в списке
+  тренажёров (R-107, ADR-041); в завершённой истории фото нет. `ManifestPolicyTest` проверяет один
+  provider и отсутствие разрешений.
 - Для Play Data Safety: данные не собираются и не передаются.
 
 Источник: `AndroidManifest.xml`, ADR-004, ADR-012, ADR-040.

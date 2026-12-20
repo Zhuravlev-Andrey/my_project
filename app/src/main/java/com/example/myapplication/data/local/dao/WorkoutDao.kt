@@ -127,16 +127,6 @@ abstract class WorkoutDao {
     @Query("DELETE FROM session_set WHERE id = :id")
     abstract suspend fun deleteSet(id: Long)
 
-    @Query(
-        "SELECT ss.weight_kg FROM session_set ss " +
-            "JOIN session_exercise se ON se.id = ss.session_exercise_id " +
-            "JOIN session s ON s.id = se.session_id " +
-            "WHERE se.exercise_id = :exerciseId AND s.id != :excludeSessionId " +
-            "AND s.finished_at IS NOT NULL " +
-            "ORDER BY s.started_at DESC LIMIT 5",
-    )
-    abstract suspend fun getPastWeights(exerciseId: Long, excludeSessionId: Long): List<Double>
-
     @Insert
     abstract suspend fun insertBodyWeight(bodyWeight: BodyWeightEntity): Long
 

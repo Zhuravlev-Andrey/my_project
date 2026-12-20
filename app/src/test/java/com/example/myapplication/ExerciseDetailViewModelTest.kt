@@ -120,6 +120,8 @@ private class ExerciseDetailFakeMachineRepository(
 
     override fun observeMachinePhoto(machineId: Long): Flow<ByteArray?> = flowOf(null)
 
+    override fun observeMachinePhotos(): Flow<Map<Long, ByteArray>> = flowOf(emptyMap())
+
     override suspend fun getMachinePhoto(machineId: Long): ByteArray? = null
 
     override suspend fun saveMachinePhoto(machineId: Long, jpeg: ByteArray): Result<Unit> =

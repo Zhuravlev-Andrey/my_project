@@ -174,6 +174,8 @@ private class RecordingMachineRepository : MachineRepository {
 
     override fun observeMachinePhoto(machineId: Long): Flow<ByteArray?> = flowOf(photo)
 
+    override fun observeMachinePhotos(): Flow<Map<Long, ByteArray>> = flowOf(emptyMap())
+
     override suspend fun getMachinePhoto(machineId: Long): ByteArray? = photo
 
     override suspend fun saveMachinePhoto(machineId: Long, jpeg: ByteArray): Result<Unit> {

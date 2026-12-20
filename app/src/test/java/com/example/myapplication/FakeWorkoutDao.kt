@@ -30,7 +30,6 @@ class FakeWorkoutDao : WorkoutDao() {
     val sessions = mutableMapOf<Long, SessionEntity>()
     val sessionExercises = mutableMapOf<Long, SessionExerciseEntity>()
     val sessionSets = mutableMapOf<Long, SessionSetEntity>()
-    val pastWeights = mutableListOf<Double>()
     val createdMaxes = mutableListOf<ExerciseMaxEntity>()
     val bodyWeights = mutableListOf<BodyWeightEntity>()
     private var nextId = 1L
@@ -167,9 +166,6 @@ class FakeWorkoutDao : WorkoutDao() {
     override suspend fun deleteSet(id: Long) {
         sessionSets.remove(id)
     }
-
-    override suspend fun getPastWeights(exerciseId: Long, excludeSessionId: Long): List<Double> =
-        pastWeights
 
     override suspend fun insertBodyWeight(bodyWeight: BodyWeightEntity): Long {
         bodyWeights += bodyWeight
