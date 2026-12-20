@@ -16,6 +16,10 @@ class SharedPreferencesRejectionStore(context: Context) : RecommendationRejectio
         preferences.edit().putLong(key(exerciseId), atMillis).apply()
     }
 
+    override fun clearAll() {
+        preferences.edit().clear().apply()
+    }
+
     private fun key(exerciseId: Long): String = "exercise_$exerciseId"
 
     private companion object {

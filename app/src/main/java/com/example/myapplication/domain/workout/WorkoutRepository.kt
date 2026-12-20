@@ -46,6 +46,10 @@ interface WorkoutRepository {
 
     suspend fun deleteSession(sessionId: Long): Result<Unit>
 
+    suspend fun deleteCompletedSession(sessionId: Long): Result<Unit>
+
+    suspend fun clearCompletedSessions(): Result<Unit>
+
     suspend fun saveBodyWeight(
         sessionId: Long,
         weightKg: Double,

@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,5 +86,21 @@ class ProgressionDaoTest {
         )
         assertEquals(105.0, database.progressionDao().getLatestMax(1)!!.weightKg, 0.001)
         assertEquals(3, database.progressionDao().getMaxHistory(1).size)
+    }
+
+    @Test
+    fun deleteAllBodyWeightsLeavesMaxes() = runBlocking {
+        database.progressionDao().deleteAllBodyWeights()
+
+        assertTrue(database.progressionDao().observeBodyWeights().first().isEmpty())
+        assertEquals(2, database.progressionDao().getMaxHistory(1).size)
+    }
+
+    @Test
+    fun deleteAllExerciseMaxLeavesBodyWeights() = runBlocking {
+        database.progressionDao().deleteAllExerciseMax()
+
+        assertTrue(database.progressionDao().getMaxHistory(1).isEmpty())
+        assertEquals(2, database.progressionDao().observeBodyWeights().first().size)
     }
 }

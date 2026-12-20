@@ -21,10 +21,16 @@ interface ProgressionRepository {
     suspend fun applyRecommendation(exerciseId: Long): Result<Unit>
 
     suspend fun rejectRecommendation(exerciseId: Long): Result<Unit>
+
+    suspend fun deleteAllBodyWeights(): Result<Unit>
+
+    suspend fun deleteAllExerciseMax(): Result<Unit>
 }
 
 interface RecommendationRejectionStore {
     fun lastRejectedAt(exerciseId: Long): Long?
 
     fun markRejected(exerciseId: Long, atMillis: Long)
+
+    fun clearAll()
 }

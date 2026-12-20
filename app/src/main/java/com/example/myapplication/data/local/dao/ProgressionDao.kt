@@ -59,4 +59,10 @@ interface ProgressionDao {
 
     @Insert
     suspend fun insertMax(max: ExerciseMaxEntity): Long
+
+    @Query("DELETE FROM body_weight")
+    suspend fun deleteAllBodyWeights()
+
+    @Query("DELETE FROM exercise_max")
+    suspend fun deleteAllExerciseMax()
 }

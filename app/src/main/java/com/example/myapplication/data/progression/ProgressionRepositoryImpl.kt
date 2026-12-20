@@ -114,6 +114,15 @@ class ProgressionRepositoryImpl(
         rejectionStore.markRejected(exerciseId, clock())
     }
 
+    override suspend fun deleteAllBodyWeights(): Result<Unit> = runCatching {
+        progressionDao.deleteAllBodyWeights()
+    }
+
+    override suspend fun deleteAllExerciseMax(): Result<Unit> = runCatching {
+        progressionDao.deleteAllExerciseMax()
+        rejectionStore.clearAll()
+    }
+
     private suspend fun loadContext(exerciseId: Long): ProgressionContext? {
         val exercise = progressionDao.getExercise(exerciseId) ?: return null
         val ruleId = exercise.progressionRuleId ?: return null

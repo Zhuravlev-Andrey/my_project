@@ -110,6 +110,40 @@ class ProgressionRepositoryImplTest {
     }
 
     @Test
+    fun deleteAllBodyWeightsKeepsMaxWeights() = runTest {
+        seed()
+        dao.bodyWeights += BodyWeightEntity(
+            id = 1,
+            sessionId = null,
+            weightKg = 80.0,
+            localDate = "2026-12-20",
+        )
+
+        repository.deleteAllBodyWeights().getOrThrow()
+
+        assertTrue(dao.bodyWeights.isEmpty())
+        assertEquals(1, dao.maxes.size)
+    }
+
+    @Test
+    fun deleteAllExerciseMaxAlsoClearsRejectionMarks() = runTest {
+        seed()
+        dao.bodyWeights += BodyWeightEntity(
+            id = 1,
+            sessionId = null,
+            weightKg = 80.0,
+            localDate = "2026-12-20",
+        )
+        store.rejected[1] = now
+
+        repository.deleteAllExerciseMax().getOrThrow()
+
+        assertTrue(dao.maxes.isEmpty())
+        assertTrue(store.rejected.isEmpty())
+        assertEquals(1, dao.bodyWeights.size)
+    }
+
+    @Test
     fun statusForBelowWhenRequiredUnderMinimum() = runTest {
         seed()
         val sets = listOf(
@@ -135,6 +169,7 @@ class ProgressionRepositoryImplTest {
         val rules = mutableMapOf<Long, ProgressionRuleEntity>()
         val rows = mutableMapOf<Long, List<ProgressionRuleRowEntity>>()
         val maxes = mutableListOf<ExerciseMaxEntity>()
+        val bodyWeights = mutableListOf<BodyWeightEntity>()
 
         override fun observeExercisesWithMax(): Flow<List<ExerciseRef>> = flowOf(emptyList())
         override suspend fun getMaxHistory(exerciseId: Long): List<ExerciseMaxEntity> =
@@ -143,7 +178,8 @@ class ProgressionRepositoryImplTest {
         override suspend fun getLatestMax(exerciseId: Long): ExerciseMaxEntity? =
             getMaxHistory(exerciseId).lastOrNull()
 
-        override fun observeBodyWeights(): Flow<List<BodyWeightEntity>> = flowOf(emptyList())
+        override fun observeBodyWeights(): Flow<List<BodyWeightEntity>> =
+            flowOf(bodyWeights.sortedWith(compareBy({ it.localDate }, { it.id })))
         override suspend fun getExercise(id: Long): ExerciseEntity? = exercises[id]
         override suspend fun getMachine(id: Long): MachineEntity? = machines[id]
         override suspend fun getWeightOptions(machineId: Long): List<WeightOptionEntity> =
@@ -157,6 +193,14 @@ class ProgressionRepositoryImplTest {
             maxes += max
             return max.id
         }
+
+        override suspend fun deleteAllBodyWeights() {
+            bodyWeights.clear()
+        }
+
+        override suspend fun deleteAllExerciseMax() {
+            maxes.clear()
+        }
     }
 
     private class FakeRejectionStore : RecommendationRejectionStore {
@@ -164,6 +208,10 @@ class ProgressionRepositoryImplTest {
         override fun lastRejectedAt(exerciseId: Long): Long? = rejected[exerciseId]
         override fun markRejected(exerciseId: Long, atMillis: Long) {
             rejected[exerciseId] = atMillis
+        }
+
+        override fun clearAll() {
+            rejected.clear()
         }
     }
 

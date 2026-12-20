@@ -393,6 +393,21 @@ class WorkoutRepositoryImpl(
         workoutDao.deleteSession(sessionId)
     }
 
+    override suspend fun deleteCompletedSession(sessionId: Long): Result<Unit> = runCatching {
+        val session = workoutDao.getSession(sessionId)
+            ?: throw IllegalArgumentException("Сессия не найдена")
+        if (session.finishedAt == null) {
+            throw IllegalStateException("Незавершённую тренировку нельзя удалить")
+        }
+        if (workoutDao.deleteFinishedSession(sessionId) == 0) {
+            throw IllegalStateException("Завершённая тренировка не найдена")
+        }
+    }
+
+    override suspend fun clearCompletedSessions(): Result<Unit> = runCatching {
+        workoutDao.clearFinishedSessions()
+    }
+
     override suspend fun saveBodyWeight(
         sessionId: Long,
         weightKg: Double,

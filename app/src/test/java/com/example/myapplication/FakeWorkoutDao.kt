@@ -59,6 +59,35 @@ class FakeWorkoutDao : WorkoutDao() {
         sessions.remove(id)
     }
 
+    override suspend fun deleteFinishedSession(id: Long): Int {
+        val session = sessions[id] ?: return 0
+        if (session.finishedAt == null) return 0
+        removeSessionCascade(id)
+        return 1
+    }
+
+    override suspend fun clearFinishedSessions(): Int {
+        val ids = sessions.values.filter { it.finishedAt != null }.map { it.id }
+        ids.forEach { removeSessionCascade(it) }
+        return ids.size
+    }
+
+    private fun removeSessionCascade(id: Long) {
+        val exerciseIds = sessionExercises.values
+            .filter { it.sessionId == id }
+            .map { it.id }
+            .toSet()
+        sessionSets.keys.removeAll { key -> sessionSets[key]?.sessionExerciseId in exerciseIds }
+        sessionExercises.keys.removeAll { key -> sessionExercises[key]?.sessionId == id }
+        for (index in bodyWeights.indices) {
+            val weight = bodyWeights[index]
+            if (weight.sessionId == id) {
+                bodyWeights[index] = weight.copy(sessionId = null)
+            }
+        }
+        sessions.remove(id)
+    }
+
     override suspend fun getWorkout(id: Long): WorkoutEntity? = workout?.takeIf { it.id == id }
 
     override suspend fun insertAppStateIfMissing(state: AppStateEntity) {}

@@ -31,4 +31,8 @@ private class InMemoryRejectionStore : RecommendationRejectionStore {
     override fun markRejected(exerciseId: Long, atMillis: Long) {
         rejectedAt[exerciseId] = atMillis
     }
+
+    override fun clearAll() {
+        rejectedAt.clear()
+    }
 }

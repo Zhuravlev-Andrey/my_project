@@ -257,6 +257,9 @@ class WorkoutListViewModelTest {
             Result.success(com.example.myapplication.domain.workout.FinishSessionResult(null))
 
         override suspend fun deleteSession(sessionId: Long): Result<Unit> = Result.success(Unit)
+        override suspend fun deleteCompletedSession(sessionId: Long): Result<Unit> =
+            Result.success(Unit)
+        override suspend fun clearCompletedSessions(): Result<Unit> = Result.success(Unit)
         override suspend fun saveBodyWeight(
             sessionId: Long,
             weightKg: Double,

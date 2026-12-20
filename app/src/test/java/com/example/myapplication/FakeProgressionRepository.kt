@@ -15,6 +15,8 @@ class FakeProgressionRepository : ProgressionRepository {
     var status: ExerciseStatus = ExerciseStatus.NORMAL
     var appliedExercises = mutableListOf<Long>()
     var rejectedExercises = mutableListOf<Long>()
+    var deleteAllBodyWeightsCalls = 0
+    var deleteAllExerciseMaxCalls = 0
     var progress: ExerciseProgress? = null
 
     override fun observeExercisesWithMax(): Flow<List<ProgressionExercise>> = flowOf(emptyList())
@@ -39,6 +41,16 @@ class FakeProgressionRepository : ProgressionRepository {
 
     override suspend fun rejectRecommendation(exerciseId: Long): Result<Unit> {
         rejectedExercises += exerciseId
+        return Result.success(Unit)
+    }
+
+    override suspend fun deleteAllBodyWeights(): Result<Unit> {
+        deleteAllBodyWeightsCalls += 1
+        return Result.success(Unit)
+    }
+
+    override suspend fun deleteAllExerciseMax(): Result<Unit> {
+        deleteAllExerciseMaxCalls += 1
         return Result.success(Unit)
     }
 }

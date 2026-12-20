@@ -2,23 +2,56 @@ package com.example.myapplication.ui.more
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.R
 import com.example.myapplication.ui.components.AppTopBar
+import com.example.myapplication.ui.components.ConfirmDialog
+import com.example.myapplication.ui.components.TextAction
+
+private enum class DataAction {
+    CLEAR_COMPLETED,
+    CLEAR_BODY_WEIGHT,
+    RESET_PROGRESS,
+}
 
 @Composable
 fun DataScreen(
+    completedSessionsCount: Int,
+    message: String?,
+    onMessageShown: () -> Unit,
+    onClearCompletedSessions: () -> Unit,
+    onClearBodyWeights: () -> Unit,
+    onResetProgress: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    var pendingAction by remember { mutableStateOf<DataAction?>(null) }
+
+    LaunchedEffect(message) {
+        if (message != null) {
+            snackbarHostState.showSnackbar(message)
+            onMessageShown()
+        }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -27,6 +60,7 @@ fun DataScreen(
                 onBack = onBack,
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -39,6 +73,63 @@ fun DataScreen(
             Text(
                 text = stringResource(R.string.data_export_after_mvp),
                 modifier = Modifier.padding(top = 12.dp),
+            )
+            Text(
+                text = stringResource(R.string.data_actions_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 24.dp),
+            )
+            TextAction(
+                onClick = { pendingAction = DataAction.CLEAR_COMPLETED },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.data_clear_completed)) }
+            TextAction(
+                onClick = { pendingAction = DataAction.CLEAR_BODY_WEIGHT },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.data_clear_body_weight)) }
+            TextAction(
+                onClick = { pendingAction = DataAction.RESET_PROGRESS },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.data_reset_progress)) }
+        }
+    }
+
+    pendingAction?.let { action ->
+        when (action) {
+            DataAction.CLEAR_COMPLETED -> ConfirmDialog(
+                title = stringResource(R.string.data_clear_completed_confirm_title),
+                text = stringResource(
+                    R.string.data_clear_completed_confirm_text,
+                    completedSessionsCount,
+                ),
+                confirmLabel = stringResource(R.string.action_clear),
+                onConfirm = {
+                    pendingAction = null
+                    onClearCompletedSessions()
+                },
+                onDismiss = { pendingAction = null },
+            )
+
+            DataAction.CLEAR_BODY_WEIGHT -> ConfirmDialog(
+                title = stringResource(R.string.data_clear_body_weight_confirm_title),
+                text = stringResource(R.string.data_clear_body_weight_confirm_text),
+                confirmLabel = stringResource(R.string.action_clear),
+                onConfirm = {
+                    pendingAction = null
+                    onClearBodyWeights()
+                },
+                onDismiss = { pendingAction = null },
+            )
+
+            DataAction.RESET_PROGRESS -> ConfirmDialog(
+                title = stringResource(R.string.data_reset_progress_confirm_title),
+                text = stringResource(R.string.data_reset_progress_confirm_text),
+                confirmLabel = stringResource(R.string.action_reset),
+                onConfirm = {
+                    pendingAction = null
+                    onResetProgress()
+                },
+                onDismiss = { pendingAction = null },
             )
         }
     }

@@ -395,6 +395,66 @@ class WorkoutRepositoryImplTest {
     }
 
     @Test
+    fun deleteCompletedSessionKeepsOpenSessionMaxWeightsBodyWeightsAndTemplate() = runTest {
+        seedWorkout()
+        val completedId = repository.startWorkout(10L).getOrThrow()
+        val exercise = repository.loadSession(completedId)!!.exercises.first()
+        repository.saveExerciseMax(completedId, exercise.id, 50.0).getOrThrow()
+        repository.saveBodyWeight(completedId, 80.0, "2026-12-20").getOrThrow()
+        repository.finishSession(completedId).getOrThrow()
+        val openId = repository.startWorkout(10L).getOrThrow()
+        val completedExerciseIds = dao.sessionExercises.values
+            .filter { it.sessionId == completedId }
+            .map { it.id }
+            .toSet()
+
+        repository.deleteCompletedSession(completedId).getOrThrow()
+
+        assertNull(dao.sessions[completedId])
+        assertTrue(dao.sessionExercises.values.none { it.sessionId == completedId })
+        assertTrue(dao.sessionSets.values.none { it.sessionExerciseId in completedExerciseIds })
+        assertNull(dao.sessions.getValue(openId).finishedAt)
+        assertEquals(10L, dao.currentWorkoutId)
+        assertEquals(1, dao.workoutExercises.size)
+        assertEquals(1, dao.createdMaxes.size)
+        assertEquals(1, dao.bodyWeights.size)
+        assertNull(dao.bodyWeights.first().sessionId)
+    }
+
+    @Test
+    fun deleteCompletedSessionRejectsOpenSession() = runTest {
+        seedWorkout()
+        val openId = repository.startWorkout(10L).getOrThrow()
+
+        assertTrue(repository.deleteCompletedSession(openId).isFailure)
+        assertNotNull(dao.sessions[openId])
+    }
+
+    @Test
+    fun clearCompletedSessionsRemovesOnlyFinishedAndKeepsOpenSession() = runTest {
+        seedWorkout()
+        val first = repository.startWorkout(10L).getOrThrow()
+        val firstExercise = repository.loadSession(first)!!.exercises.first()
+        repository.saveExerciseMax(first, firstExercise.id, 40.0).getOrThrow()
+        repository.saveBodyWeight(first, 80.0, "2026-12-20").getOrThrow()
+        repository.finishSession(first).getOrThrow()
+        val second = repository.startWorkout(10L).getOrThrow()
+        repository.finishSession(second).getOrThrow()
+        val open = repository.startWorkout(10L).getOrThrow()
+
+        repository.clearCompletedSessions().getOrThrow()
+
+        assertEquals(setOf(open), dao.sessions.keys)
+        assertNull(dao.sessions.getValue(open).finishedAt)
+        assertTrue(dao.sessionExercises.values.all { it.sessionId == open })
+        assertTrue(dao.sessionSets.values.isEmpty())
+        assertEquals(1, dao.createdMaxes.size)
+        assertEquals(1, dao.bodyWeights.size)
+        assertNull(dao.bodyWeights.first().sessionId)
+        assertEquals(1, dao.workoutExercises.size)
+    }
+
+    @Test
     fun finishedSessionCannotChangeSets() = runTest {
         seedWorkout()
         val sessionId = repository.startWorkout(10L).getOrThrow()

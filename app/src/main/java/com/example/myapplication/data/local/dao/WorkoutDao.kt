@@ -40,6 +40,14 @@ abstract class WorkoutDao {
     @Query("DELETE FROM session WHERE id = :id")
     abstract suspend fun deleteSession(id: Long)
 
+    @Transaction
+    @Query("DELETE FROM session WHERE id = :id AND finished_at IS NOT NULL")
+    abstract suspend fun deleteFinishedSession(id: Long): Int
+
+    @Transaction
+    @Query("DELETE FROM session WHERE finished_at IS NOT NULL")
+    abstract suspend fun clearFinishedSessions(): Int
+
     @Query("SELECT * FROM workout WHERE id = :id")
     abstract suspend fun getWorkout(id: Long): WorkoutEntity?
 

@@ -58,7 +58,9 @@ import com.example.myapplication.ui.history.HistorySessionViewModel
 import com.example.myapplication.ui.history.completedWorkoutsViewModelFactory
 import com.example.myapplication.ui.history.historySessionViewModelFactory
 import com.example.myapplication.ui.more.DataScreen
+import com.example.myapplication.ui.more.DataViewModel
 import com.example.myapplication.ui.more.MoreScreen
+import com.example.myapplication.ui.more.dataViewModelFactory
 import com.example.myapplication.ui.progress.ProgressScreen
 import com.example.myapplication.ui.progress.ProgressViewModel
 import com.example.myapplication.ui.progress.progressViewModelFactory
@@ -341,7 +343,8 @@ fun AppNavHost(container: AppContainer) {
                     onBack = { screen = AppScreen.MORE },
                 )
 
-                AppScreen.DATA -> DataScreen(
+                AppScreen.DATA -> DataRoute(
+                    container = container,
                     onBack = { screen = AppScreen.MORE },
                 )
 
@@ -570,13 +573,46 @@ private fun CompletedWorkoutsRoute(
     onBack: () -> Unit,
 ) {
     val viewModel: CompletedWorkoutsViewModel = viewModel(
-        factory = completedWorkoutsViewModelFactory(container.historyRepository),
+        factory = completedWorkoutsViewModelFactory(
+            container.historyRepository,
+            container.workoutRepository,
+        ),
     )
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
 
     CompletedWorkoutsScreen(
         sessions = sessions,
+        message = message,
+        onMessageShown = viewModel::clearMessage,
+        onDeleteSession = viewModel::deleteSession,
         onSessionClick = onSessionClick,
+        onBack = onBack,
+    )
+}
+
+@Composable
+private fun DataRoute(
+    container: AppContainer,
+    onBack: () -> Unit,
+) {
+    val viewModel: DataViewModel = viewModel(
+        factory = dataViewModelFactory(
+            container.workoutRepository,
+            container.progressionRepository,
+            container.historyRepository,
+        ),
+    )
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
+
+    DataScreen(
+        completedSessionsCount = uiState.completedSessionsCount,
+        message = message,
+        onMessageShown = viewModel::clearMessage,
+        onClearCompletedSessions = viewModel::clearCompletedSessions,
+        onClearBodyWeights = viewModel::clearBodyWeights,
+        onResetProgress = viewModel::resetProgress,
         onBack = onBack,
     )
 }

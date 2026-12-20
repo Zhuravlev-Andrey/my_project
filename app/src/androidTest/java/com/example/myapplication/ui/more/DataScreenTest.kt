@@ -14,29 +14,95 @@ class DataScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    @Test
-    fun showsLocalStorageTextsWithoutExportButtons() {
+    private fun setContent(
+        completedSessionsCount: Int = 2,
+        onClearCompletedSessions: () -> Unit = {},
+        onClearBodyWeights: () -> Unit = {},
+        onResetProgress: () -> Unit = {},
+        onBack: () -> Unit = {},
+    ) {
         composeRule.setContent {
             MyApplicationTheme {
-                DataScreen(onBack = {})
+                DataScreen(
+                    completedSessionsCount = completedSessionsCount,
+                    message = null,
+                    onMessageShown = {},
+                    onClearCompletedSessions = onClearCompletedSessions,
+                    onClearBodyWeights = onClearBodyWeights,
+                    onResetProgress = onResetProgress,
+                    onBack = onBack,
+                )
             }
         }
+    }
+
+    @Test
+    fun showsLocalStorageAndCleanupActionsWithoutExportButtons() {
+        setContent()
 
         composeRule.onNodeWithText("Данные").assertIsDisplayed()
         composeRule.onNodeWithText("Все данные хранятся на устройстве.").assertIsDisplayed()
         composeRule.onNodeWithText("Экспорт и импорт появятся после MVP.").assertIsDisplayed()
+        composeRule.onNodeWithText("Очистить завершённые тренировки").assertIsDisplayed()
+        composeRule.onNodeWithText("Очистить вес тела").assertIsDisplayed()
+        composeRule.onNodeWithText("Сбросить прогресс").assertIsDisplayed()
         composeRule.onNodeWithText("Экспорт").assertDoesNotExist()
         composeRule.onNodeWithText("Импорт").assertDoesNotExist()
     }
 
     @Test
+    fun clearCompletedShowsWarningWithCountAndCanBeCancelled() {
+        var calls = 0
+        setContent(completedSessionsCount = 3, onClearCompletedSessions = { calls += 1 })
+
+        composeRule.onNodeWithText("Очистить завершённые тренировки").performClick()
+
+        composeRule.onNodeWithText("Очистить завершённые тренировки?").assertIsDisplayed()
+        composeRule.onNodeWithText("количество: 3", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Отмена").performClick()
+        assertEquals(0, calls)
+        composeRule.onNodeWithText("Очистить завершённые тренировки?").assertDoesNotExist()
+    }
+
+    @Test
+    fun clearCompletedConfirmsWithSingleClick() {
+        var calls = 0
+        setContent(onClearCompletedSessions = { calls += 1 })
+
+        composeRule.onNodeWithText("Очистить завершённые тренировки").performClick()
+        composeRule.onNodeWithText("Очистить").performClick()
+
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun clearBodyWeightsAsksConfirmation() {
+        var calls = 0
+        setContent(onClearBodyWeights = { calls += 1 })
+
+        composeRule.onNodeWithText("Очистить вес тела").performClick()
+        composeRule.onNodeWithText("Очистить вес тела?").assertIsDisplayed()
+        composeRule.onNodeWithText("Очистить").performClick()
+
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun resetProgressAsksConfirmation() {
+        var calls = 0
+        setContent(onResetProgress = { calls += 1 })
+
+        composeRule.onNodeWithText("Сбросить прогресс").performClick()
+        composeRule.onNodeWithText("Сбросить прогресс?").assertIsDisplayed()
+        composeRule.onNodeWithText("Сбросить").performClick()
+
+        assertEquals(1, calls)
+    }
+
+    @Test
     fun backInvokesCallback() {
         var backCalls = 0
-        composeRule.setContent {
-            MyApplicationTheme {
-                DataScreen(onBack = { backCalls += 1 })
-            }
-        }
+        setContent(onBack = { backCalls += 1 })
 
         composeRule.onNodeWithContentDescription("Назад").performClick()
 
