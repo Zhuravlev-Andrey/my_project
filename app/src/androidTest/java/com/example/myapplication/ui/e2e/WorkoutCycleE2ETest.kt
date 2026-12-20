@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import com.example.myapplication.support.TestAppContainer
@@ -60,7 +61,7 @@ class WorkoutCycleE2ETest {
         composeRule.onNodeWithText("Пропустить отдых").performClick()
         composeRule.waitForNoText("Отдых:")
 
-        composeRule.onNodeWithText("Завершить упражнение").performClick()
+        composeRule.onNodeWithText("Завершить упражнение").performScrollTo().performClick()
         composeRule.waitForText("Записать вес тела после тренировки?")
         composeRule.onNodeWithTag("body_weight_input").performTextReplacement("80")
         composeRule.onNodeWithTag("body_weight_save").performClick()

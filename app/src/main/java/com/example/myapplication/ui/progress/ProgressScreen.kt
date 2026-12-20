@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -31,11 +33,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -79,17 +81,35 @@ fun ProgressScreen(
                 availableMonths = uiState.availableMonths,
                 onSelect = onSelectPeriod,
             )
-            when (uiState.selectedTab) {
-                ProgressTab.MAXIMA -> MaximaTab(
-                    uiState = uiState,
-                    onSelectExercise = onSelectExercise,
-                )
-                ProgressTab.BODY_WEIGHT -> BodyWeightTab(
-                    last = uiState.bodyWeight.last,
-                    history = uiState.visibleBodyWeightHistory,
-                    hasAnyHistory = uiState.bodyWeight.history.isNotEmpty(),
-                    periodLabel = periodLabel(uiState.period, uiState.availableMonths),
-                )
+            val initialLoading = uiState.loading &&
+                uiState.exercises.isEmpty() &&
+                uiState.progress == null &&
+                uiState.bodyWeight.last == null &&
+                uiState.bodyWeight.history.isEmpty()
+            if (initialLoading) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                    Text(
+                        text = stringResource(R.string.loading),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            } else {
+                when (uiState.selectedTab) {
+                    ProgressTab.MAXIMA -> MaximaTab(
+                        uiState = uiState,
+                        onSelectExercise = onSelectExercise,
+                    )
+                    ProgressTab.BODY_WEIGHT -> BodyWeightTab(
+                        last = uiState.bodyWeight.last,
+                        history = uiState.visibleBodyWeightHistory,
+                        hasAnyHistory = uiState.bodyWeight.history.isNotEmpty(),
+                        periodLabel = periodLabel(uiState.period, uiState.availableMonths),
+                    )
+                }
             }
         }
     }
@@ -303,7 +323,9 @@ private fun MaximaContent(
 @Composable
 private fun ChartDates(chartPoints: List<ChartPoint>) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics {},
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
@@ -324,6 +346,7 @@ private fun WeightChart(
 ) {
     val lineColor = MaterialTheme.colorScheme.primary
     val pointColor = MaterialTheme.colorScheme.secondary
+    val pointInnerColor = MaterialTheme.colorScheme.surface
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
@@ -346,11 +369,11 @@ private fun WeightChart(
             offsets.forEachIndexed { index, offset ->
                 if (index == 0) path.moveTo(offset.x, offset.y) else path.lineTo(offset.x, offset.y)
             }
-            drawPath(path = path, color = lineColor, style = Stroke(width = 4f))
+            drawPath(path = path, color = lineColor, style = Stroke(width = 2.dp.toPx()))
         }
         offsets.forEach { offset ->
-            drawCircle(color = pointColor, radius = 6f, center = offset)
-            drawCircle(color = Color.White, radius = 3f, center = offset)
+            drawCircle(color = pointColor, radius = 5.dp.toPx(), center = offset)
+            drawCircle(color = pointInnerColor, radius = 2.5.dp.toPx(), center = offset)
         }
     }
 }

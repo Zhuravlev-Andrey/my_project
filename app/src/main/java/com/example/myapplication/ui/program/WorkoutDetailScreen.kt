@@ -2,6 +2,7 @@ package com.example.myapplication.ui.program
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,7 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -142,14 +144,33 @@ fun WorkoutDetailScreen(
                                     )
                                 }
                             }
-                            IconAction(
-                                onClick = { menuExercise = item },
-                                iconRes = R.drawable.ic_more_vert,
-                                contentDescription = stringResource(
-                                    R.string.cd_exercise_menu,
-                                    item.name,
-                                ),
-                            )
+                            Box {
+                                IconAction(
+                                    onClick = { menuExercise = item },
+                                    iconRes = R.drawable.ic_more_vert,
+                                    contentDescription = stringResource(
+                                        R.string.cd_exercise_menu,
+                                        item.name,
+                                    ),
+                                )
+                                DropdownMenu(
+                                    expanded = menuExercise?.id == item.id,
+                                    onDismissRequest = { menuExercise = null },
+                                ) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = stringResource(R.string.action_remove),
+                                                color = MaterialTheme.colorScheme.error,
+                                            )
+                                        },
+                                        onClick = {
+                                            menuExercise = null
+                                            onRemoveExercise(item.id)
+                                        },
+                                    )
+                                }
+                            }
                         }
                         HorizontalDivider()
                     }
@@ -157,30 +178,10 @@ fun WorkoutDetailScreen(
             }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            TextAction(onClick = { confirmDelete = true }) {
+            TextAction(onClick = { confirmDelete = true }, destructive = true) {
                 Text(stringResource(R.string.action_delete_workout))
             }
         }
-    }
-
-    menuExercise?.let { item ->
-        AlertDialog(
-            onDismissRequest = { menuExercise = null },
-            title = { Text(item.name) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextAction(
-                        onClick = {
-                            menuExercise = null
-                            onRemoveExercise(item.id)
-                        },
-                    ) { Text(stringResource(R.string.action_remove)) }
-                }
-            },
-            confirmButton = {
-                TextAction(onClick = { menuExercise = null }) { Text(stringResource(R.string.action_close)) }
-            },
-        )
     }
 
     if (confirmDelete) {

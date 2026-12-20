@@ -25,9 +25,10 @@ Q-37…Q-41 — после MVP.
 и `23-delete-history-and-reset-progress`
 (`openspec/changes/archive/2026-12-20-23-delete-history-and-reset-progress/`). Архивирован change
 `24-json-export-import` (`openspec/changes/archive/2026-12-20-24-json-export-import/`).
-Архивирован change `25-ui-strings-and-quality`
-(`openspec/changes/archive/2026-12-20-25-ui-strings-and-quality/`); предложения `26`–`27`
-находятся в `openspec/changes/`. Завершённые change-и — в `openspec/changes/archive/`; решения — в
+Архивированы changes `25-ui-strings-and-quality`
+(`openspec/changes/archive/2026-12-20-25-ui-strings-and-quality/`) и `26-hig-guidance-pass`
+(`openspec/changes/archive/2026-12-20-26-hig-guidance-pass/`); предложение `27-update-app-icon`
+находится в `openspec/changes/`. Завершённые change-и — в `openspec/changes/archive/`; решения — в
 `docs/product/decisions.md`.
 
 ## Фокус
@@ -53,6 +54,12 @@ Q-37…Q-41 — после MVP.
   `FontScale200Test`, `AccessibilityAuditTest`, `ThemeContrastTest`; добавлены Compose previews и
   `scripts/check_ui_strings.py` (хук и CI); ручной TalkBack и API 24 отложены владельцу (R-100);
   JVM- и instrumented-тесты, lint и проверки документации пройдены.
+- Архивирован change `26-hig-guidance-pass` (R-101, R-102): аудит HIGAgentSkills, чек-лист и
+  отклонения в `docs/ux/design-system.md`; точечные исправления доступности, контраста, семантики,
+  графиков, загрузки, валидации веса и пустых состояний; `DropdownMenu` у «⋯», видимое меню
+  подхода и accessibility-перестановка упражнений, «Позже» в напоминании о сессии, переходы из
+  пустых списков формы упражнения; JVM-, instrumented- и E2E-тесты, lint и проверки документации
+  пройдены.
 - Наблюдение за MVP-релизом 1.0 (`versionCode 1`, `versionName 1.0`, 2026-12-18…2026-12-21):
   фиксировать замечания и инциденты в разделе мониторинга; блокирующие дефекты закрывать
   hotfix-change-ом с повышенным `versionCode`.
@@ -65,7 +72,7 @@ Q-37…Q-41 — после MVP.
 
 - MVP реализован; этапы 0–8 закрыты (статусы — `docs/state/roadmap.md`). Релиз 1.0 выпущен
   2026-12-18; этап 9 «Запуск» в работе.
-- Решения владельца R-01…R-100 — в `docs/product/decisions.md`; открытых вопросов уровня MVP нет,
+- Решения владельца R-01…R-102 — в `docs/product/decisions.md`; открытых вопросов уровня MVP нет,
   Q-37…Q-41 перенесены после MVP (`docs/state/open-questions.md`). Открытых расхождений,
   блокирующих этап, нет; реестр — `docs/state/conflicts.md`.
 - 23 user stories (`docs/product/user-stories.md`), 7 областей спек OpenSpec (`catalog`,

@@ -1,6 +1,7 @@
 package com.example.myapplication.ui.more
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -119,12 +121,21 @@ fun DataScreen(
                 Text(stringResource(R.string.data_import))
             }
             if (isBusy) {
-                CircularProgressIndicator(
-                    modifier = Modifier
-                        .padding(top = 8.dp)
-                        .size(28.dp)
-                        .testTag("data_progress"),
-                )
+                Row(
+                    modifier = Modifier.padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .testTag("data_progress"),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.data_busy),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
             Text(
                 text = stringResource(R.string.data_actions_title),
@@ -135,16 +146,19 @@ fun DataScreen(
                 onClick = { pendingAction = DataAction.CLEAR_COMPLETED },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isBusy,
+                destructive = true,
             ) { Text(stringResource(R.string.data_clear_completed)) }
             TextAction(
                 onClick = { pendingAction = DataAction.CLEAR_BODY_WEIGHT },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isBusy,
+                destructive = true,
             ) { Text(stringResource(R.string.data_clear_body_weight)) }
             TextAction(
                 onClick = { pendingAction = DataAction.RESET_PROGRESS },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isBusy,
+                destructive = true,
             ) { Text(stringResource(R.string.data_reset_progress)) }
         }
     }

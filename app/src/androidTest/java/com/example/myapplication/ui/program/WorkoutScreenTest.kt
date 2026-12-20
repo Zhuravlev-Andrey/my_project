@@ -19,6 +19,7 @@ import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.domain.program.WorkoutDetail
 import com.example.myapplication.domain.program.WorkoutExerciseItem
 import com.example.myapplication.domain.program.WorkoutSummary
+import com.example.myapplication.domain.workout.OpenSessionInfo
 import com.example.myapplication.ui.theme.MyApplicationTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -32,6 +33,7 @@ class WorkoutListScreenTest {
 
     private fun setContent(
         uiState: WorkoutListUiState,
+        openSession: OpenSessionInfo? = null,
         onEditExercise: (Long, Long) -> Unit = { _, _ -> },
         onRemoveExercise: (Long) -> Unit = {},
         onDeleteWorkout: (Long) -> Unit = {},
@@ -40,7 +42,7 @@ class WorkoutListScreenTest {
             MyApplicationTheme {
                 WorkoutListScreen(
                     uiState = uiState,
-                    openSession = null,
+                    openSession = openSession,
                     message = null,
                     onMessageShown = {},
                     onStartWorkout = {},
@@ -327,6 +329,34 @@ class WorkoutListScreenTest {
             .assertHeightIsAtLeast(48.dp)
             .performClick()
         assertEquals(10L, deletedWorkoutId)
+    }
+
+    @Test
+    fun unfinishedSessionReminderCanBePostponed() {
+        setContent(
+            uiState = WorkoutListUiState(
+                workouts = listOf(
+                    WorkoutSummary(
+                        id = 10,
+                        name = "A",
+                        position = 1,
+                        exerciseCount = 0,
+                        isCurrent = true,
+                    ),
+                ),
+                selectedWorkoutId = 10,
+            ),
+            openSession = OpenSessionInfo(
+                id = 5,
+                workoutName = "A",
+                localDate = "2000-01-01",
+            ),
+        )
+
+        composeRule.onNodeWithText("Незавершённая тренировка").assertIsDisplayed()
+        composeRule.onNodeWithText("Позже").performClick()
+        composeRule.onNodeWithText("Незавершённая тренировка").assertDoesNotExist()
+        composeRule.onNodeWithText("Продолжить «A»").assertIsDisplayed()
     }
 
     @Test

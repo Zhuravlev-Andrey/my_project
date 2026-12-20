@@ -90,7 +90,7 @@ fun StatusBadge(kind: StatusBadgeKind, modifier: Modifier = Modifier) {
     }
     val description = stringResource(R.string.cd_status, label)
     Surface(
-        modifier = modifier.semantics { contentDescription = description },
+        modifier = modifier.semantics(mergeDescendants = true) { contentDescription = description },
         color = container,
         contentColor = content,
         shape = RoundedCornerShape(50),

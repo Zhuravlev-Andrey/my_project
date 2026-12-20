@@ -72,7 +72,10 @@ fun RuleDetailScreen(
                 onBack = onBack,
                 actions = {
                     if (!isNew) {
-                        TextAction(onClick = { confirmDelete = true }) { Text(stringResource(R.string.action_delete)) }
+                        TextAction(
+                            onClick = { confirmDelete = true },
+                            destructive = true,
+                        ) { Text(stringResource(R.string.action_delete)) }
                     }
                 },
             )

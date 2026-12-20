@@ -2,6 +2,7 @@ package com.example.myapplication.ui.history
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,7 +11,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -32,7 +34,6 @@ import com.example.myapplication.domain.history.CompletedSessionSummary
 import com.example.myapplication.ui.components.AppTopBar
 import com.example.myapplication.ui.components.ConfirmDialog
 import com.example.myapplication.ui.components.IconAction
-import com.example.myapplication.ui.components.TextAction
 
 @Composable
 fun CompletedWorkoutsScreen(
@@ -83,54 +84,50 @@ fun CompletedWorkoutsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 56.dp),
+                            .heightIn(min = 56.dp)
+                            .clickable { onSessionClick(session.sessionId) },
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { onSessionClick(session.sessionId) },
-                        ) {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 session.workoutName,
                                 style = MaterialTheme.typography.titleMedium,
                             )
                             Text(session.localDate, style = MaterialTheme.typography.bodySmall)
                         }
-                        IconAction(
-                            onClick = { menuSession = session },
-                            iconRes = R.drawable.ic_more_horiz,
-                            contentDescription = stringResource(
-                                R.string.cd_completed_workout_menu,
-                                session.workoutName,
-                            ),
-                        )
+                        Box {
+                            IconAction(
+                                onClick = { menuSession = session },
+                                iconRes = R.drawable.ic_more_horiz,
+                                contentDescription = stringResource(
+                                    R.string.cd_completed_workout_menu,
+                                    session.workoutName,
+                                ),
+                            )
+                            DropdownMenu(
+                                expanded = menuSession?.sessionId == session.sessionId,
+                                onDismissRequest = { menuSession = null },
+                            ) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(R.string.action_delete),
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    },
+                                    onClick = {
+                                        menuSession = null
+                                        deletingSession = session
+                                    },
+                                )
+                            }
+                        }
                     }
                     HorizontalDivider()
                 }
             }
         }
-    }
-
-    menuSession?.let { session ->
-        AlertDialog(
-            onDismissRequest = { menuSession = null },
-            title = { Text(session.workoutName) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextAction(
-                        onClick = {
-                            menuSession = null
-                            deletingSession = session
-                        },
-                    ) { Text(stringResource(R.string.action_delete)) }
-                }
-            },
-            confirmButton = {
-                TextAction(onClick = { menuSession = null }) { Text(stringResource(R.string.action_close)) }
-            },
-        )
     }
 
     deletingSession?.let { session ->

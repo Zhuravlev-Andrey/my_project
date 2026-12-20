@@ -66,6 +66,36 @@ E2E-тесты используют `AppNavHost`, реальные репози�
   и контейнеры, фон, поверхность, ошибки) — не ниже 4,5:1. Проверка выполнена для текста
   обычного размера (порог 4,5:1).
 
+## HIG-проход (change `26-hig-guidance-pass`, 2026-12-20)
+
+- Аудит выполнен по HIGAgentSkills (`SKILL.md`, `routing-index.md`, tier-1 и компоненты
+  `references/hig/`); чек-лист и осознанные отклонения — в `docs/ux/design-system.md`.
+- Исправления и подтверждённые R-102 переработки: destructive-текстовые действия в топбарах,
+  меню и «Данных» — error-цвет; `TextAction(destructive)`; семантика `StatusBadge` объединена;
+  графики на семантических токенах, даты осей скрыты от TalkBack, марки в dp; индикатор текущей
+  тренировки 16 dp; строка завершённой тренировки кликабельна целиком; подписи загрузки списков и
+  «Прогресса»; валидация веса тела с запятой и ошибкой у поля; действие добавления упражнения в
+  пустой сессии; `DropdownMenu` у «⋯» вместо `AlertDialog`-меню; видимое меню подхода и
+  accessibility-перестановка упражнений; «Позже»/закрытие напоминания о незавершённой сессии;
+  переходы из пустых списков формы упражнения в «Тренажёры» и «Правила»; «Сохранить» подхода —
+  secondary, чтобы primary оставался у «Завершить упражнение».
+- Добавлены/обновлены тесты: `ProgressScreenTest.showsLoadingWhileInitialDataLoads`,
+  `DataScreenTest.busyStateShowsProgressAndDisablesActions`,
+  `WorkoutSessionScreenTest.bodyWeightDialogValidatesPositiveValue`,
+  `WorkoutSessionScreenTest.visibleSetMenuButtonOpensEditAction`,
+  `WorkoutSessionScreenTest.emptySessionShowsAddExerciseAction`,
+  `WorkoutListScreenTest.unfinishedSessionReminderCanBePostponed`,
+  `ExerciseDetailScreenTest.emptySelectorsLeadToMachinesAndRulesSections`,
+  `AccessibilityAuditTest.workoutListDialogAndSessionHaveAccessibleTargets` (обновлён под
+  `DropdownMenu`), `WorkoutCycleE2ETest` (прокрутка к действию после добавления меню подхода).
+- Проверки: `./gradlew test lintDebug` — успех (JVM-тестов 163, 0 падений);
+  `./gradlew connectedDebugAndroidTest` на API 37 — 176 тестов, 0 падений;
+  `python3 scripts/check_ui_strings.py`, `python3 scripts/check_docs.py`,
+  `openspec validate 26-hig-guidance-pass --strict --no-interactive` — успех.
+- Живой аудит TalkBack и ручной обход интерфейса на устройстве — отложенная ручная проверка
+  владельца (R-100); автоматические проверки семантики, целей касания, контраста и масштаба 200 %
+  пройдены.
+
 ## Безопасность и приватность
 
 - `ManifestPolicyTest` (расширен, JVM, проходит): нет `<uses-permission>` в манифесте; единственный

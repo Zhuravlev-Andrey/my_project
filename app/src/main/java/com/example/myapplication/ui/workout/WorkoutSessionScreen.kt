@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -24,6 +26,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -73,6 +77,7 @@ import com.example.myapplication.domain.workout.SessionSetView
 import com.example.myapplication.domain.workout.remainingRestSeconds
 import com.example.myapplication.ui.components.AppTopBar
 import com.example.myapplication.ui.components.ExercisePickerRow
+import com.example.myapplication.ui.components.IconAction
 import com.example.myapplication.ui.components.PrimaryButton
 import com.example.myapplication.ui.components.SecondaryButton
 import com.example.myapplication.ui.components.StatusBadge
@@ -194,10 +199,22 @@ fun WorkoutSessionScreen(
                         )
                     }
                     if (sessionExercises.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.empty_session_exercises),
-                            modifier = Modifier.padding(24.dp),
-                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.empty_session_exercises),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            SecondaryButton(onClick = { onExercisePickerVisibleChange(true) }) {
+                                Text(stringResource(R.string.session_add_exercise))
+                            }
+                        }
                     } else {
                         val pagerState = rememberPagerState(
                             initialPage = focusedIndex.coerceIn(0, sessionExercises.lastIndex),
@@ -414,7 +431,6 @@ private fun ExerciseCard(
     }
     var maxError by remember(exercise.id) { mutableStateOf<String?>(null) }
     var editingRowNumber by remember(exercise.id) { mutableStateOf<Int?>(null) }
-    var menuRow by remember(exercise.id) { mutableStateOf<RowState?>(null) }
     val focusManager = LocalFocusManager.current
     val maxWeightError = stringResource(R.string.error_max_weight_positive)
 
@@ -504,7 +520,7 @@ private fun ExerciseCard(
                         maxInput = exercise.maxWeightKg?.let { formatWeight(it) } ?: ""
                     }
                     val onSaveMaxClick = {
-                        val value = parseMaxInput(maxInput)
+                        val value = parseDecimalInput(maxInput)
                         val error = if (value == null) {
                             maxWeightError
                         } else {
@@ -605,8 +621,13 @@ private fun ExerciseCard(
                     maxWeightKg = exercise.maxWeightKg,
                     locked = locked,
                     editing = editing,
-                    onLongPress = {
-                        if (!locked) menuRow = row
+                    onEdit = { editingRowNumber = row.ruleRow.setNumber },
+                    onDelete = {
+                        onDeleteSet(
+                            exercise.id,
+                            row.existingSetId,
+                            row.ruleRow.id.takeIf { it != 0L },
+                        )
                     },
                     onSave = { weight, reps ->
                         if (editingRowNumber == row.ruleRow.setNumber) {
@@ -705,35 +726,6 @@ private fun ExerciseCard(
         }
     }
 
-    menuRow?.let { row ->
-        AlertDialog(
-            onDismissRequest = { menuRow = null },
-            title = { Text(stringResource(R.string.session_set_title, row.ruleRow.setNumber)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextAction(
-                        onClick = {
-                            menuRow = null
-                            editingRowNumber = row.ruleRow.setNumber
-                        },
-                    ) { Text(stringResource(R.string.action_edit_or_update)) }
-                    TextAction(
-                        onClick = {
-                            menuRow = null
-                            onDeleteSet(
-                                exercise.id,
-                                row.existingSetId,
-                                row.ruleRow.id.takeIf { it != 0L },
-                            )
-                        },
-                    ) { Text(stringResource(R.string.action_delete)) }
-                }
-            },
-            confirmButton = {
-                TextAction(onClick = { menuRow = null }) { Text(stringResource(R.string.action_close)) }
-            },
-        )
-    }
 }
 
 private fun exerciseBadgeKind(exercise: SessionExerciseView): StatusBadgeKind? {
@@ -847,7 +839,8 @@ private fun SetRowEditor(
     maxWeightKg: Double?,
     locked: Boolean,
     editing: Boolean,
-    onLongPress: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
     onSave: (Double, Int) -> Unit,
 ) {
     val initialWeight = row.savedSet?.weightKg ?: row.ruleRow.plannedWeightKg
@@ -858,6 +851,9 @@ private fun SetRowEditor(
     var reps by remember(row.ruleRow.id, row.existingSetId, initialReps) {
         mutableStateOf(initialReps.toString())
     }
+    var menuOpen by remember(row.ruleRow.setNumber, row.existingSetId) {
+        mutableStateOf(false)
+    }
     val fieldsEnabled = !locked && editing
     Column(
         modifier = Modifier
@@ -866,20 +862,65 @@ private fun SetRowEditor(
             .combinedClickable(
                 enabled = !locked,
                 onClick = {},
-                onLongClick = onLongPress,
+                onLongClick = { if (!locked) menuOpen = true },
             ),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(
-            text = stringResource(
-                R.string.session_set_row_label,
-                row.ruleRow.setNumber,
-                formatWeight(row.ruleRow.percent),
-                row.ruleRow.reps,
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.testTag("set_row_label_${row.ruleRow.setNumber}"),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(
+                    R.string.session_set_row_label,
+                    row.ruleRow.setNumber,
+                    formatWeight(row.ruleRow.percent),
+                    row.ruleRow.reps,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("set_row_label_${row.ruleRow.setNumber}"),
+            )
+            if (!locked) {
+                Box {
+                    IconAction(
+                        onClick = { menuOpen = true },
+                        iconRes = R.drawable.ic_more_vert,
+                        contentDescription = stringResource(
+                            R.string.cd_set_menu,
+                            row.ruleRow.setNumber,
+                        ),
+                        modifier = Modifier.testTag("set_menu_${row.ruleRow.setNumber}"),
+                    )
+                    DropdownMenu(
+                        expanded = menuOpen,
+                        onDismissRequest = { menuOpen = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_edit_or_update)) },
+                            onClick = {
+                                menuOpen = false
+                                onEdit()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.action_delete),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            },
+                            onClick = {
+                                menuOpen = false
+                                onDelete()
+                            },
+                        )
+                    }
+                }
+            }
+        }
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -903,7 +944,7 @@ private fun SetRowEditor(
                 modifier = Modifier.weight(1f).testTag("set_reps_${row.ruleRow.setNumber}"),
             )
             if (!locked && editing) {
-                PrimaryButton(
+                SecondaryButton(
                     onClick = {
                         val w = weight.toDoubleOrNull()
                         val r = reps.toIntOrNull()
@@ -971,6 +1012,9 @@ private fun BodyWeightDialog(
     onSkip: () -> Unit,
 ) {
     var value by remember { mutableStateOf("") }
+    val parsed = parseDecimalInput(value)?.takeIf { it.isFinite() && it > 0.0 }
+    val showError = value.isNotBlank() && parsed == null
+    val errorText = stringResource(R.string.error_body_weight_positive)
     AlertDialog(
         onDismissRequest = { },
         title = { Text(stringResource(R.string.title_body_weight)) },
@@ -981,16 +1025,26 @@ private fun BodyWeightDialog(
                     value = value,
                     onValueChange = { value = it },
                     label = { Text(stringResource(R.string.label_weight_kg)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Decimal,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { parsed?.let(onSave) }),
                     singleLine = true,
+                    isError = showError,
+                    supportingText = if (showError) {
+                        { Text(errorText) }
+                    } else {
+                        null
+                    },
                     modifier = Modifier.testTag("body_weight_input"),
                 )
             }
         },
         confirmButton = {
             PrimaryButton(
-                onClick = { value.toDoubleOrNull()?.let(onSave) },
-                enabled = value.toDoubleOrNull() != null,
+                onClick = { parsed?.let(onSave) },
+                enabled = parsed != null,
                 modifier = Modifier.testTag("body_weight_save"),
             ) { Text(stringResource(R.string.action_save)) }
         },
@@ -1003,7 +1057,7 @@ private fun BodyWeightDialog(
     )
 }
 
-private fun parseMaxInput(raw: String): Double? =
+private fun parseDecimalInput(raw: String): Double? =
     raw.trim().replace(',', '.').toDoubleOrNull()
 
 private fun formatWeight(value: Double): String {

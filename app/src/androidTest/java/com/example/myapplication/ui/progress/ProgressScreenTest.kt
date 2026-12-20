@@ -141,16 +141,26 @@ class ProgressScreenTest {
 
     @Test
     fun emptyStateWhenNoExercises() {
-        setContent({ ProgressUiState(exercises = emptyList()).recompute(nowMillis) })
+        setContent({
+            ProgressUiState(exercises = emptyList(), loading = false).recompute(nowMillis)
+        })
 
         composeRule.onNodeWithText("Нужно хотя бы одно завершённое упражнение.")
             .assertIsDisplayed()
     }
 
     @Test
+    fun showsLoadingWhileInitialDataLoads() {
+        setContent({ ProgressUiState() })
+
+        composeRule.onNodeWithText("Загрузка…").assertIsDisplayed()
+    }
+
+    @Test
     fun showsEmptyBodyWeightState() {
         setContent({
-            ProgressUiState(selectedTab = ProgressTab.BODY_WEIGHT).recompute(nowMillis)
+            ProgressUiState(selectedTab = ProgressTab.BODY_WEIGHT, loading = false)
+                .recompute(nowMillis)
         })
 
         composeRule.onNodeWithText("Вес тела пока не записан").assertIsDisplayed()

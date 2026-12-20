@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.example.myapplication.domain.catalog.Machine
@@ -182,6 +183,45 @@ class ExerciseDetailScreenTest {
         composeRule.onNodeWithText("Жим Смита").assertIsDisplayed()
         composeRule.onNodeWithText("2 подхода, успехов: 2").assertIsDisplayed()
         composeRule.onNodeWithText("1. 70 % · 8 повторов · обязательный").assertIsDisplayed()
+    }
+
+    @Test
+    fun emptySelectorsLeadToMachinesAndRulesSections() {
+        var machinesOpened = false
+        var rulesOpened = false
+        setContentWithRu {
+            ExerciseDetailScreen(
+                isNew = true,
+                form = ExerciseFormState(
+                    name = "Жим лёжа",
+                    restSeconds = "120",
+                    machineId = 0,
+                    progressionRuleId = null,
+                ),
+                machines = emptyList(),
+                rules = emptyList(),
+                message = null,
+                onMessageShown = {},
+                onBack = {},
+                onNameChange = {},
+                onTechniqueChange = {},
+                onRestSecondsChange = {},
+                onMachineChange = {},
+                onRuleChange = {},
+                onSave = {},
+                onDelete = {},
+                onOpenMachines = { machinesOpened = true },
+                onOpenRules = { rulesOpened = true },
+            )
+        }
+
+        composeRule.onNodeWithTag("exercise_machine_selector").performClick()
+        composeRule.onNodeWithText("Сначала создайте тренажёр").performClick()
+        assertTrue(machinesOpened)
+
+        composeRule.onNodeWithTag("exercise_rule_selector").performClick()
+        composeRule.onNodeWithText("Правила ещё не созданы").performClick()
+        assertTrue(rulesOpened)
     }
 
     @Test

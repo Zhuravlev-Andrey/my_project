@@ -372,6 +372,14 @@ fun AppNavHost(container: AppContainer) {
                         pendingWorkoutId = 0L
                         screen = exerciseDetailReturn
                     },
+                    onOpenMachines = {
+                        pendingWorkoutId = 0L
+                        screen = AppScreen.MACHINES
+                    },
+                    onOpenRules = {
+                        pendingWorkoutId = 0L
+                        screen = AppScreen.RULES
+                    },
                     onSaved = { exerciseId ->
                         val workoutId = pendingWorkoutId
                         if (workoutId != 0L) {
@@ -810,6 +818,8 @@ private fun ExerciseDetailRoute(
     exerciseId: Long,
     formToken: Int,
     onBack: () -> Unit,
+    onOpenMachines: () -> Unit,
+    onOpenRules: () -> Unit,
     onSaved: (Long) -> Unit,
 ) {
     val viewModel: ExerciseDetailViewModel = viewModel(
@@ -856,6 +866,8 @@ private fun ExerciseDetailRoute(
         onRuleChange = viewModel::onRuleChange,
         onSave = viewModel::save,
         onDelete = viewModel::deleteExercise,
+        onOpenMachines = onOpenMachines,
+        onOpenRules = onOpenRules,
     )
 }
 

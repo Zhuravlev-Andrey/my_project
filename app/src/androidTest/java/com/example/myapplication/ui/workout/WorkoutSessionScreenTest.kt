@@ -105,6 +105,10 @@ class WorkoutSessionScreenTest {
         onSelectExercise: (Long) -> Unit = {},
         onUpdateDescription: (Long, String) -> Unit = { _, _ -> },
         onSaveMax: (SessionExerciseView, Double) -> Unit = { _, _ -> },
+        pendingBodyWeight: Boolean = false,
+        onSaveBodyWeight: (Double) -> Unit = {},
+        onSkipBodyWeight: () -> Unit = {},
+        onExercisePickerVisibleChange: (Boolean) -> Unit = {},
         fontScale: Float = 1f,
     ) {
         setContentWithCallbacks(
@@ -122,6 +126,10 @@ class WorkoutSessionScreenTest {
             onSelectExercise = onSelectExercise,
             onUpdateDescription = onUpdateDescription,
             onSaveMax = onSaveMax,
+            pendingBodyWeight = pendingBodyWeight,
+            onSaveBodyWeight = onSaveBodyWeight,
+            onSkipBodyWeight = onSkipBodyWeight,
+            onExercisePickerVisibleChange = onExercisePickerVisibleChange,
             fontScale = fontScale,
         )
     }
@@ -141,6 +149,10 @@ class WorkoutSessionScreenTest {
         onSelectExercise: (Long) -> Unit,
         onUpdateDescription: (Long, String) -> Unit,
         onSaveMax: (SessionExerciseView, Double) -> Unit,
+        pendingBodyWeight: Boolean,
+        onSaveBodyWeight: (Double) -> Unit,
+        onSkipBodyWeight: () -> Unit,
+        onExercisePickerVisibleChange: (Boolean) -> Unit,
         fontScale: Float,
     ) {
         composeRule.setContent {
@@ -159,7 +171,7 @@ class WorkoutSessionScreenTest {
                         exercises = emptyList(),
                         restStartedAt = restStartedAt,
                         restSeconds = restSeconds,
-                        pendingBodyWeight = false,
+                        pendingBodyWeight = pendingBodyWeight,
                         exerciseHistory = exerciseHistory,
                         recommendations = recommendations,
                         onMessageShown = {},
@@ -175,10 +187,11 @@ class WorkoutSessionScreenTest {
                         onApplyRecommendation = {},
                         onRejectRecommendation = { _, _ -> },
                         onFinish = {},
-                        onSaveBodyWeight = {},
-                        onSkipBodyWeight = {},
+                        onSaveBodyWeight = onSaveBodyWeight,
+                        onSkipBodyWeight = onSkipBodyWeight,
                         onStopRest = onStopRest,
                         onBack = {},
+                        onExercisePickerVisibleChange = onExercisePickerVisibleChange,
                     )
                 }
             }
@@ -392,6 +405,16 @@ class WorkoutSessionScreenTest {
         assertEquals(35.0, savedWeight, 0.0001)
         assertEquals(8, savedReps)
         assertEquals(7L, savedSetId)
+    }
+
+    @Test
+    fun visibleSetMenuButtonOpensEditAction() {
+        setContent(sessionOverride = savedSetSession())
+
+        composeRule.onNodeWithTag("set_weight_1").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Меню подхода 1").performClick()
+        composeRule.onNodeWithText("Изменить/Обновить").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("set_weight_1").assertIsEnabled()
     }
 
     @Test
@@ -756,6 +779,36 @@ class WorkoutSessionScreenTest {
 
         assertEquals(listOf(HapticFeedbackType.LongPress), haptic.types)
         composeRule.onNodeWithTag("rest_timer_modal").assertDoesNotExist()
+    }
+
+    @Test
+    fun bodyWeightDialogValidatesPositiveValue() {
+        var saved: Double? = null
+        setContent(pendingBodyWeight = true, onSaveBodyWeight = { saved = it })
+
+        composeRule.onNodeWithTag("body_weight_save").assertIsNotEnabled()
+        composeRule.onNodeWithTag("body_weight_input").performTextInput("-5")
+        composeRule.onNodeWithText("Введите вес тела больше 0").assertIsDisplayed()
+        composeRule.onNodeWithTag("body_weight_save").assertIsNotEnabled()
+
+        composeRule.onNodeWithTag("body_weight_input").performTextReplacement("80,5")
+        composeRule.onNodeWithText("Введите вес тела больше 0").assertDoesNotExist()
+        composeRule.onNodeWithTag("body_weight_save").assertIsEnabled().performClick()
+
+        assertEquals(80.5, saved ?: 0.0, 0.0001)
+    }
+
+    @Test
+    fun emptySessionShowsAddExerciseAction() {
+        var pickerOpened = false
+        setContent(
+            sessionOverride = session().copy(exercises = emptyList()),
+            onExercisePickerVisibleChange = { pickerOpened = it },
+        )
+
+        composeRule.onNodeWithText("В тренировке нет упражнений").assertIsDisplayed()
+        composeRule.onNodeWithText("Добавить упражнение").performClick()
+        assertTrue(pickerOpened)
     }
 
     private class RecordingHaptic : HapticFeedback {

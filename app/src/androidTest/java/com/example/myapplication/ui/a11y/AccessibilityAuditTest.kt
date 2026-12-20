@@ -56,8 +56,11 @@ class AccessibilityAuditTest {
         composeRule.onNodeWithContentDescription("Меню тренировки").performClick()
         composeRule.waitForText("Переименовать")
         composeRule.assertAccessibleClickTargets()
-        composeRule.onNodeWithText("Закрыть").performClick()
-        composeRule.waitForNoText("Переименовать")
+        composeRule.onNodeWithText("Переименовать").performClick()
+        composeRule.waitForText("Название")
+        composeRule.assertAccessibleClickTargets()
+        composeRule.onNodeWithText("Отмена").performClick()
+        composeRule.waitForNoText("Название")
 
         composeRule.onNodeWithText("Начать тренировку").performClick()
         composeRule.waitForText("Упражнение 1 из 1")

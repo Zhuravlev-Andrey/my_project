@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -65,6 +66,8 @@ fun ExerciseDetailScreen(
     onRuleChange: (Long?) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
+    onOpenMachines: () -> Unit = {},
+    onOpenRules: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -89,7 +92,10 @@ fun ExerciseDetailScreen(
                 onBack = onBack,
                 actions = {
                     if (!isNew) {
-                        TextAction(onClick = { confirmDelete = true }) { Text(stringResource(R.string.action_delete)) }
+                        TextAction(
+                            onClick = { confirmDelete = true },
+                            destructive = true,
+                        ) { Text(stringResource(R.string.action_delete)) }
                     }
                 },
             )
@@ -134,6 +140,7 @@ fun ExerciseDetailScreen(
                 selectedId = form.machineId,
                 enabled = !form.isSaving,
                 onSelect = onMachineChange,
+                onOpenMachines = onOpenMachines,
             )
 
             RuleSelector(
@@ -141,6 +148,7 @@ fun ExerciseDetailScreen(
                 selectedId = form.progressionRuleId,
                 enabled = !form.isSaving,
                 onSelect = onRuleChange,
+                onOpenRules = onOpenRules,
             )
 
             if (selectedRule != null) {
@@ -199,6 +207,7 @@ private fun MachineSelector(
     selectedId: Long,
     enabled: Boolean,
     onSelect: (Long) -> Unit,
+    onOpenMachines: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val selected = machines.firstOrNull { it.id == selectedId }
@@ -215,6 +224,7 @@ private fun MachineSelector(
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
                 .fillMaxWidth()
+                .testTag("exercise_machine_selector")
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
         )
         ExposedDropdownMenu(
@@ -224,7 +234,10 @@ private fun MachineSelector(
             if (machines.isEmpty()) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.machine_create_first)) },
-                    onClick = { expanded = false },
+                    onClick = {
+                        expanded = false
+                        onOpenMachines()
+                    },
                 )
             }
             machines.forEach { machine ->
@@ -247,6 +260,7 @@ private fun RuleSelector(
     selectedId: Long?,
     enabled: Boolean,
     onSelect: (Long?) -> Unit,
+    onOpenRules: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val selected = rules.firstOrNull { it.id == selectedId }
@@ -263,6 +277,7 @@ private fun RuleSelector(
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
                 .fillMaxWidth()
+                .testTag("exercise_rule_selector")
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
         )
         ExposedDropdownMenu(
@@ -279,7 +294,10 @@ private fun RuleSelector(
             if (rules.isEmpty()) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.rule_not_created)) },
-                    onClick = { expanded = false },
+                    onClick = {
+                        expanded = false
+                        onOpenRules()
+                    },
                 )
             }
             rules.forEach { rule ->

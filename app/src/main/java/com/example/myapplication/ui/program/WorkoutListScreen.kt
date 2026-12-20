@@ -15,6 +15,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -32,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +44,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.R
@@ -52,7 +58,6 @@ import com.example.myapplication.domain.workout.OpenSessionInfo
 import com.example.myapplication.ui.components.AddFab
 import com.example.myapplication.ui.components.AppTopBar
 import com.example.myapplication.ui.components.ConfirmDialog
-import com.example.myapplication.ui.components.DestructiveButton
 import com.example.myapplication.ui.components.IconAction
 import com.example.myapplication.ui.components.PrimaryButton
 import com.example.myapplication.ui.components.TextAction
@@ -87,6 +92,7 @@ fun WorkoutListScreen(
     var workoutMenu by remember { mutableStateOf<WorkoutSummary?>(null) }
     var renamingWorkout by remember { mutableStateOf<WorkoutSummary?>(null) }
     var deletingWorkout by remember { mutableStateOf<WorkoutSummary?>(null) }
+    var dismissedOpenSessionId by rememberSaveable { mutableStateOf(0L) }
 
     LaunchedEffect(message) {
         if (message != null) {
@@ -155,7 +161,7 @@ fun WorkoutListScreen(
                                             contentDescription = stringResource(
                                                 R.string.cd_current_workout,
                                             ),
-                                            modifier = Modifier.size(12.dp),
+                                            modifier = Modifier.size(16.dp),
                                         )
                                     }
                                 } else {
@@ -182,11 +188,37 @@ fun WorkoutListScreen(
                                     text = selected.name,
                                     style = MaterialTheme.typography.titleMedium,
                                 )
-                                IconAction(
-                                    onClick = { workoutMenu = selected },
-                                    iconRes = R.drawable.ic_more_vert,
-                                    contentDescription = stringResource(R.string.cd_workout_menu),
-                                )
+                                Box {
+                                    IconAction(
+                                        onClick = { workoutMenu = selected },
+                                        iconRes = R.drawable.ic_more_vert,
+                                        contentDescription = stringResource(R.string.cd_workout_menu),
+                                    )
+                                    DropdownMenu(
+                                        expanded = workoutMenu?.id == selected.id,
+                                        onDismissRequest = { workoutMenu = null },
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.action_rename)) },
+                                            onClick = {
+                                                workoutMenu = null
+                                                renamingWorkout = selected
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    text = stringResource(R.string.action_delete),
+                                                    color = MaterialTheme.colorScheme.error,
+                                                )
+                                            },
+                                            onClick = {
+                                                workoutMenu = null
+                                                deletingWorkout = selected
+                                            },
+                                        )
+                                    }
+                                }
                             }
                         }
 
@@ -232,32 +264,6 @@ fun WorkoutListScreen(
         )
     }
 
-    workoutMenu?.let { workout ->
-        AlertDialog(
-            onDismissRequest = { workoutMenu = null },
-            title = { Text(workout.name) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextAction(
-                        onClick = {
-                            workoutMenu = null
-                            renamingWorkout = workout
-                        },
-                    ) { Text(stringResource(R.string.action_rename)) }
-                    TextAction(
-                        onClick = {
-                            workoutMenu = null
-                            deletingWorkout = workout
-                        },
-                    ) { Text(stringResource(R.string.action_delete)) }
-                }
-            },
-            confirmButton = {
-                TextAction(onClick = { workoutMenu = null }) { Text(stringResource(R.string.action_close)) }
-            },
-        )
-    }
-
     renamingWorkout?.let { workout ->
         NameDialog(
             title = stringResource(R.string.title_rename_workout),
@@ -284,9 +290,12 @@ fun WorkoutListScreen(
         )
     }
 
-    if (openSession != null && openSession.localDate != today()) {
+    if (openSession != null &&
+        openSession.localDate != today() &&
+        openSession.id != dismissedOpenSessionId
+    ) {
         AlertDialog(
-            onDismissRequest = { },
+            onDismissRequest = { dismissedOpenSessionId = openSession.id },
             title = { Text(stringResource(R.string.title_unfinished_workout)) },
             text = {
                 Text(
@@ -298,10 +307,33 @@ fun WorkoutListScreen(
                 )
             },
             confirmButton = {
-                PrimaryButton(onClick = onContinueSession) { Text(stringResource(R.string.action_continue)) }
-            },
-            dismissButton = {
-                DestructiveButton(onClick = onDeleteOpenSession) { Text(stringResource(R.string.action_delete)) }
+                val closeReminder = { dismissedOpenSessionId = openSession.id }
+                val buttons: @Composable () -> Unit = {
+                    TextAction(onClick = closeReminder) {
+                        Text(stringResource(R.string.action_later))
+                    }
+                    TextAction(
+                        onClick = {
+                            closeReminder()
+                            onDeleteOpenSession()
+                        },
+                        destructive = true,
+                    ) { Text(stringResource(R.string.action_delete)) }
+                    PrimaryButton(onClick = onContinueSession) {
+                        Text(stringResource(R.string.action_continue))
+                    }
+                }
+                if (LocalDensity.current.fontScale >= 1.5f) {
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) { buttons() }
+                } else {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) { buttons() }
+                }
             },
         )
     }
@@ -328,10 +360,32 @@ private fun WorkoutExercises(
             key(item.id) {
                 val thresholdPx = with(LocalDensity.current) { 72.dp.toPx() }
                 var dragOffset by remember(item.id) { mutableStateOf(0f) }
+                val moveUpLabel = stringResource(R.string.cd_move_exercise_up, item.name)
+                val moveDownLabel = stringResource(R.string.cd_move_exercise_down, item.name)
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         .graphicsLayer { translationY = dragOffset }
+                        .semantics {
+                            customActions = buildList {
+                                if (index > 0) {
+                                    add(
+                                        CustomAccessibilityAction(moveUpLabel) {
+                                            onMoveExercise(item.id, -1)
+                                            true
+                                        },
+                                    )
+                                }
+                                if (index < workout.exercises.lastIndex) {
+                                    add(
+                                        CustomAccessibilityAction(moveDownLabel) {
+                                            onMoveExercise(item.id, 1)
+                                            true
+                                        },
+                                    )
+                                }
+                            }
+                        }
                         .pointerInput(item.id) {
                             detectDragGesturesAfterLongPress(
                                 onDrag = { change, dragAmount ->
@@ -371,14 +425,40 @@ private fun WorkoutExercises(
                                 style = MaterialTheme.typography.bodyLarge,
                                 modifier = Modifier.weight(1f),
                             )
-                            IconAction(
-                                onClick = { menuExercise = item },
-                                iconRes = R.drawable.ic_more_vert,
-                                contentDescription = stringResource(
-                                    R.string.cd_exercise_menu,
-                                    item.name,
-                                ),
-                            )
+                            Box {
+                                IconAction(
+                                    onClick = { menuExercise = item },
+                                    iconRes = R.drawable.ic_more_vert,
+                                    contentDescription = stringResource(
+                                        R.string.cd_exercise_menu,
+                                        item.name,
+                                    ),
+                                )
+                                DropdownMenu(
+                                    expanded = menuExercise?.id == item.id,
+                                    onDismissRequest = { menuExercise = null },
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_edit)) },
+                                        onClick = {
+                                            menuExercise = null
+                                            onEditExercise(item.exerciseId)
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = stringResource(R.string.action_remove),
+                                                color = MaterialTheme.colorScheme.error,
+                                            )
+                                        },
+                                        onClick = {
+                                            menuExercise = null
+                                            onRemoveExercise(item.id)
+                                        },
+                                    )
+                                }
+                            }
                         }
                         if (expandedExerciseId == item.id) {
                             if (item.machineName.isNotBlank()) {
@@ -400,31 +480,6 @@ private fun WorkoutExercises(
         }
     }
 
-    menuExercise?.let { item ->
-        AlertDialog(
-            onDismissRequest = { menuExercise = null },
-            title = { Text(item.name) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextAction(
-                        onClick = {
-                            menuExercise = null
-                            onEditExercise(item.exerciseId)
-                        },
-                    ) { Text(stringResource(R.string.action_edit)) }
-                    TextAction(
-                        onClick = {
-                            menuExercise = null
-                            onRemoveExercise(item.id)
-                        },
-                    ) { Text(stringResource(R.string.action_remove)) }
-                }
-            },
-            confirmButton = {
-                TextAction(onClick = { menuExercise = null }) { Text(stringResource(R.string.action_close)) }
-            },
-        )
-    }
 }
 
 private fun today(): String =

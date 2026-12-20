@@ -111,6 +111,7 @@ class DataScreenTest {
         setContent(isBusy = true, pendingImportTotal = null)
 
         composeRule.onNodeWithTag("data_progress").assertIsDisplayed()
+        composeRule.onNodeWithText("Выполняется операция с файлом…").assertIsDisplayed()
     }
 
     @Test
