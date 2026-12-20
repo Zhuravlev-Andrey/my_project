@@ -168,6 +168,10 @@ Hotfix change `28-fix-session-lifecycle-and-ruleless-sets` (R-103) архиви�
 - 2026-12-20 — change `31-finish-workout-confirmation` (R-106) выполнен и архивирован: верхняя
   кнопка «Завершить тренировку» без дублирования нижней, диалог подтверждения для всех кнопок
   завершения сессии; JVM 191, instrumented 204 на API 37 — 0 падений.
+- 2026-12-20 — `./gradlew assembleRelease` выполнен: обновлённый подписанный
+  `app/build/outputs/apk/release/app-release.apk` (`versionCode 4`, `versionName "1.1.0"`),
+  SHA-256 `5ab8ad4643aaef276ae1d0168ef4301954ff5c4aa7a20e14e479796ed0dcb1a7`, включает changes
+  `29-machine-photo` и `31-finish-workout-confirmation`; готов для установки владельцем.
 
 ## Следующие шаги
 
