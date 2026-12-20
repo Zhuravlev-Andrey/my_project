@@ -23,19 +23,19 @@ Q-37…Q-41 — после MVP.
 
 Завершённые changes архивированы в `openspec/changes/archive/`; последние —
 `28-fix-session-lifecycle-and-ruleless-sets` (R-103), `29-machine-photo` (R-104),
-`30-fix-machine-form-creation-and-keyboard` (R-105), `31-finish-workout-confirmation` (R-106) и
-`32-post-release-fixes` (R-107). Детали, проверки и решения — в архиве и
+`30-fix-machine-form-creation-and-keyboard` (R-105), `31-finish-workout-confirmation` (R-106),
+`32-post-release-fixes` (R-107) и `33-fix-release-r8-startup` (R-108). Детали, проверки и решения — в архиве и
 `docs/product/decisions.md`.
 
 ## Фокус
 
-- Архивированы changes `21-refine-session-and-forms` … `32-post-release-fixes`
-  (R-95…R-107); детали, проверки и решения — в `openspec/changes/archive/` и
+- Архивированы changes `21-refine-session-and-forms` … `33-fix-release-r8-startup`
+  (R-95…R-108); детали, проверки и решения — в `openspec/changes/archive/` и
   `docs/product/decisions.md`.
 - Наблюдение за MVP-релизом 1.0/1.1.0 (`versionCode 1…4`, окно 2026-12-18…2026-12-21):
   фиксировать замечания и инциденты в разделе мониторинга; блокирующие дефекты закрывать
-  hotfix-change-ом с повышенным `versionCode`; текущая сборка — `versionCode 5`, `versionName
-  "1.1.1"` (change `32`).
+  hotfix-change-ом с повышенным `versionCode`; текущая сборка — `versionCode 6`, `versionName
+  "1.1.2"` (hotfix `33`).
 - По необходимости выполнить оставшиеся ручные проверки из известных проблем (API 24, живой
   TalkBack, замер прокрутки на реальном устройстве, ввод ступеней при открытой клавиатуре); при
   подтверждённой проблеме производительности — отдельный change по baseline profile.
@@ -45,7 +45,7 @@ Q-37…Q-41 — после MVP.
 
 - MVP реализован; этапы 0–8 закрыты (статусы — `docs/state/roadmap.md`). Релиз 1.0 выпущен
   2026-12-18; этап 9 «Запуск» в работе.
-- Решения владельца R-01…R-107 — в `docs/product/decisions.md`; открытых вопросов уровня MVP нет,
+- Решения владельца R-01…R-108 — в `docs/product/decisions.md`; открытых вопросов уровня MVP нет,
   Q-37…Q-41 перенесены после MVP (`docs/state/open-questions.md`). Открытых расхождений,
   блокирующих этап, нет; реестр — `docs/state/conflicts.md`.
 - 23 user stories (`docs/product/user-stories.md`), 7 областей спек OpenSpec (`catalog`,
@@ -164,8 +164,18 @@ Q-37…Q-41 — после MVP.
   `docs/state/testing-report.md` и `openspec/changes/archive/2026-12-20-32-post-release-fixes/`.
 - 2026-12-20 — `./gradlew assembleRelease` выполнен: обновлённый подписанный
   `app/build/outputs/apk/release/app-release.apk` (`versionCode 5`, `versionName "1.1.1"`),
-  SHA-256 `14d1782b5eb0904587264d03e680a6fc62e2dd8b22d10022e003037473054f4e`; готов для установки
-  владельцем.
+  SHA-256 `14d1782b5eb0904587264d03e680a6fc62e2dd8b22d10022e003037473054f4e`; при проверке
+  владельцем не запустился (дефект ниже).
+- 2026-12-20 — release APK 1.1.1 не открывался на телефоне: на эмуляторе API 37 воспроизведено
+  падение `InitializationProvider` с `IllegalAccessError` из-за частичной R8
+  `packageScope`-оптимизации Kotlin collections. Hotfix change `33-fix-release-r8-startup` (R-108,
+  C-26) выполнен и архивирован: `packageScope` убран, release использует полную оптимизацию R8;
+  `versionCode 6`, `versionName "1.1.2"`; холодный запуск на эмуляторе API 37 — стартовый экран
+  открывается, `FATAL EXCEPTION` нет; JVM 196, 0 падений, документационные проверки — успех.
+- 2026-12-20 — `./gradlew assembleRelease` выполнен: подписанный
+  `app/build/outputs/apk/release/app-release.apk` (`versionCode 6`, `versionName "1.1.2"`),
+  SHA-256 `58603e6f427e24de83bfeeacf3a60f20c5433c6e90ec8bea29582ae323a7f941`; проверен холодным
+  запуском на эмуляторе API 37, готов для установки владельцем.
 
 ## Следующие шаги
 

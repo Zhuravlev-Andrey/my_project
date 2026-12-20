@@ -230,6 +230,28 @@ E2E-тесты используют `AppNavHost`, реальные репози�
   скрытие нижней навигации при вводе, фото в списке, модальное окно рекомендации) — за
   владельцем (R-100); автоматические проверки пройдены.
 
+## Hotfix change `33-fix-release-r8-startup` (2026-12-20)
+
+- Симптом: владелец установил release APK 1.1.1 на телефон, приложение не открывалось. На
+  эмуляторе API 37 воспроизведено падение при старте в `androidx.startup.InitializationProvider`
+  (`ProcessLifecycleInitializer`): `java.lang.IllegalAccessError: Class kotlin.collections.h
+  extended by class nl is inaccessible`.
+- Причина: частичная R8-оптимизация `optimization.packageScope = setOf("androidx.**", "kotlin.**",
+  "kotlinx.**")` объединила файловые фасады Kotlin collections и оставила наследника вне пакета
+  `kotlin.collections`, из-за чего он потерял доступ к package-private суперклассу.
+- Исправление: из release `optimization` убран `packageScope`, оставлена полная оптимизация R8
+  (`optimization.enable = true`); версия поднята до `versionCode 6`, `versionName "1.1.2"`.
+- `./gradlew assembleRelease` — успех; `adb install -r` поверх установленной версии — успех;
+  холодный запуск на эмуляторе API 37 (`am force-stop` → `am start -W ...MainActivity`) —
+  `LaunchState: COLD`, `MainActivity` в `topResumedActivity`, процесс жив, в logcat нет
+  `FATAL EXCEPTION`/`IllegalAccessError`.
+- `./gradlew test lintDebug compileDebugAndroidTestKotlin` — успех (JVM 196, 0 падений);
+  `python3 scripts/check_docs.py`, `python3 scripts/check_ui_strings.py`,
+  `openspec validate 33-fix-release-r8-startup --strict --no-interactive` — успех.
+- APK: `app/build/outputs/apk/release/app-release.apk` (`versionCode 6`, `versionName "1.1.2"`),
+  SHA-256 `58603e6f427e24de83bfeeacf3a60f20c5433c6e90ec8bea29582ae323a7f941`.
+- Проверка запуска на реальном телефоне владельца остаётся за владельцем.
+
 ## Матрица ручной проверки
 
 | Проверка | Условия | Результат |

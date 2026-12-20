@@ -71,15 +71,18 @@ com.example.myapplication
 
 ## Сборка и release
 
-- Release включает R8 (`optimization.enable = true`) с `packageScope` для
-  `androidx.**`, `kotlin.**`, `kotlinx.**`.
+- Release включает полную оптимизацию R8 (`optimization.enable = true`) без частичного
+  `packageScope`: частичная `packageScope`-оптимизация объединяла файловые фасады Kotlin
+  collections и вызывала `IllegalAccessError` при запуске release APK (R-108, change `33`).
 - Keep-правила — в `app/src/main/keepRules/*.keep`, не в `proguard-rules.pro`.
-- Release с R8 и `lintVital` проверен на этапе 7 (`./gradlew assembleRelease`); при добавлении
-  kotlinx.serialization/Room-правил перепроверять release.
-- Текущая версия в `app/build.gradle.kts`: `versionCode = 5`, `versionName = "1.1.1"` (change
-  `32`; до этого — `versionCode = 4`, `"1.1.0"` в changes `29` и `31`; `versionCode = 3`,
-  `"1.0.2"` в change `30`; `versionCode = 2`, `"1.0.1"` в change `28`; релиз MVP 1.0 был
-  `versionCode = 1`, `versionName = "1.0"`).
+- Release с R8 и `lintVital` проверяется на этапе 7 (`./gradlew assembleRelease`); после установки
+  release APK проверяется холодный запуск на эмуляторе/устройстве (`adb install -r`, запуск
+  `MainActivity`, отсутствие `FATAL EXCEPTION`, активный экран); при добавлении
+  kotlinx.serialization/Room-правил или изменении R8-настроек перепроверять release.
+- Текущая версия в `app/build.gradle.kts`: `versionCode = 6`, `versionName = "1.1.2"` (hotfix
+  change `33`; до этого — `versionCode = 5`, `"1.1.1"` в change `32`; `versionCode = 4`,
+  `"1.1.0"` в changes `29` и `31`; `versionCode = 3`, `"1.0.2"` в change `30`; `versionCode = 2`,
+  `"1.0.1"` в change `28`; релиз MVP 1.0 был `versionCode = 1`, `versionName = "1.0"`).
   Правило: перед каждой
   загрузкой в Google Play `versionCode` увеличивается на 1 (монотонно), `versionName` —
   человекочитаемая версия (`1.0`, `1.0.1`, `1.1`); `applicationId` после первой публикации не
