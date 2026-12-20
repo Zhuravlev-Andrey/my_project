@@ -1,5 +1,10 @@
 package com.example.myapplication.ui.catalog
 
+import android.content.Context
+import android.content.res.Configuration
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -11,7 +16,9 @@ import com.example.myapplication.domain.catalog.ProgressionRuleSummary
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.history.HistorySet
 import com.example.myapplication.domain.model.SetKind
+import androidx.test.core.app.ApplicationProvider
 import com.example.myapplication.ui.theme.MyApplicationTheme
+import java.util.Locale
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -20,36 +27,51 @@ class ExerciseDetailScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private fun ruContext(): Context {
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        val config = Configuration(base.resources.configuration).apply {
+            setLocale(Locale.forLanguageTag("ru"))
+        }
+        return base.createConfigurationContext(config)
+    }
+
+    private fun setContentWithRu(content: @Composable () -> Unit) {
+        val context = ruContext()
+        composeRule.setContent {
+            CompositionLocalProvider(LocalContext provides context) {
+                MyApplicationTheme { content() }
+            }
+        }
+    }
+
     private fun setContent(
         isNew: Boolean,
         history: List<ExerciseHistoryEntry> = emptyList(),
         onDelete: () -> Unit = {},
     ) {
-        composeRule.setContent {
-            MyApplicationTheme {
-                ExerciseDetailScreen(
-                    isNew = isNew,
-                    form = ExerciseFormState(
-                        name = "Жим лёжа",
-                        restSeconds = "120",
-                        machineId = 1,
-                        progressionRuleId = null,
-                    ),
-                    machines = listOf(Machine(1, "Жим Смита", 7.0, null)),
-                    rules = emptyList(),
-                    history = history,
-                    message = null,
-                    onMessageShown = {},
-                    onBack = {},
-                    onNameChange = {},
-                    onTechniqueChange = {},
-                    onRestSecondsChange = {},
-                    onMachineChange = {},
-                    onRuleChange = {},
-                    onSave = {},
-                    onDelete = onDelete,
-                )
-            }
+        setContentWithRu {
+            ExerciseDetailScreen(
+                isNew = isNew,
+                form = ExerciseFormState(
+                    name = "Жим лёжа",
+                    restSeconds = "120",
+                    machineId = 1,
+                    progressionRuleId = null,
+                ),
+                machines = listOf(Machine(1, "Жим Смита", 7.0, null)),
+                rules = emptyList(),
+                history = history,
+                message = null,
+                onMessageShown = {},
+                onBack = {},
+                onNameChange = {},
+                onTechniqueChange = {},
+                onRestSecondsChange = {},
+                onMachineChange = {},
+                onRuleChange = {},
+                onSave = {},
+                onDelete = onDelete,
+            )
         }
     }
 
@@ -132,35 +154,33 @@ class ExerciseDetailScreenTest {
             ),
         )
 
-        composeRule.setContent {
-            MyApplicationTheme {
-                ExerciseDetailScreen(
-                    isNew = false,
-                    form = ExerciseFormState(
-                        name = "Жим лёжа",
-                        restSeconds = "120",
-                        machineId = 1,
-                        progressionRuleId = 1,
-                    ),
-                    machines = listOf(Machine(1, "Жим Смита", 7.0, null)),
-                    rules = listOf(rule),
-                    message = null,
-                    onMessageShown = {},
-                    onBack = {},
-                    onNameChange = {},
-                    onTechniqueChange = {},
-                    onRestSecondsChange = {},
-                    onMachineChange = {},
-                    onRuleChange = {},
-                    onSave = {},
-                    onDelete = {},
-                )
-            }
+        setContentWithRu {
+            ExerciseDetailScreen(
+                isNew = false,
+                form = ExerciseFormState(
+                    name = "Жим лёжа",
+                    restSeconds = "120",
+                    machineId = 1,
+                    progressionRuleId = 1,
+                ),
+                machines = listOf(Machine(1, "Жим Смита", 7.0, null)),
+                rules = listOf(rule),
+                message = null,
+                onMessageShown = {},
+                onBack = {},
+                onNameChange = {},
+                onTechniqueChange = {},
+                onRestSecondsChange = {},
+                onMachineChange = {},
+                onRuleChange = {},
+                onSave = {},
+                onDelete = {},
+            )
         }
 
         composeRule.onNodeWithText("Жим лёжа").assertIsDisplayed()
         composeRule.onNodeWithText("Жим Смита").assertIsDisplayed()
-        composeRule.onNodeWithText("Подходов: 2, успехов: 2").assertIsDisplayed()
+        composeRule.onNodeWithText("2 подхода, успехов: 2").assertIsDisplayed()
         composeRule.onNodeWithText("1. 70 % · 8 повторов · обязательный").assertIsDisplayed()
     }
 
@@ -176,31 +196,29 @@ class ExerciseDetailScreenTest {
             ),
         )
 
-        composeRule.setContent {
-            MyApplicationTheme {
-                ExerciseDetailScreen(
-                    isNew = false,
-                    form = ExerciseFormState(
-                        name = "Жим лёжа",
-                        restSeconds = "120",
-                        machineId = 1,
-                        progressionRuleId = 1,
-                    ),
-                    machines = listOf(Machine(1, "Жим Смита", 7.0, null)),
-                    rules = listOf(rule),
-                    weightOptions = emptyList(),
-                    message = null,
-                    onMessageShown = {},
-                    onBack = {},
-                    onNameChange = {},
-                    onTechniqueChange = {},
-                    onRestSecondsChange = {},
-                    onMachineChange = {},
-                    onRuleChange = {},
-                    onSave = {},
-                    onDelete = {},
-                )
-            }
+        setContentWithRu {
+            ExerciseDetailScreen(
+                isNew = false,
+                form = ExerciseFormState(
+                    name = "Жим лёжа",
+                    restSeconds = "120",
+                    machineId = 1,
+                    progressionRuleId = 1,
+                ),
+                machines = listOf(Machine(1, "Жим Смита", 7.0, null)),
+                rules = listOf(rule),
+                weightOptions = emptyList(),
+                message = null,
+                onMessageShown = {},
+                onBack = {},
+                onNameChange = {},
+                onTechniqueChange = {},
+                onRestSecondsChange = {},
+                onMachineChange = {},
+                onRuleChange = {},
+                onSave = {},
+                onDelete = {},
+            )
         }
 
         composeRule.onNodeWithText(

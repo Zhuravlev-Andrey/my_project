@@ -52,17 +52,20 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.myapplication.R
 import com.example.myapplication.domain.catalog.Exercise
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
+import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.domain.progression.WeightRecommendation
 import com.example.myapplication.domain.workout.RuleRowView
 import com.example.myapplication.domain.workout.SessionExerciseView
@@ -77,6 +80,7 @@ import com.example.myapplication.ui.components.StatusBadgeKind
 import com.example.myapplication.ui.components.TextAction
 import com.example.myapplication.ui.components.toBadgeKind
 import com.example.myapplication.ui.history.ExerciseHistorySection
+import com.example.myapplication.ui.theme.MyApplicationTheme
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -155,7 +159,7 @@ fun WorkoutSessionScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             AppTopBar(
-                title = uiState.session?.workoutName ?: "Тренировка",
+                title = uiState.session?.workoutName ?: stringResource(R.string.title_workout),
                 onBack = onBack,
             )
         },
@@ -163,7 +167,11 @@ fun WorkoutSessionScreen(
     ) { innerPadding ->
         if (session == null) {
             Text(
-                text = if (uiState.loading) "Загрузка…" else "Сессия не найдена",
+                text = if (uiState.loading) {
+                    stringResource(R.string.loading)
+                } else {
+                    stringResource(R.string.error_session_not_found)
+                },
                 modifier = Modifier.padding(innerPadding).padding(24.dp),
             )
         } else {
@@ -187,7 +195,7 @@ fun WorkoutSessionScreen(
                     }
                     if (sessionExercises.isEmpty()) {
                         Text(
-                            text = "В тренировке нет упражнений",
+                            text = stringResource(R.string.empty_session_exercises),
                             modifier = Modifier.padding(24.dp),
                         )
                     } else {
@@ -220,7 +228,7 @@ fun WorkoutSessionScreen(
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Text(
-                                    text = "Упражнение ${page + 1} из ${sessionExercises.size}",
+                                    text = stringResource(R.string.session_exercise_counter, page + 1, sessionExercises.size),
                                     style = MaterialTheme.typography.labelLarge,
                                 )
                                 ExerciseCard(
@@ -291,12 +299,12 @@ private fun MaxWeightActions(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (hasMax) {
-            TextAction(onClick = onCancel) { Text("Отмена") }
+            TextAction(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) }
         }
         PrimaryButton(
             onClick = onSave,
             modifier = Modifier.testTag("exercise_max_save"),
-        ) { Text("Сохранить") }
+        ) { Text(stringResource(R.string.action_save)) }
     }
 }
 
@@ -318,10 +326,10 @@ private fun RestTimerBanner(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Отдых: $remainingSeconds с",
+                text = stringResource(R.string.session_rest_banner, remainingSeconds),
                 style = MaterialTheme.typography.titleMedium,
             )
-            TextAction(onClick = onStopRest) { Text("Пропустить отдых") }
+            TextAction(onClick = onStopRest) { Text(stringResource(R.string.session_skip_rest)) }
         }
     }
 }
@@ -365,14 +373,14 @@ private fun RestTimerModal(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        text = "Отдых",
+                        text = stringResource(R.string.session_rest_title),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
-                        text = "$remainingSeconds с",
+                        text = stringResource(R.string.session_rest_seconds, remainingSeconds),
                         style = MaterialTheme.typography.displayLarge,
                     )
-                    TextAction(onClick = onStopRest) { Text("Пропустить отдых") }
+                    TextAction(onClick = onStopRest) { Text(stringResource(R.string.session_skip_rest)) }
                 }
             }
         }
@@ -408,6 +416,7 @@ private fun ExerciseCard(
     var editingRowNumber by remember(exercise.id) { mutableStateOf<Int?>(null) }
     var menuRow by remember(exercise.id) { mutableStateOf<RowState?>(null) }
     val focusManager = LocalFocusManager.current
+    val maxWeightError = stringResource(R.string.error_max_weight_positive)
 
     LaunchedEffect(exercise.description) {
         if (description == savedDescription) {
@@ -447,12 +456,17 @@ private fun ExerciseCard(
                 )
             }
             exercise.ruleName?.let { name ->
-                Text("Правило: $name", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.exercise_rule_label, name),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
             if (exercise.baseWeightKg > 0.0 && exercise.hasWeightGrid) {
                 Text(
-                    "У тренажёра базовый вес ${formatWeight(exercise.baseWeightKg)} кг; " +
-                        "в расчёте веса не участвует",
+                    stringResource(
+                        R.string.session_base_weight_hint,
+                        formatWeight(exercise.baseWeightKg),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -465,7 +479,10 @@ private fun ExerciseCard(
             }
             if (exercise.pastWeights.isNotEmpty()) {
                 Text(
-                    "Прошлые веса: " + exercise.pastWeights.joinToString { formatWeight(it) },
+                    stringResource(
+                        R.string.session_past_weights,
+                        exercise.pastWeights.joinToString { formatWeight(it) },
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -489,13 +506,13 @@ private fun ExerciseCard(
                     val onSaveMaxClick = {
                         val value = parseMaxInput(maxInput)
                         val error = if (value == null) {
-                            "Введите максимальный вес больше 0"
+                            maxWeightError
                         } else {
                             com.example.myapplication.domain.workout.ExerciseMaxPolicy
                                 .validateWeight(value)
                         }
                         if (error != null || value == null) {
-                            maxError = error ?: "Введите максимальный вес больше 0"
+                            maxError = error ?: maxWeightError
                         } else {
                             maxError = null
                             editingMax = false
@@ -513,7 +530,7 @@ private fun ExerciseCard(
                                     maxInput = it
                                     maxError = null
                                 },
-                                label = { Text("Максимальный вес, кг") },
+                                label = { Text(stringResource(R.string.session_max_weight_label)) },
                                 keyboardOptions = KeyboardOptions(
                                     keyboardType = KeyboardType.Decimal,
                                 ),
@@ -545,7 +562,7 @@ private fun ExerciseCard(
                                         maxInput = it
                                         maxError = null
                                     },
-                                    label = { Text("Максимальный вес, кг") },
+                                    label = { Text(stringResource(R.string.session_max_weight_label)) },
                                     keyboardOptions = KeyboardOptions(
                                         keyboardType = KeyboardType.Decimal,
                                     ),
@@ -577,7 +594,7 @@ private fun ExerciseCard(
                             maxError = null
                             editingMax = true
                         },
-                    ) { Text("Изменить максимальный вес") }
+                    ) { Text(stringResource(R.string.action_change_max_weight)) }
                 }
             }
             rows.forEach { row ->
@@ -606,7 +623,9 @@ private fun ExerciseCard(
                 )
             }
             if (!locked) {
-                TextAction(onClick = { onAddSet(exercise.id) }) { Text("Добавить подход") }
+                TextAction(onClick = { onAddSet(exercise.id) }) {
+                    Text(stringResource(R.string.session_add_set))
+                }
             }
             if (!sessionFinished || locked) {
                 Column(
@@ -621,7 +640,7 @@ private fun ExerciseCard(
                             },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("Завершить упражнение")
+                            Text(stringResource(R.string.session_complete_exercise))
                         }
                     } else {
                         exerciseBadgeKind(exercise)?.let { kind ->
@@ -644,14 +663,14 @@ private fun ExerciseCard(
                                 onClick = onAddExercise,
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Text("Добавить упражнение")
+                                Text(stringResource(R.string.session_add_exercise))
                             }
                             if (!locked) {
                                 SecondaryButton(
                                     onClick = { onSkipExercise(exercise.id) },
                                     modifier = Modifier.weight(1f),
                                 ) {
-                                    Text("Пропустить упражнение")
+                                    Text(stringResource(R.string.session_skip_exercise))
                                 }
                             }
                         }
@@ -661,7 +680,7 @@ private fun ExerciseCard(
             OutlinedTextField(
                 value = description,
                 onValueChange = { description = it },
-                label = { Text("Добавить описание к упражнению") },
+                label = { Text(stringResource(R.string.session_description_label)) },
                 enabled = !sessionFinished,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(
@@ -689,7 +708,7 @@ private fun ExerciseCard(
     menuRow?.let { row ->
         AlertDialog(
             onDismissRequest = { menuRow = null },
-            title = { Text("Подход ${row.ruleRow.setNumber}") },
+            title = { Text(stringResource(R.string.session_set_title, row.ruleRow.setNumber)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextAction(
@@ -697,7 +716,7 @@ private fun ExerciseCard(
                             menuRow = null
                             editingRowNumber = row.ruleRow.setNumber
                         },
-                    ) { Text("Изменить/Обновить") }
+                    ) { Text(stringResource(R.string.action_edit_or_update)) }
                     TextAction(
                         onClick = {
                             menuRow = null
@@ -707,11 +726,11 @@ private fun ExerciseCard(
                                 row.ruleRow.id.takeIf { it != 0L },
                             )
                         },
-                    ) { Text("Удалить") }
+                    ) { Text(stringResource(R.string.action_delete)) }
                 }
             },
             confirmButton = {
-                TextAction(onClick = { menuRow = null }) { Text("Закрыть") }
+                TextAction(onClick = { menuRow = null }) { Text(stringResource(R.string.action_close)) }
             },
         )
     }
@@ -739,33 +758,48 @@ private fun RecommendationBanner(
             when (recommendation) {
                 is WeightRecommendation.Raise -> {
                     Text(
-                        "Следующий максимальный вес: " +
-                            "${formatWeight(recommendation.recommendedMaxKg)} кг " +
-                            "вместо ${formatWeight(recommendation.currentMaxKg)} кг.",
+                        stringResource(
+                            R.string.session_recommendation_raise,
+                            formatWeight(recommendation.recommendedMaxKg),
+                            formatWeight(recommendation.currentMaxKg),
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        "Успехов подряд: ${recommendation.successes}.",
+                        stringResource(
+                            R.string.session_recommendation_successes,
+                            recommendation.successes,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
 
                 is WeightRecommendation.Lower -> {
+                    val targetReps = pluralStringResource(
+                        R.plurals.rep_count,
+                        recommendation.targetReps,
+                        recommendation.targetReps,
+                    )
                     Text(
-                        "Снизить максимальный вес до " +
-                            "${formatWeight(recommendation.recommendedMaxKg)} кг?",
+                        stringResource(
+                            R.string.session_recommendation_lower,
+                            formatWeight(recommendation.recommendedMaxKg),
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        "Обязательный подход не выполнен: " +
-                            "${recommendation.failedReps} из ${recommendation.targetReps} повторов.",
+                        stringResource(
+                            R.string.session_recommendation_lower_reason,
+                            recommendation.failedReps,
+                            targetReps,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextAction(onClick = onApply) { Text("Применить") }
-                TextAction(onClick = onReject) { Text("Отклонить") }
+                TextAction(onClick = onApply) { Text(stringResource(R.string.action_apply)) }
+                TextAction(onClick = onReject) { Text(stringResource(R.string.action_reject)) }
             }
         }
     }
@@ -837,8 +871,12 @@ private fun SetRowEditor(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            text = "Подход ${row.ruleRow.setNumber}: " +
-                "${formatWeight(row.ruleRow.percent)}% · ${row.ruleRow.reps}",
+            text = stringResource(
+                R.string.session_set_row_label,
+                row.ruleRow.setNumber,
+                formatWeight(row.ruleRow.percent),
+                row.ruleRow.reps,
+            ),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.testTag("set_row_label_${row.ruleRow.setNumber}"),
         )
@@ -849,7 +887,7 @@ private fun SetRowEditor(
             OutlinedTextField(
                 value = weight,
                 onValueChange = { weight = it },
-                label = { Text("Вес, кг") },
+                label = { Text(stringResource(R.string.label_weight_kg)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 enabled = fieldsEnabled,
@@ -858,7 +896,7 @@ private fun SetRowEditor(
             OutlinedTextField(
                 value = reps,
                 onValueChange = { reps = it },
-                label = { Text("Повторы") },
+                label = { Text(stringResource(R.string.label_reps)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 enabled = fieldsEnabled,
@@ -874,7 +912,7 @@ private fun SetRowEditor(
                         }
                     },
                     modifier = Modifier.testTag("set_save_${row.ruleRow.setNumber}"),
-                ) { Text("Сохранить") }
+                ) { Text(stringResource(R.string.action_save)) }
             }
         }
     }
@@ -901,9 +939,9 @@ private fun AddExerciseDialog(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Добавить упражнение", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.title_add_exercise), style = MaterialTheme.typography.titleLarge)
             if (exercises.isEmpty()) {
-                Text("В справочнике пока нет упражнений")
+                Text(stringResource(R.string.empty_exercise_picker_short))
             } else {
                 LazyColumn(
                     modifier = Modifier
@@ -922,7 +960,7 @@ private fun AddExerciseDialog(
             TextAction(
                 onClick = onDismiss,
                 modifier = Modifier.align(Alignment.End),
-            ) { Text("Отмена") }
+            ) { Text(stringResource(R.string.action_cancel)) }
         }
     }
 }
@@ -935,14 +973,14 @@ private fun BodyWeightDialog(
     var value by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = { },
-        title = { Text("Вес тела") },
+        title = { Text(stringResource(R.string.title_body_weight)) },
         text = {
             Column {
-                Text("Записать вес тела после тренировки?")
+                Text(stringResource(R.string.session_body_weight_question))
                 OutlinedTextField(
                     value = value,
                     onValueChange = { value = it },
-                    label = { Text("Вес, кг") },
+                    label = { Text(stringResource(R.string.label_weight_kg)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.testTag("body_weight_input"),
@@ -954,13 +992,13 @@ private fun BodyWeightDialog(
                 onClick = { value.toDoubleOrNull()?.let(onSave) },
                 enabled = value.toDoubleOrNull() != null,
                 modifier = Modifier.testTag("body_weight_save"),
-            ) { Text("Сохранить") }
+            ) { Text(stringResource(R.string.action_save)) }
         },
         dismissButton = {
             TextAction(
                 onClick = onSkip,
                 modifier = Modifier.testTag("body_weight_skip"),
-            ) { Text("Пропустить") }
+            ) { Text(stringResource(R.string.action_skip)) }
         },
     )
 }
@@ -971,4 +1009,58 @@ private fun parseMaxInput(raw: String): Double? =
 private fun formatWeight(value: Double): String {
     val rounded = kotlin.math.round(value * 10.0) / 10.0
     return if (rounded % 1.0 == 0.0) rounded.toInt().toString() else rounded.toString()
+}
+
+@Preview(showBackground = true, widthDp = 360)
+@Composable
+private fun ExerciseCardPreview() {
+    MyApplicationTheme {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            ExerciseCard(
+                exercise = SessionExerciseView(
+                    id = 1,
+                    exerciseId = 1,
+                    name = "Exercise",
+                    position = 1,
+                    description = "",
+                    status = null,
+                    skipped = false,
+                    restSeconds = 60,
+                    machineId = 1,
+                    baseWeightKg = 0.0,
+                    maxWeightKg = 40.0,
+                    ruleName = "Base rule",
+                    ruleRows = listOf(
+                        RuleRowView(
+                            id = 1,
+                            setNumber = 1,
+                            percent = 70.0,
+                            reps = 8,
+                            kind = SetKind.CALCULATED,
+                            plannedWeightKg = 30.0,
+                        ),
+                    ),
+                    sets = emptyList(),
+                    pastWeights = emptyList(),
+                    hasWeightGrid = true,
+                ),
+                sessionFinished = false,
+                history = emptyList(),
+                recommendation = null,
+                onSaveSet = { _, _, _, _, _ -> },
+                onSaveMax = { _, _ -> },
+                onAddSet = {},
+                onDeleteSet = { _, _, _ -> },
+                onCompleteExercise = { _, _ -> },
+                onSkipExercise = {},
+                onAddExercise = {},
+                onUpdateDescription = { _, _ -> },
+                onApplyRecommendation = {},
+                onRejectRecommendation = {},
+            )
+        }
+    }
 }

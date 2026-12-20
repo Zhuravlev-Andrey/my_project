@@ -3,6 +3,8 @@ package com.example.myapplication.support
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.unit.Dp
@@ -38,4 +40,24 @@ fun ComposeTestRule.assertAccessibleClickTargets(minSize: Dp = 48.dp) {
             }
         }
     }
+}
+
+
+fun ComposeTestRule.assertAllContentDescriptionsNonBlank() {
+    val nodes = onAllNodes(
+        SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription),
+        useUnmergedTree = true,
+    ).fetchSemanticsNodes()
+    nodes.forEach { node ->
+        val descriptions = node.config
+            .getOrNull(SemanticsProperties.ContentDescription)
+            .orEmpty()
+        assertTrue("Пустой contentDescription: ${node.config}", descriptions.all { it.isNotBlank() })
+    }
+}
+
+fun ComposeTestRule.assertNoContentDescriptionNodes() {
+    val count = onAllNodes(hasContentDescription("", substring = true), useUnmergedTree = true)
+        .fetchSemanticsNodes().size
+    assertTrue("Ожидались только декоративные иконки без озвучивания, найдено: $count", count == 0)
 }

@@ -1,7 +1,10 @@
 package com.example.myapplication.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
@@ -11,11 +14,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.R
+import com.example.myapplication.ui.theme.MyApplicationTheme
 
 @Composable
 fun PrimaryButton(
@@ -123,5 +131,30 @@ fun AddFab(
             contentDescription = contentDescription,
             modifier = Modifier.size(24.dp),
         )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ButtonsPreview() {
+    MyApplicationTheme {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PrimaryButton(onClick = {}) { Text(stringResource(R.string.workout_start)) }
+            SecondaryButton(onClick = {}) { Text(stringResource(R.string.workout_add_exercise)) }
+            TextAction(onClick = {}) { Text(stringResource(R.string.action_cancel)) }
+            DestructiveButton(onClick = {}) { Text(stringResource(R.string.action_delete)) }
+            IconAction(
+                onClick = {},
+                iconRes = R.drawable.ic_more_vert,
+                contentDescription = stringResource(R.string.cd_workout_menu),
+            )
+            AddFab(
+                onClick = {},
+                contentDescription = stringResource(R.string.cd_create_workout),
+            )
+        }
     }
 }

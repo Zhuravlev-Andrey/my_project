@@ -24,9 +24,11 @@ Q-37…Q-41 — после MVP.
 `22-progress-body-weight-tab` (`openspec/changes/archive/2026-12-20-22-progress-body-weight-tab/`)
 и `23-delete-history-and-reset-progress`
 (`openspec/changes/archive/2026-12-20-23-delete-history-and-reset-progress/`). Архивирован change
-`24-json-export-import` (`openspec/changes/archive/2026-12-20-24-json-export-import/`);
-предложения `25`–`27` находятся в `openspec/changes/`. Завершённые change-и — в
-`openspec/changes/archive/`; решения — в `docs/product/decisions.md`.
+`24-json-export-import` (`openspec/changes/archive/2026-12-20-24-json-export-import/`).
+Архивирован change `25-ui-strings-and-quality`
+(`openspec/changes/archive/2026-12-20-25-ui-strings-and-quality/`); предложения `26`–`27`
+находятся в `openspec/changes/`. Завершённые change-и — в `openspec/changes/archive/`; решения — в
+`docs/product/decisions.md`.
 
 ## Фокус
 
@@ -46,6 +48,11 @@ Q-37…Q-41 — после MVP.
   одной транзакции с откатом при ошибке; после импорта отметки отклонений рекомендаций
   очищаются (ADR-033); на экране «Данные» — ручные кнопки, индикатор и snackbar; юнит-,
   instrumented- и E2E-тесты проходят; спеки синхронизированы, проверки пройдены.
+- Архивирован change `25-ui-strings-and-quality` (R-100): строки Compose перенесены в
+  `strings.xml`, добавлены `plurals` для подходов/повторов/упражнений/дней; расширены
+  `FontScale200Test`, `AccessibilityAuditTest`, `ThemeContrastTest`; добавлены Compose previews и
+  `scripts/check_ui_strings.py` (хук и CI); ручной TalkBack и API 24 отложены владельцу (R-100);
+  JVM- и instrumented-тесты, lint и проверки документации пройдены.
 - Наблюдение за MVP-релизом 1.0 (`versionCode 1`, `versionName 1.0`, 2026-12-18…2026-12-21):
   фиксировать замечания и инциденты в разделе мониторинга; блокирующие дефекты закрывать
   hotfix-change-ом с повышенным `versionCode`.
@@ -58,7 +65,7 @@ Q-37…Q-41 — после MVP.
 
 - MVP реализован; этапы 0–8 закрыты (статусы — `docs/state/roadmap.md`). Релиз 1.0 выпущен
   2026-12-18; этап 9 «Запуск» в работе.
-- Решения владельца R-01…R-99 — в `docs/product/decisions.md`; открытых вопросов уровня MVP нет,
+- Решения владельца R-01…R-100 — в `docs/product/decisions.md`; открытых вопросов уровня MVP нет,
   Q-37…Q-41 перенесены после MVP (`docs/state/open-questions.md`). Открытых расхождений,
   блокирующих этап, нет; реестр — `docs/state/conflicts.md`.
 - 23 user stories (`docs/product/user-stories.md`), 7 областей спек OpenSpec (`catalog`,
@@ -103,18 +110,18 @@ Q-37…Q-41 — после MVP.
   (ADR-033, R-82); при экспорте не переносится, после импорта очищается, рекомендации пересчитываются.
 - `03-add-workout`: удаление упражнения во время сессии — вне MVP (R-54); замена упражнения
   удалена (R-89, ADR-038).
-- `06-add-app-quality`: часть старых строк интерфейса остаётся захардкоженной в Compose, а не в
-  `strings.xml`; миграция — отдельный техдолг. Иконки вкладок и действий — Material Symbols
-  (`19-design-system-refresh`, R-92).
+- Строки Compose перенесены в `strings.xml`/`plurals` в change `25-ui-strings-and-quality`
+  (R-100); контроль новых литералов — `scripts/check_ui_strings.py`. Иконки вкладок и действий —
+  Material Symbols (`19-design-system-refresh`, R-92).
 - Room+KSP, release-R8 и миграции v1→v6 проверены (`MigrationTest`, `./gradlew assembleRelease` на
   этапе 7); R8-правила для будущих зависимостей перепроверять при их добавлении.
 - Локальный URL прототипа не открывался на телефоне; причина не подтверждена (VPN/сеть/изоляция
   клиентов). На проверку владельца не повлияло.
 - `17-testing-and-quality`: ручная проверка на API 24 не выполнялась — в окружении нет
-  устройства/образа API 24; требуется проверка владельцем перед релизом.
+  устройства/образа API 24; отложенная ручная проверка владельца (R-100, `testing-report.md`).
 - `17-testing-and-quality`: живой аудит TalkBack не запускался; автоматические проверки семантики,
-  целей касания 48 dp и контраста пройдены, ручной обход TalkBack остаётся ручным действием
-  владельца.
+  `contentDescription`, целей касания 48 dp и контраста пройдены; обход TalkBack отложен
+  владельцу (R-100, `testing-report.md`).
 - `17-testing-and-quality`: на эмуляторе API 37 прокрутка списка из 100 тренажёров в release-
   сборке показала janky frames 39,67 % (первый проход) / 35,64 % (после прогрева), 50-й
   перцентиль 36/31 мс, 90-й 61/44 мс; причина не отделена от окружения эмулятора. Нужна проверка

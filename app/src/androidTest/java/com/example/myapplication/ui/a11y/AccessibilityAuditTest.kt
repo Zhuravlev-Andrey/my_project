@@ -1,6 +1,7 @@
 package com.example.myapplication.ui.a11y
 
 import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -9,6 +10,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.example.myapplication.support.TestAppContainer
 import com.example.myapplication.support.assertAccessibleClickTargets
+import com.example.myapplication.support.assertAllContentDescriptionsNonBlank
+import com.example.myapplication.support.assertNoContentDescriptionNodes
 import com.example.myapplication.support.seedWorkoutWithExercise
 import com.example.myapplication.support.waitForNoText
 import com.example.myapplication.support.waitForText
@@ -96,6 +99,21 @@ class AccessibilityAuditTest {
         composeRule.onNodeWithText("Данные").performClick()
         composeRule.waitForText("Все данные хранятся на устройстве.")
         composeRule.assertAccessibleClickTargets()
+    }
+
+    @Test
+    fun iconButtonsHaveDescriptionsAndDecorativeIconsAreNotAnnounced() {
+        runBlocking { testContainer.container.seedWorkoutWithExercise() }
+        setContent()
+
+        composeRule.waitForText("Начать тренировку")
+        composeRule.onNodeWithContentDescription("Создать тренировку").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Меню тренировки").assertIsDisplayed()
+        composeRule.assertAllContentDescriptionsNonBlank()
+
+        composeRule.onNodeWithTag("nav_more").performClick()
+        composeRule.waitForText("Завершённые тренировки")
+        composeRule.assertNoContentDescriptionNodes()
     }
 
     @Test

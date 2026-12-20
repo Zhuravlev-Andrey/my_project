@@ -37,12 +37,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.R
 import com.example.myapplication.data.backup.BackupFileNames
 import com.example.myapplication.di.AppContainer
+import com.example.myapplication.ui.theme.MyApplicationTheme
 import com.example.myapplication.ui.catalog.ExerciseDetailEvent
 import com.example.myapplication.ui.catalog.ExerciseDetailScreen
 import com.example.myapplication.ui.catalog.ExerciseDetailViewModel
@@ -617,6 +619,7 @@ private fun DataRoute(
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val saveFileError = stringResource(R.string.error_save_file)
     var pendingExportUri by remember { mutableStateOf<Uri?>(null) }
 
     val createDocumentLauncher = rememberLauncherForActivityResult(
@@ -649,7 +652,7 @@ private fun DataRoute(
                     val uri = pendingExportUri
                     pendingExportUri = null
                     if (uri == null) {
-                        viewModel.finishExport(false, "Не удалось сохранить файл")
+                        viewModel.finishExport(false, saveFileError)
                     } else {
                         val result = withContext(Dispatchers.IO) {
                             runCatching { container.backupFileStore.write(uri, event.json) }
@@ -942,4 +945,48 @@ private fun ProgressRoute(
         onSelectTab = viewModel::selectTab,
         onSelectPeriod = viewModel::selectPeriod,
     )
+}
+
+@Preview(showBackground = true, widthDp = 360)
+@Composable
+private fun BottomNavigationPreview() {
+    MyApplicationTheme {
+        AppBottomBar {
+            AppNavItem(
+                selected = true,
+                onClick = {},
+                iconRes = R.drawable.ic_exercise,
+                label = stringResource(R.string.nav_today),
+                testTag = "preview_nav_today",
+            )
+            AppNavItem(
+                selected = false,
+                onClick = {},
+                iconRes = R.drawable.ic_self_improvement,
+                label = stringResource(R.string.nav_exercises),
+                testTag = "preview_nav_exercises",
+            )
+            AppNavItem(
+                selected = false,
+                onClick = {},
+                iconRes = R.drawable.ic_construction,
+                label = stringResource(R.string.nav_machines),
+                testTag = "preview_nav_machines",
+            )
+            AppNavItem(
+                selected = false,
+                onClick = {},
+                iconRes = R.drawable.ic_calculate,
+                label = stringResource(R.string.nav_rules),
+                testTag = "preview_nav_rules",
+            )
+            AppNavItem(
+                selected = false,
+                onClick = {},
+                iconRes = R.drawable.ic_more_horiz,
+                label = stringResource(R.string.menu_more),
+                testTag = "preview_nav_more",
+            )
+        }
+    }
 }

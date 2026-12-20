@@ -85,6 +85,11 @@ class ThemeContrastTest {
         assertContrast("tertiaryContainer/tertiary", scheme.tertiary, scheme.tertiaryContainer)
         assertContrast("errorContainer/error", scheme.error, scheme.errorContainer)
         assertContrast(
+            "surfaceContainerHigh/onSurface",
+            scheme.onSurface,
+            scheme.surfaceContainerHigh,
+        )
+        assertContrast(
             "outline/surface",
             scheme.outline,
             scheme.surface,

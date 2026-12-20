@@ -33,6 +33,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -43,6 +44,7 @@ import com.example.myapplication.ui.components.ConfirmDialog
 import com.example.myapplication.ui.components.IconAction
 import com.example.myapplication.ui.components.PrimaryButton
 import com.example.myapplication.ui.components.TextAction
+import com.example.myapplication.ui.theme.MyApplicationTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,11 +82,11 @@ fun MachineDetailScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             AppTopBar(
-                title = if (isNew) "Новый тренажёр" else "Тренажёр",
+                title = stringResource(if (isNew) R.string.title_new_machine else R.string.title_machine),
                 onBack = onBack,
                 actions = {
                     if (!isNew) {
-                        TextAction(onClick = { confirmDelete = true }) { Text("Удалить") }
+                        TextAction(onClick = { confirmDelete = true }) { Text(stringResource(R.string.action_delete)) }
                     }
                 },
             )
@@ -102,7 +104,7 @@ fun MachineDetailScreen(
             OutlinedTextField(
                 value = form.name,
                 onValueChange = onNameChange,
-                label = { Text("Название") },
+                label = { Text(stringResource(R.string.label_name)) },
                 singleLine = true,
                 enabled = !form.isSaving,
                 modifier = Modifier.fillMaxWidth(),
@@ -110,7 +112,7 @@ fun MachineDetailScreen(
             OutlinedTextField(
                 value = form.baseWeight,
                 onValueChange = onBaseWeightChange,
-                label = { Text("Базовый вес, кг (необязательно)") },
+                label = { Text(stringResource(R.string.machine_base_weight_label)) },
                 singleLine = true,
                 enabled = !form.isSaving,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -119,7 +121,7 @@ fun MachineDetailScreen(
             OutlinedTextField(
                 value = form.note,
                 onValueChange = onNoteChange,
-                label = { Text("Заметка") },
+                label = { Text(stringResource(R.string.machine_note_label)) },
                 enabled = !form.isSaving,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -131,21 +133,21 @@ fun MachineDetailScreen(
                 )
             }
             PrimaryButton(onClick = onSave, enabled = !form.isSaving) {
-                Text(if (form.isSaving) "Сохраняем…" else "Сохранить")
+                Text(stringResource(if (form.isSaving) R.string.action_saving else R.string.action_save))
             }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            Text("Сетка весов", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.machine_grid_title), style = MaterialTheme.typography.titleMedium)
 
             if (isNew) {
                 Text(
-                    text = "Сохраните тренажёр, чтобы добавить ступени.",
+                    text = stringResource(R.string.machine_grid_new_hint),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             } else {
                 if (weightOptions.isEmpty()) {
                     Text(
-                        text = "Сетка пуста. Добавьте ступень — без неё расчёт веса недоступен.",
+                        text = stringResource(R.string.machine_grid_empty_hint),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -164,12 +166,12 @@ fun MachineDetailScreen(
                     OutlinedTextField(
                         value = newWeight,
                         onValueChange = onNewWeightChange,
-                        label = { Text("Новая ступень, кг") },
+                        label = { Text(stringResource(R.string.machine_new_step_label)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f).testTag("new_weight_option_field"),
                     )
-                    PrimaryButton(onClick = onAddWeight) { Text("Добавить") }
+                    PrimaryButton(onClick = onAddWeight) { Text(stringResource(R.string.action_add)) }
                 }
                 weightError?.let { error ->
                     Text(
@@ -184,9 +186,9 @@ fun MachineDetailScreen(
 
     if (confirmDelete) {
         ConfirmDialog(
-            title = "Удалить тренажёр?",
-            text = "Тренажёр и его сетка будут удалены.",
-            confirmLabel = "Удалить",
+            title = stringResource(R.string.machine_delete_title),
+            text = stringResource(R.string.machine_delete_text),
+            confirmLabel = stringResource(R.string.action_delete),
             onConfirm = {
                 confirmDelete = false
                 onDeleteMachine()
@@ -215,7 +217,7 @@ private fun WeightOptionRow(
         OutlinedTextField(
             value = value,
             onValueChange = { value = it },
-            label = { Text("Ступень $number") },
+            label = { Text(stringResource(R.string.machine_step_label, number)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Decimal,
@@ -242,6 +244,30 @@ private fun WeightOptionRow(
                 iconRes = R.drawable.ic_delete,
                 contentDescription = stringResource(R.string.cd_delete_weight_step, number),
                 modifier = Modifier.testTag("weight_option_delete_$number"),
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360)
+@Composable
+private fun MachineWeightGridPreview() {
+    MyApplicationTheme {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            WeightOptionRow(
+                option = WeightOption(id = 1, machineId = 1, valueKg = 20.0, position = 1),
+                number = 1,
+                onUpdate = {},
+                onDelete = {},
+            )
+            WeightOptionRow(
+                option = WeightOption(id = 2, machineId = 1, valueKg = 25.0, position = 2),
+                number = 2,
+                onUpdate = {},
+                onDelete = {},
             )
         }
     }

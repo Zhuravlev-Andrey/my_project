@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -84,11 +85,11 @@ fun ExerciseDetailScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             AppTopBar(
-                title = if (isNew) "Новое упражнение" else "Упражнение",
+                title = stringResource(if (isNew) R.string.title_new_exercise else R.string.title_exercise),
                 onBack = onBack,
                 actions = {
                     if (!isNew) {
-                        TextAction(onClick = { confirmDelete = true }) { Text("Удалить") }
+                        TextAction(onClick = { confirmDelete = true }) { Text(stringResource(R.string.action_delete)) }
                     }
                 },
             )
@@ -106,7 +107,7 @@ fun ExerciseDetailScreen(
             OutlinedTextField(
                 value = form.name,
                 onValueChange = onNameChange,
-                label = { Text("Название") },
+                label = { Text(stringResource(R.string.label_name)) },
                 singleLine = true,
                 enabled = !form.isSaving,
                 modifier = Modifier.fillMaxWidth(),
@@ -114,14 +115,14 @@ fun ExerciseDetailScreen(
             OutlinedTextField(
                 value = form.technique,
                 onValueChange = onTechniqueChange,
-                label = { Text("Техника (необязательно)") },
+                label = { Text(stringResource(R.string.exercise_technique_label)) },
                 enabled = !form.isSaving,
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
                 value = form.restSeconds,
                 onValueChange = onRestSecondsChange,
-                label = { Text("Отдых, секунд") },
+                label = { Text(stringResource(R.string.exercise_rest_label)) },
                 singleLine = true,
                 enabled = !form.isSaving,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -146,7 +147,7 @@ fun ExerciseDetailScreen(
                 RuleSummaryCard(selectedRule)
             } else {
                 Text(
-                    text = "Правило не выбрано. Упражнение будет без правила прогрессии.",
+                    text = stringResource(R.string.exercise_no_rule_message),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -168,7 +169,7 @@ fun ExerciseDetailScreen(
             }
 
             PrimaryButton(onClick = onSave, enabled = !form.isSaving) {
-                Text(if (form.isSaving) "Сохраняем…" else "Сохранить")
+                Text(stringResource(if (form.isSaving) R.string.action_saving else R.string.action_save))
             }
 
             if (!isNew) {
@@ -179,10 +180,9 @@ fun ExerciseDetailScreen(
 
     if (confirmDelete) {
         ConfirmDialog(
-            title = "Удалить упражнение?",
-            text = "Упражнение будет удалено из справочника и тренировок. " +
-                "История тренировок сохранится.",
-            confirmLabel = "Удалить",
+            title = stringResource(R.string.exercise_delete_title),
+            text = stringResource(R.string.exercise_delete_text),
+            confirmLabel = stringResource(R.string.action_delete),
             onConfirm = {
                 confirmDelete = false
                 onDelete()
@@ -207,11 +207,11 @@ private fun MachineSelector(
         onExpandedChange = { if (enabled) expanded = it },
     ) {
         OutlinedTextField(
-            value = selected?.name ?: "Выберите тренажёр",
+            value = selected?.name ?: stringResource(R.string.exercise_pick_machine_hint),
             onValueChange = {},
             readOnly = true,
             enabled = enabled,
-            label = { Text("Тренажёр") },
+            label = { Text(stringResource(R.string.label_machine)) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
                 .fillMaxWidth()
@@ -223,7 +223,7 @@ private fun MachineSelector(
         ) {
             if (machines.isEmpty()) {
                 DropdownMenuItem(
-                    text = { Text("Сначала создайте тренажёр") },
+                    text = { Text(stringResource(R.string.machine_create_first)) },
                     onClick = { expanded = false },
                 )
             }
@@ -255,11 +255,11 @@ private fun RuleSelector(
         onExpandedChange = { if (enabled) expanded = it },
     ) {
         OutlinedTextField(
-            value = selected?.name ?: "Без правила",
+            value = selected?.name ?: stringResource(R.string.exercise_no_rule_option),
             onValueChange = {},
             readOnly = true,
             enabled = enabled,
-            label = { Text("Правило прогрессии") },
+            label = { Text(stringResource(R.string.label_rule)) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
                 .fillMaxWidth()
@@ -270,7 +270,7 @@ private fun RuleSelector(
             onDismissRequest = { expanded = false },
         ) {
             DropdownMenuItem(
-                text = { Text("Без правила") },
+                text = { Text(stringResource(R.string.exercise_no_rule_option)) },
                 onClick = {
                     onSelect(null)
                     expanded = false
@@ -278,7 +278,7 @@ private fun RuleSelector(
             )
             if (rules.isEmpty()) {
                 DropdownMenuItem(
-                    text = { Text("Правила ещё не созданы") },
+                    text = { Text(stringResource(R.string.rule_not_created)) },
                     onClick = { expanded = false },
                 )
             }
@@ -305,8 +305,9 @@ private fun RuleSummaryCard(rule: ProgressionRuleSummary) {
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text("Сводка правила", style = MaterialTheme.typography.titleSmall)
-            Text("Подходов: ${rule.setCount}, успехов: ${rule.successesRequired}")
+            Text(stringResource(R.string.rule_summary_title), style = MaterialTheme.typography.titleSmall)
+            val sets = pluralStringResource(R.plurals.set_count, rule.setCount, rule.setCount)
+            Text(stringResource(R.string.workout_rule_summary_counts, sets, rule.successesRequired))
             HorizontalDivider()
             rule.rows.forEach { row -> RuleRowText(row) }
         }
@@ -315,10 +316,19 @@ private fun RuleSummaryCard(rule: ProgressionRuleSummary) {
 
 @Composable
 private fun RuleRowText(row: ProgressionRuleRow) {
-    val kind = if (row.kind == SetKind.CALCULATED) "расчётный" else "обязательный"
+    val kind = stringResource(
+        if (row.kind == SetKind.CALCULATED) R.string.rule_role_calc
+        else R.string.rule_role_required,
+    )
+    val reps = pluralStringResource(R.plurals.rep_count, row.reps, row.reps)
     Text(
-        text = "${row.setNumber}. ${formatPercent(row.percent)} · ${row.reps} " +
-            "повторов · $kind",
+        text = stringResource(
+            R.string.rule_row_summary,
+            row.setNumber,
+            formatPercent(row.percent),
+            reps,
+            kind,
+        ),
         style = MaterialTheme.typography.bodySmall,
     )
 }

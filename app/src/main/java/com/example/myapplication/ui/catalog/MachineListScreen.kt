@@ -23,8 +23,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.R
 import com.example.myapplication.domain.catalog.Machine
 import com.example.myapplication.ui.components.AppTopBar
 
@@ -48,11 +50,11 @@ fun MachineListScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = { AppTopBar(title = "Тренажёры") },
+        topBar = { AppTopBar(title = stringResource(R.string.nav_machines)) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = onAddClick) {
-                Text("Создать тренажёр")
+                Text(stringResource(R.string.machine_create))
             }
         },
     ) { innerPadding ->
@@ -67,8 +69,7 @@ fun MachineListScreen(
                 )
 
                 MachineListUiState.Empty -> Text(
-                    text = "Здесь хранятся тренажёры и их сетки весов. Добавьте первый " +
-                        "тренажёр, чтобы создавать упражнения.",
+                    text = stringResource(R.string.empty_machines),
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                     modifier = Modifier

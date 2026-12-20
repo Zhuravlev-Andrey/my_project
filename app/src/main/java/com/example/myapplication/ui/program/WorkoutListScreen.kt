@@ -104,11 +104,11 @@ fun WorkoutListScreen(
             when {
                 uiState.workouts.isEmpty() -> ExtendedFloatingActionButton(
                     onClick = { showCreateWorkout = true },
-                ) { Text("Создать тренировку") }
+                ) { Text(stringResource(R.string.workout_create)) }
 
                 selected != null -> ExtendedFloatingActionButton(
                     onClick = { onAddExercise(selected.id) },
-                ) { Text("Добавить упражнение") }
+                ) { Text(stringResource(R.string.workout_add_exercise)) }
             }
         },
     ) { innerPadding ->
@@ -119,8 +119,7 @@ fun WorkoutListScreen(
         ) {
             if (uiState.workouts.isEmpty()) {
                 Text(
-                    text = "Здесь будут ваши тренировки. Создайте первую, чтобы подобрать " +
-                        "упражнения и начать занятия.",
+                    text = stringResource(R.string.empty_workouts),
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
@@ -196,14 +195,14 @@ fun WorkoutListScreen(
                             onClick = onContinueSession,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("Продолжить «${openSession.workoutName}»")
+                            Text(stringResource(R.string.workout_continue_named, openSession.workoutName))
                         }
                     } else if (uiState.selectedWorkout != null) {
                         PrimaryButton(
                             onClick = onStartWorkout,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("Начать тренировку")
+                            Text(stringResource(R.string.workout_start))
                         }
                     }
 
@@ -222,9 +221,9 @@ fun WorkoutListScreen(
 
     if (showCreateWorkout) {
         NameDialog(
-            title = "Новая тренировка",
+            title = stringResource(R.string.title_new_workout),
             initial = "",
-            confirmLabel = "Создать",
+            confirmLabel = stringResource(R.string.action_create),
             onDismiss = { showCreateWorkout = false },
             onConfirm = { name ->
                 showCreateWorkout = false
@@ -244,26 +243,26 @@ fun WorkoutListScreen(
                             workoutMenu = null
                             renamingWorkout = workout
                         },
-                    ) { Text("Переименовать") }
+                    ) { Text(stringResource(R.string.action_rename)) }
                     TextAction(
                         onClick = {
                             workoutMenu = null
                             deletingWorkout = workout
                         },
-                    ) { Text("Удалить") }
+                    ) { Text(stringResource(R.string.action_delete)) }
                 }
             },
             confirmButton = {
-                TextAction(onClick = { workoutMenu = null }) { Text("Закрыть") }
+                TextAction(onClick = { workoutMenu = null }) { Text(stringResource(R.string.action_close)) }
             },
         )
     }
 
     renamingWorkout?.let { workout ->
         NameDialog(
-            title = "Переименовать тренировку",
+            title = stringResource(R.string.title_rename_workout),
             initial = workout.name,
-            confirmLabel = "Сохранить",
+            confirmLabel = stringResource(R.string.action_save),
             onDismiss = { renamingWorkout = null },
             onConfirm = { name ->
                 renamingWorkout = null
@@ -274,8 +273,8 @@ fun WorkoutListScreen(
 
     deletingWorkout?.let { workout ->
         ConfirmDialog(
-            title = "Удалить тренировку?",
-            text = "Тренировка будет удалена. История завершённых тренировок сохранится.",
+            title = stringResource(R.string.workout_delete_title),
+            text = stringResource(R.string.workout_delete_text),
             confirmLabel = stringResource(R.string.action_delete),
             onConfirm = {
                 deletingWorkout = null
@@ -288,18 +287,21 @@ fun WorkoutListScreen(
     if (openSession != null && openSession.localDate != today()) {
         AlertDialog(
             onDismissRequest = { },
-            title = { Text("Незавершённая тренировка") },
+            title = { Text(stringResource(R.string.title_unfinished_workout)) },
             text = {
                 Text(
-                    "Тренировка «${openSession.workoutName}» от ${openSession.localDate} " +
-                        "не завершена. Продолжить или удалить её?",
+                    stringResource(
+                        R.string.workout_unfinished_text,
+                        openSession.workoutName,
+                        openSession.localDate,
+                    ),
                 )
             },
             confirmButton = {
-                PrimaryButton(onClick = onContinueSession) { Text("Продолжить") }
+                PrimaryButton(onClick = onContinueSession) { Text(stringResource(R.string.action_continue)) }
             },
             dismissButton = {
-                DestructiveButton(onClick = onDeleteOpenSession) { Text("Удалить") }
+                DestructiveButton(onClick = onDeleteOpenSession) { Text(stringResource(R.string.action_delete)) }
             },
         )
     }
@@ -315,10 +317,10 @@ private fun WorkoutExercises(
     var menuExercise by remember { mutableStateOf<WorkoutExerciseItem?>(null) }
     var expandedExerciseId by remember { mutableStateOf<Long?>(null) }
     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-    Text("Упражнения", style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.nav_exercises), style = MaterialTheme.typography.titleMedium)
     if (workout.exercises.isEmpty()) {
         Text(
-            text = "Добавьте упражнения из справочника или создайте новое.",
+            text = stringResource(R.string.empty_workout_exercises),
             style = MaterialTheme.typography.bodyMedium,
         )
     } else {
@@ -381,13 +383,13 @@ private fun WorkoutExercises(
                         if (expandedExerciseId == item.id) {
                             if (item.machineName.isNotBlank()) {
                                 Text(
-                                    text = "Тренажёр: ${item.machineName}",
+                                    text = stringResource(R.string.exercise_machine_label, item.machineName),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                             }
                             item.progressionRuleName?.let { ruleName ->
                                 Text(
-                                    text = "Правило прогрессии: $ruleName",
+                                    text = stringResource(R.string.workout_rule_label, ruleName),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                             }
@@ -409,17 +411,17 @@ private fun WorkoutExercises(
                             menuExercise = null
                             onEditExercise(item.exerciseId)
                         },
-                    ) { Text("Редактировать") }
+                    ) { Text(stringResource(R.string.action_edit)) }
                     TextAction(
                         onClick = {
                             menuExercise = null
                             onRemoveExercise(item.id)
                         },
-                    ) { Text("Убрать") }
+                    ) { Text(stringResource(R.string.action_remove)) }
                 }
             },
             confirmButton = {
-                TextAction(onClick = { menuExercise = null }) { Text("Закрыть") }
+                TextAction(onClick = { menuExercise = null }) { Text(stringResource(R.string.action_close)) }
             },
         )
     }
@@ -444,7 +446,7 @@ private fun NameDialog(
             OutlinedTextField(
                 value = value,
                 onValueChange = { value = it },
-                label = { Text("Название") },
+                label = { Text(stringResource(R.string.label_name)) },
                 singleLine = true,
             )
         },
@@ -455,7 +457,7 @@ private fun NameDialog(
             ) { Text(confirmLabel) }
         },
         dismissButton = {
-            TextAction(onClick = onDismiss) { Text("Отмена") }
+            TextAction(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }

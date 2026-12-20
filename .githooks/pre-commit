@@ -30,6 +30,7 @@ fi
 
 if command -v python3 >/dev/null 2>&1; then
     python3 scripts/check_docs.py
+    python3 scripts/check_ui_strings.py
 fi
 
 if [ "${RUN_GRADLE_CHECKS:-0}" = "1" ]; then

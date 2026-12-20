@@ -18,8 +18,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.R
 import com.example.myapplication.domain.catalog.ProgressionRuleSummary
 import com.example.myapplication.ui.components.AppTopBar
 
@@ -33,11 +36,11 @@ fun RuleListScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            AppTopBar(title = "Правила прогрессии")
+            AppTopBar(title = stringResource(R.string.rule_list_title))
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = onCreate) {
-                Text("Создать правило")
+                Text(stringResource(R.string.rule_create))
             }
         },
     ) { innerPadding ->
@@ -48,8 +51,7 @@ fun RuleListScreen(
                     .padding(innerPadding),
             ) {
                 Text(
-                    text = "Здесь настраиваются правила прогрессии. Создайте первое правило, " +
-                        "чтобы упражнения подсказывали, когда повышать вес.",
+                    text = stringResource(R.string.empty_rules),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier
@@ -88,7 +90,8 @@ private fun RuleCard(rule: ProgressionRuleSummary, onClick: () -> Unit) {
     }
 }
 
+@Composable
 internal fun ruleSummaryLines(rule: ProgressionRuleSummary): List<String> = listOf(
-    "Подходов: ${rule.setCount}",
-    "Полных тренировок для повышения: ${rule.successesRequired}",
+    pluralStringResource(R.plurals.set_count, rule.setCount, rule.setCount),
+    stringResource(R.string.rule_successes_required, rule.successesRequired),
 )

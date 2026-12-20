@@ -57,7 +57,7 @@ fun ExercisePickerScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onCreateNew,
-            ) { Text("Создать упражнение") }
+            ) { Text(stringResource(R.string.exercise_create)) }
         },
     ) { innerPadding ->
         Box(
@@ -67,7 +67,7 @@ fun ExercisePickerScreen(
         ) {
             if (exercises.isEmpty()) {
                 Text(
-                    text = "В справочнике пока нет упражнений. Создайте первое.",
+                    text = stringResource(R.string.empty_exercise_picker),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier
                         .align(Alignment.Center)

@@ -67,9 +67,11 @@ fun WorkoutDetailScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             AppTopBar(
-                title = "Тренировка",
+                title = stringResource(R.string.title_workout),
                 onBack = onBack,
-                actions = { TextAction(onClick = onSaveName) { Text("Сохранить") } },
+                actions = {
+                    TextAction(onClick = onSaveName) { Text(stringResource(R.string.action_save)) }
+                },
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -85,7 +87,7 @@ fun WorkoutDetailScreen(
             OutlinedTextField(
                 value = form.name,
                 onValueChange = onNameChange,
-                label = { Text("Название") },
+                label = { Text(stringResource(R.string.label_name)) },
                 singleLine = true,
                 enabled = !form.isSaving,
                 modifier = Modifier.fillMaxWidth(),
@@ -103,14 +105,14 @@ fun WorkoutDetailScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("Упражнения", style = MaterialTheme.typography.titleMedium)
-                TextAction(onClick = onAddExercise) { Text("Добавить упражнение") }
+                Text(stringResource(R.string.nav_exercises), style = MaterialTheme.typography.titleMedium)
+                TextAction(onClick = onAddExercise) { Text(stringResource(R.string.workout_add_exercise)) }
             }
 
             val exercises = workout?.exercises.orEmpty()
             if (exercises.isEmpty()) {
                 Text(
-                    text = "Добавьте упражнения из справочника или создайте новое.",
+                    text = stringResource(R.string.empty_workout_exercises),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             } else {
@@ -130,12 +132,12 @@ fun WorkoutDetailScreen(
                                     style = MaterialTheme.typography.bodyLarge,
                                 )
                                 Text(
-                                    text = item.progressionRuleName ?: "Без правила прогрессии",
+                                    text = item.progressionRuleName ?: stringResource(R.string.workout_no_rule),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                                 if (item.machineName.isNotBlank()) {
                                     Text(
-                                        text = "Тренажёр: ${item.machineName}",
+                                        text = stringResource(R.string.exercise_machine_label, item.machineName),
                                         style = MaterialTheme.typography.bodySmall,
                                     )
                                 }
@@ -155,7 +157,9 @@ fun WorkoutDetailScreen(
             }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            TextAction(onClick = { confirmDelete = true }) { Text("Удалить тренировку") }
+            TextAction(onClick = { confirmDelete = true }) {
+                Text(stringResource(R.string.action_delete_workout))
+            }
         }
     }
 
@@ -170,20 +174,20 @@ fun WorkoutDetailScreen(
                             menuExercise = null
                             onRemoveExercise(item.id)
                         },
-                    ) { Text("Убрать") }
+                    ) { Text(stringResource(R.string.action_remove)) }
                 }
             },
             confirmButton = {
-                TextAction(onClick = { menuExercise = null }) { Text("Закрыть") }
+                TextAction(onClick = { menuExercise = null }) { Text(stringResource(R.string.action_close)) }
             },
         )
     }
 
     if (confirmDelete) {
         ConfirmDialog(
-            title = "Удалить тренировку?",
-            text = "Тренировка будет удалена. История завершённых тренировок сохранится.",
-            confirmLabel = "Удалить",
+            title = stringResource(R.string.workout_delete_title),
+            text = stringResource(R.string.workout_delete_text),
+            confirmLabel = stringResource(R.string.action_delete),
             onConfirm = {
                 confirmDelete = false
                 onDeleteWorkout()

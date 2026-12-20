@@ -17,7 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.R
 import com.example.myapplication.domain.history.HistoryExercise
 import com.example.myapplication.domain.history.HistorySession
 import com.example.myapplication.domain.history.HistorySet
@@ -36,7 +38,7 @@ fun HistorySessionScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             AppTopBar(
-                title = uiState.session?.workoutName ?: "Тренировка",
+                title = uiState.session?.workoutName ?: stringResource(R.string.title_workout),
                 onBack = onBack,
             )
         },
@@ -44,7 +46,11 @@ fun HistorySessionScreen(
         val session = uiState.session
         if (session == null) {
             Text(
-                text = if (uiState.loading) "Загрузка…" else "Тренировка не найдена",
+                text = if (uiState.loading) {
+                    stringResource(R.string.loading)
+                } else {
+                    stringResource(R.string.error_workout_not_found)
+                },
                 modifier = Modifier.padding(innerPadding).padding(24.dp),
             )
         } else {
@@ -97,7 +103,7 @@ private fun HistoryExerciseCard(exercise: HistoryExercise) {
                 Text(exercise.description, style = MaterialTheme.typography.bodySmall)
             }
             if (exercise.sets.isEmpty()) {
-                Text("Подходов нет", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.empty_sets), style = MaterialTheme.typography.bodySmall)
             } else {
                 exercise.sets.forEach { set ->
                     HistorySetRow(set)
@@ -112,20 +118,27 @@ private fun HistoryExerciseCard(exercise: HistoryExercise) {
 private fun HistorySetRow(set: HistorySet) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            text = "Подход ${set.setNumber}: " + targetText(set),
+            text = stringResource(R.string.history_set_title, set.setNumber, targetText(set)),
             style = MaterialTheme.typography.bodySmall,
         )
         Text(
-            text = "Факт: ${formatWeight(set.weightKg)} кг × ${set.reps}",
+            text = stringResource(
+                R.string.history_set_fact,
+                formatWeight(set.weightKg),
+                set.reps,
+            ),
             style = MaterialTheme.typography.bodyMedium,
         )
     }
 }
 
+@Composable
 private fun targetText(set: HistorySet): String {
     val percent = set.plannedPercent?.let { "${formatWeight(it)}%" }
     val reps = set.targetReps?.let { "$it" }
-    return listOfNotNull(percent, reps).joinToString(" · ").ifBlank { "цель не задана" }
+    return listOfNotNull(percent, reps)
+        .joinToString(" · ")
+        .ifBlank { stringResource(R.string.history_target_empty) }
 }
 
 internal fun formatWeight(value: Double): String {

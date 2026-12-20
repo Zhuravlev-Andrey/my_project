@@ -75,7 +75,7 @@ fun CompletedWorkoutsScreen(
         ) {
             if (sessions.isEmpty()) {
                 Text(
-                    text = "Завершённых тренировок пока нет.",
+                    text = stringResource(R.string.empty_completed_workouts),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             } else {
@@ -128,7 +128,7 @@ fun CompletedWorkoutsScreen(
                 }
             },
             confirmButton = {
-                TextAction(onClick = { menuSession = null }) { Text("Закрыть") }
+                TextAction(onClick = { menuSession = null }) { Text(stringResource(R.string.action_close)) }
             },
         )
     }

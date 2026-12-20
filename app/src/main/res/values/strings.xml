@@ -76,4 +76,167 @@
     <string name="progress_weight_kg">%1$s кг</string>
     <string name="cd_progress_max_chart">График максимума упражнения %1$s: %2$s — %3$s, текущий максимум %4$s</string>
     <string name="cd_progress_body_weight_chart">График веса тела (%1$s): %2$s — %3$s, последний вес %4$s</string>
+
+    <!-- Общие действия и подписи -->
+    <string name="action_save">Сохранить</string>
+    <string name="action_saving">Сохраняем…</string>
+    <string name="action_close">Закрыть</string>
+    <string name="action_edit">Редактировать</string>
+    <string name="action_remove">Убрать</string>
+    <string name="action_continue">Продолжить</string>
+    <string name="action_create">Создать</string>
+    <string name="action_add">Добавить</string>
+    <string name="action_apply">Применить</string>
+    <string name="action_reject">Отклонить</string>
+    <string name="action_skip">Пропустить</string>
+    <string name="action_rename">Переименовать</string>
+    <string name="action_change_max_weight">Изменить максимальный вес</string>
+    <string name="action_edit_or_update">Изменить/Обновить</string>
+    <string name="action_delete_workout">Удалить тренировку</string>
+    <string name="label_name">Название</string>
+    <string name="label_machine">Тренажёр</string>
+    <string name="label_rule">Правило прогрессии</string>
+    <string name="label_weight_kg">Вес, кг</string>
+    <string name="label_reps">Повторы</string>
+    <string name="loading">Загрузка…</string>
+
+    <!-- Заголовки -->
+    <string name="title_workout">Тренировка</string>
+    <string name="title_new_workout">Новая тренировка</string>
+    <string name="title_rename_workout">Переименовать тренировку</string>
+    <string name="title_unfinished_workout">Незавершённая тренировка</string>
+    <string name="title_new_exercise">Новое упражнение</string>
+    <string name="title_exercise">Упражнение</string>
+    <string name="title_new_machine">Новый тренажёр</string>
+    <string name="title_machine">Тренажёр</string>
+    <string name="title_new_rule">Новое правило</string>
+    <string name="title_rule">Правило прогрессии</string>
+    <string name="title_add_exercise">Добавить упражнение</string>
+    <string name="title_body_weight">Вес тела</string>
+
+    <!-- Пустые состояния и ошибки -->
+    <string name="empty_workouts">Здесь будут ваши тренировки. Создайте первую, чтобы подобрать упражнения и начать занятия.</string>
+    <string name="empty_workout_exercises">Добавьте упражнения из справочника или создайте новое.</string>
+    <string name="empty_exercises">Здесь хранятся ваши упражнения. Создайте первое упражнение и привяжите его к тренажёру.</string>
+    <string name="empty_machines">Здесь хранятся тренажёры и их сетки весов. Добавьте первый тренажёр, чтобы создавать упражнения.</string>
+    <string name="empty_rules">Здесь настраиваются правила прогрессии. Создайте первое правило, чтобы упражнения подсказывали, когда повышать вес.</string>
+    <string name="empty_exercise_picker">В справочнике пока нет упражнений. Создайте первое.</string>
+    <string name="empty_exercise_picker_short">В справочнике пока нет упражнений</string>
+    <string name="empty_completed_workouts">Завершённых тренировок пока нет.</string>
+    <string name="empty_session_exercises">В тренировке нет упражнений</string>
+    <string name="empty_sets">Подходов нет</string>
+    <string name="error_session_not_found">Сессия не найдена</string>
+    <string name="error_workout_not_found">Тренировка не найдена</string>
+    <string name="error_save_file">Не удалось сохранить файл</string>
+    <string name="error_max_weight_positive">Введите максимальный вес больше 0</string>
+
+    <!-- Тренировки -->
+    <string name="workout_create">Создать тренировку</string>
+    <string name="workout_add_exercise">Добавить упражнение</string>
+    <string name="workout_continue_named">Продолжить «%1$s»</string>
+    <string name="workout_start">Начать тренировку</string>
+    <string name="workout_delete_title">Удалить тренировку?</string>
+    <string name="workout_delete_text">Тренировка будет удалена. История завершённых тренировок сохранится.</string>
+    <string name="workout_unfinished_text">Тренировка «%1$s» от %2$s не завершена. Продолжить или удалить её?</string>
+    <string name="workout_no_rule">Без правила прогрессии</string>
+    <string name="workout_rule_label">Правило прогрессии: %1$s</string>
+    <string name="workout_rule_summary_title">Сводка правила</string>
+    <string name="workout_rule_summary_counts">%1$s, успехов: %2$d</string>
+    <string name="rule_successes_required">Полных тренировок для повышения: %1$d</string>
+
+    <!-- Справочники -->
+    <string name="machine_create">Создать тренажёр</string>
+    <string name="machine_base_weight_label">Базовый вес, кг (необязательно)</string>
+    <string name="machine_note_label">Заметка</string>
+    <string name="machine_grid_title">Сетка весов</string>
+    <string name="machine_grid_new_hint">Сохраните тренажёр, чтобы добавить ступени.</string>
+    <string name="machine_grid_empty_hint">Сетка пуста. Добавьте ступень — без неё расчёт веса недоступен.</string>
+    <string name="machine_new_step_label">Новая ступень, кг</string>
+    <string name="machine_step_label">Ступень %1$d</string>
+    <string name="machine_delete_title">Удалить тренажёр?</string>
+    <string name="machine_delete_text">Тренажёр и его сетка будут удалены.</string>
+    <string name="exercise_create">Создать упражнение</string>
+    <string name="exercise_technique_label">Техника (необязательно)</string>
+    <string name="exercise_rest_label">Отдых, секунд</string>
+    <string name="exercise_no_rule_message">Правило не выбрано. Упражнение будет без правила прогрессии.</string>
+    <string name="exercise_delete_title">Удалить упражнение?</string>
+    <string name="exercise_delete_text">Упражнение будет удалено из справочника и тренировок. История тренировок сохранится.</string>
+    <string name="exercise_pick_machine_hint">Выберите тренажёр</string>
+    <string name="machine_create_first">Сначала создайте тренажёр</string>
+    <string name="exercise_no_rule_option">Без правила</string>
+    <string name="rule_not_created">Правила ещё не созданы</string>
+    <string name="rule_summary_title">Сводка правила</string>
+    <string name="rule_row_summary">%1$d. %2$s · %3$s · %4$s</string>
+    <string name="rule_role_calc">расчётный</string>
+    <string name="rule_role_required">обязательный</string>
+    <string name="rule_role_calc_chip">Расчётный</string>
+    <string name="rule_role_required_chip">Обязательный</string>
+
+    <!-- Правила прогрессии -->
+    <string name="rule_create">Создать правило</string>
+    <string name="rule_name_label">Название правила</string>
+    <string name="rule_successes_label">Полных тренировок для повышения</string>
+    <string name="rule_sets_title">Подходы правила</string>
+    <string name="rule_calc_hint_text">Расчётный подход определяет успех и следующий максимальный вес; обычно это самый тяжёлый подход.</string>
+    <string name="rule_percent_label">Процент от максимума</string>
+    <string name="rule_percent_max_hint" formatted="false">100% - рабочий максимум</string>
+    <string name="rule_set_title">Подход %1$d</string>
+    <string name="rule_delete_title">Удалить правило?</string>
+    <string name="rule_delete_text">Правило будет удалено, если оно не используется упражнениями.</string>
+    <string name="rule_list_title">Правила прогрессии</string>
+
+    <!-- Тренировка (сессия) -->
+    <string name="session_exercise_counter">Упражнение %1$d из %2$d</string>
+    <string name="session_base_weight_hint">У тренажёра базовый вес %1$s кг; в расчёте веса не участвует</string>
+    <string name="session_past_weights">Прошлые веса: %1$s</string>
+    <string name="session_max_weight_label">Максимальный вес, кг</string>
+    <string name="session_rest_banner">Отдых: %1$d с</string>
+    <string name="session_rest_title">Отдых</string>
+    <string name="session_rest_seconds">%1$d с</string>
+    <string name="session_skip_rest">Пропустить отдых</string>
+    <string name="session_add_set">Добавить подход</string>
+    <string name="session_complete_exercise">Завершить упражнение</string>
+    <string name="session_add_exercise">Добавить упражнение</string>
+    <string name="session_skip_exercise">Пропустить упражнение</string>
+    <string name="session_description_label">Добавить описание к упражнению</string>
+    <string name="session_set_title">Подход %1$d</string>
+    <string name="session_set_row_label">Подход %1$d: %2$s%% · %3$d</string>
+    <string name="session_recommendation_raise">Следующий максимальный вес: %1$s кг вместо %2$s кг.</string>
+    <string name="session_recommendation_successes">Успехов подряд: %1$d.</string>
+    <string name="session_recommendation_lower">Снизить максимальный вес до %1$s кг?</string>
+    <string name="session_recommendation_lower_reason">Обязательный подход не выполнен: %1$d из %2$s.</string>
+    <string name="session_body_weight_question">Записать вес тела после тренировки?</string>
+
+    <!-- История -->
+    <string name="history_title">История подходов</string>
+    <string name="history_set_title">Подход %1$d: %2$s</string>
+    <string name="history_set_entry">Подход %1$d: %2$s кг × %3$d</string>
+    <string name="history_set_fact">Факт: %1$s кг × %2$d</string>
+    <string name="history_target_empty">цель не задана</string>
+
+    <!-- Числительные -->
+    <plurals name="set_count">
+        <item quantity="one">%d подход</item>
+        <item quantity="few">%d подхода</item>
+        <item quantity="many">%d подходов</item>
+        <item quantity="other">%d подхода</item>
+    </plurals>
+    <plurals name="rep_count">
+        <item quantity="one">%d повтор</item>
+        <item quantity="few">%d повтора</item>
+        <item quantity="many">%d повторов</item>
+        <item quantity="other">%d повтора</item>
+    </plurals>
+    <plurals name="exercise_count">
+        <item quantity="one">%d упражнение</item>
+        <item quantity="few">%d упражнения</item>
+        <item quantity="many">%d упражнений</item>
+        <item quantity="other">%d упражнения</item>
+    </plurals>
+    <plurals name="day_count">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дня</item>
+        <item quantity="many">%d дней</item>
+        <item quantity="other">%d дня</item>
+    </plurals>
 </resources>

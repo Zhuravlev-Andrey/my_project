@@ -49,6 +49,7 @@ Android-приложение «Треня» — офлайн-конструкт�
   `openspec/changes/archive/` и `docs/product/decisions.md`.
 - Старые `R-NN`, ADR и архив не переписывать: заменять пометками/статусами.
 - Не добавлять секреты, токены и персональные данные в документацию, OpenSpec и код.
+- Пользовательские строки Compose — только в `strings.xml`/`plurals` через `stringResource`/`pluralStringResource`; проверка — `python3 scripts/check_ui_strings.py`.
 - Не коммитить `local.properties`, `.gradle/`, `build/`, ключи; коммит — только по отдельной
   команде.
 

@@ -62,6 +62,14 @@ class FontScale200Test {
         }
     }
 
+    private fun textLayoutOfLabel(label: String): TextLayoutResult {
+        val node = composeRule.onNodeWithText(label, useUnmergedTree = true)
+            .fetchSemanticsNode()
+        val results = mutableListOf<TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        return results.first()
+    }
+
     private fun textLayout(tag: String, label: String): TextLayoutResult {
         val node = composeRule.onNode(
             hasText(label) and hasAnyAncestor(hasTestTag(tag)),
@@ -156,6 +164,39 @@ class FontScale200Test {
         composeRule.onNodeWithText("Данные").assertIsDisplayed().performClick()
         composeRule.waitForText("Все данные хранятся на устройстве.")
         composeRule.onNodeWithText("Все данные хранятся на устройстве.").assertIsDisplayed()
+    }
+
+    @Test
+    fun buttonLabelsAndExerciseCardFitAt200Percent() {
+        runBlocking { testContainer.container.seedWorkoutWithExercise() }
+        setContentAt200Percent()
+
+        composeRule.waitForText("Начать тренировку")
+        assertTextFits(textLayoutOfLabel("Начать тренировку"), maxLines = 2, label = "Начать тренировку")
+        composeRule.onNodeWithText("Начать тренировку").performClick()
+        composeRule.waitForText("Упражнение 1 из 1")
+
+        composeRule.onNodeWithText("Жим лёжа").assertIsDisplayed()
+        assertTextFits(textLayoutOfLabel("Жим лёжа"), maxLines = 2, label = "Жим лёжа")
+        listOf("Завершить упражнение", "Добавить упражнение", "Пропустить упражнение").forEach { label ->
+            composeRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+            assertTextFits(textLayoutOfLabel(label), maxLines = 4, label = label)
+        }
+    }
+
+    @Test
+    fun weightGridRemainsUsableAt200Percent() {
+        runBlocking { testContainer.container.seedWorkoutWithExercise() }
+        setContentAt200Percent()
+
+        composeRule.onNodeWithTag("nav_machines").performClick()
+        composeRule.waitForText("Создать тренажёр")
+        composeRule.onNodeWithText("Тренажёр").performClick()
+        composeRule.waitForText("Сетка весов")
+        composeRule.onNodeWithTag("weight_option_field_1").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("weight_option_delete_1").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Удалить ступень 1").assertIsDisplayed()
+        assertTextFits(textLayoutOfLabel("Сетка весов"), maxLines = 2, label = "Сетка весов")
     }
 
     @Test

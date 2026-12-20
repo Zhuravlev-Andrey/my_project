@@ -50,11 +50,11 @@ fun ExerciseListScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = { AppTopBar(title = "Упражнения") },
+        topBar = { AppTopBar(title = stringResource(R.string.nav_exercises)) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = onAddClick) {
-                Text("Создать упражнение")
+                Text(stringResource(R.string.exercise_create))
             }
         },
     ) { innerPadding ->
@@ -69,8 +69,7 @@ fun ExerciseListScreen(
                 )
 
                 ExerciseListUiState.Empty -> Text(
-                    text = "Здесь хранятся ваши упражнения. Создайте первое упражнение и " +
-                        "привяжите его к тренажёру.",
+                    text = stringResource(R.string.empty_exercises),
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                     modifier = Modifier

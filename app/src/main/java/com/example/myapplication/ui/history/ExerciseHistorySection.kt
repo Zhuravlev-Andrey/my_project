@@ -10,7 +10,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.R
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.ui.components.StatusBadge
 import com.example.myapplication.ui.components.toBadgeKind
@@ -21,9 +23,9 @@ fun ExerciseHistorySection(
     showEmpty: Boolean = false,
 ) {
     HorizontalDivider()
-    Text("История подходов", style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.history_title), style = MaterialTheme.typography.titleSmall)
     if (entries.isEmpty() && showEmpty) {
-        Text("Подходов нет", style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.empty_sets), style = MaterialTheme.typography.bodySmall)
         return
     }
     entries.forEach { entry ->
@@ -45,12 +47,16 @@ private fun ExerciseHistoryBlock(entry: ExerciseHistoryEntry) {
             }
         }
         if (entry.sets.isEmpty()) {
-            Text("Подходов нет", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.empty_sets), style = MaterialTheme.typography.bodySmall)
         } else {
             entry.sets.forEach { set ->
                 Text(
-                    text = "Подход ${set.setNumber}: " +
-                        "${formatHistoryWeight(set.weightKg)} кг × ${set.reps}",
+                    text = stringResource(
+                        R.string.history_set_entry,
+                        set.setNumber,
+                        formatHistoryWeight(set.weightKg),
+                        set.reps,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

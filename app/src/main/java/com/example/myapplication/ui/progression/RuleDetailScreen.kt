@@ -68,11 +68,11 @@ fun RuleDetailScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             AppTopBar(
-                title = if (isNew) "Новое правило" else "Правило прогрессии",
+                title = stringResource(if (isNew) R.string.title_new_rule else R.string.title_rule),
                 onBack = onBack,
                 actions = {
                     if (!isNew) {
-                        TextAction(onClick = { confirmDelete = true }) { Text("Удалить") }
+                        TextAction(onClick = { confirmDelete = true }) { Text(stringResource(R.string.action_delete)) }
                     }
                 },
             )
@@ -90,7 +90,7 @@ fun RuleDetailScreen(
             OutlinedTextField(
                 value = form.name,
                 onValueChange = onNameChange,
-                label = { Text("Название правила") },
+                label = { Text(stringResource(R.string.rule_name_label)) },
                 singleLine = true,
                 enabled = !form.isSaving,
                 modifier = Modifier.fillMaxWidth(),
@@ -98,16 +98,15 @@ fun RuleDetailScreen(
             OutlinedTextField(
                 value = form.successes,
                 onValueChange = onSuccessesChange,
-                label = { Text("Полных тренировок для повышения") },
+                label = { Text(stringResource(R.string.rule_successes_label)) },
                 singleLine = true,
                 enabled = !form.isSaving,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text("Подходы правила", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.rule_sets_title), style = MaterialTheme.typography.titleSmall)
             Text(
-                "Расчётный подход определяет успех и следующий максимальный вес; " +
-                    "обычно это самый тяжёлый подход.",
+                stringResource(R.string.rule_calc_hint_text),
                 style = MaterialTheme.typography.bodySmall,
             )
             form.rows.forEachIndexed { index, row ->
@@ -124,7 +123,7 @@ fun RuleDetailScreen(
                 onClick = onAddRow,
                 enabled = !form.isSaving,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Добавить подход") }
+            ) { Text(stringResource(R.string.session_add_set)) }
 
             form.error?.let { error ->
                 Text(
@@ -138,15 +137,17 @@ fun RuleDetailScreen(
                 onClick = onSave,
                 enabled = !form.isSaving,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(if (form.isSaving) "Сохраняем…" else "Сохранить") }
+            ) {
+                Text(stringResource(if (form.isSaving) R.string.action_saving else R.string.action_save))
+            }
         }
     }
 
     if (confirmDelete) {
         ConfirmDialog(
-            title = "Удалить правило?",
-            text = "Правило будет удалено, если оно не используется упражнениями.",
-            confirmLabel = "Удалить",
+            title = stringResource(R.string.rule_delete_title),
+            text = stringResource(R.string.rule_delete_text),
+            confirmLabel = stringResource(R.string.action_delete),
             onConfirm = {
                 confirmDelete = false
                 onDelete()
@@ -174,16 +175,16 @@ private fun RuleRowEditor(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("Подход ${index + 1}", style = MaterialTheme.typography.titleSmall)
-                TextAction(onClick = onRemove, enabled = enabled) { Text("Убрать") }
+                Text(stringResource(R.string.rule_set_title, index + 1), style = MaterialTheme.typography.titleSmall)
+                TextAction(onClick = onRemove, enabled = enabled) { Text(stringResource(R.string.action_remove)) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = row.percent,
                     onValueChange = { onChange(row.copy(percent = it)) },
-                    label = { Text("Процент от максимума") },
+                    label = { Text(stringResource(R.string.rule_percent_label)) },
                     supportingText = {
-                        Text("100% - рабочий максимум")
+                        Text(stringResource(R.string.rule_percent_max_hint))
                     },
                     singleLine = true,
                     enabled = enabled,
@@ -193,7 +194,7 @@ private fun RuleRowEditor(
                 OutlinedTextField(
                     value = row.reps,
                     onValueChange = { onChange(row.copy(reps = it)) },
-                    label = { Text("Повторы") },
+                    label = { Text(stringResource(R.string.label_reps)) },
                     supportingText = {
                         Text(stringResource(R.string.rule_reps_hint))
                     },
@@ -208,13 +209,13 @@ private fun RuleRowEditor(
                     selected = row.kind == SetKind.REQUIRED,
                     onClick = { onKindChange(SetKind.REQUIRED) },
                     enabled = enabled,
-                    label = { Text("Обязательный") },
+                    label = { Text(stringResource(R.string.rule_role_required_chip)) },
                 )
                 FilterChip(
                     selected = row.kind == SetKind.CALCULATED,
                     onClick = { onKindChange(SetKind.CALCULATED) },
                     enabled = enabled,
-                    label = { Text("Расчётный") },
+                    label = { Text(stringResource(R.string.rule_role_calc_chip)) },
                 )
             }
         }

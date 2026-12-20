@@ -23,7 +23,9 @@ jobs:
           cache: gradle
 
       - name: Check documentation consistency
-        run: python3 scripts/check_docs.py
+        run: |
+          python3 scripts/check_docs.py
+          python3 scripts/check_ui_strings.py
 
       - name: Build, test and lint
         run: ./gradlew build lintDebug --no-daemon
