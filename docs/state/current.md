@@ -162,6 +162,10 @@ Q-37…Q-41 — после MVP.
   архивирован: JVM 196, lint, документационные проверки и 208 instrumented-тестов на эмуляторе
   API 37 — без падений; `versionCode 5`, `versionName "1.1.1"`, детали — в
   `docs/state/testing-report.md` и `openspec/changes/archive/2026-12-20-32-post-release-fixes/`.
+- 2026-12-20 — `./gradlew assembleRelease` выполнен: обновлённый подписанный
+  `app/build/outputs/apk/release/app-release.apk` (`versionCode 5`, `versionName "1.1.1"`),
+  SHA-256 `14d1782b5eb0904587264d03e680a6fc62e2dd8b22d10022e003037473054f4e`; готов для установки
+  владельцем.
 
 ## Следующие шаги
 
