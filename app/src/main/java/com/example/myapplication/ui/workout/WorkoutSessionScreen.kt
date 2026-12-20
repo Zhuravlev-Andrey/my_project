@@ -166,6 +166,13 @@ fun WorkoutSessionScreen(
             AppTopBar(
                 title = uiState.session?.workoutName ?: stringResource(R.string.title_workout),
                 onBack = onBack,
+                actions = {
+                    if (session != null && !session.isFinished) {
+                        TextAction(onClick = onFinish) {
+                            Text(stringResource(R.string.action_finish))
+                        }
+                    }
+                },
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -211,6 +218,13 @@ fun WorkoutSessionScreen(
                                 style = MaterialTheme.typography.bodyLarge,
                             )
                             Spacer(Modifier.height(12.dp))
+                            PrimaryButton(
+                                onClick = onFinish,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(R.string.session_finish))
+                            }
+                            Spacer(Modifier.height(8.dp))
                             SecondaryButton(onClick = { onExercisePickerVisibleChange(true) }) {
                                 Text(stringResource(R.string.session_add_exercise))
                             }
@@ -234,7 +248,9 @@ fun WorkoutSessionScreen(
                         HorizontalPager(
                             state = pagerState,
                             key = { page -> sessionExercises[page].id },
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
                         ) { page ->
                             val current = sessionExercises[page]
                             Column(
@@ -268,6 +284,16 @@ fun WorkoutSessionScreen(
                                         onRejectRecommendation(current.exerciseId, current.id)
                                     },
                                 )
+                            }
+                        }
+                        if (!session.isFinished && sessionExercises.all { it.isCompleted }) {
+                            PrimaryButton(
+                                onClick = onFinish,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                            ) {
+                                Text(stringResource(R.string.session_finish))
                             }
                         }
                     }
@@ -821,7 +847,7 @@ private fun buildRows(
                 id = set.progressionRuleRowId ?: 0L,
                 setNumber = set.setNumber,
                 percent = set.plannedPercent ?: 0.0,
-                reps = set.targetReps ?: 0,
+                reps = set.targetReps ?: set.reps,
                 kind = set.kind,
                 plannedWeightKg = set.plannedWeightKg,
             ),

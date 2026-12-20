@@ -88,6 +88,7 @@
     <string name="action_edit">Редактировать</string>
     <string name="action_remove">Убрать</string>
     <string name="action_continue">Продолжить</string>
+    <string name="action_finish">Завершить</string>
     <string name="action_create">Создать</string>
     <string name="action_add">Добавить</string>
     <string name="action_apply">Применить</string>
@@ -202,6 +203,7 @@
     <string name="session_skip_rest">Пропустить отдых</string>
     <string name="session_add_set">Добавить подход</string>
     <string name="session_complete_exercise">Завершить упражнение</string>
+    <string name="session_finish">Завершить тренировку</string>
     <string name="session_add_exercise">Добавить упражнение</string>
     <string name="session_skip_exercise">Пропустить упражнение</string>
     <string name="session_description_label">Добавить описание к упражнению</string>

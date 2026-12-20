@@ -150,6 +150,81 @@ class WorkoutListScreenTest {
     }
 
     @Test
+    fun selectedWorkoutShowsStartWhenOpenSessionBelongsToAnotherWorkout() {
+        setContent(
+            uiState = WorkoutListUiState(
+                workouts = listOf(
+                    WorkoutSummary(
+                        id = 10,
+                        name = "A",
+                        position = 1,
+                        exerciseCount = 1,
+                        isCurrent = true,
+                    ),
+                    WorkoutSummary(
+                        id = 20,
+                        name = "B",
+                        position = 2,
+                        exerciseCount = 1,
+                        isCurrent = false,
+                    ),
+                ),
+                selectedWorkoutId = 20,
+                selectedWorkout = WorkoutDetail(
+                    id = 20,
+                    name = "B",
+                    position = 2,
+                    isCurrent = false,
+                    exercises = emptyList(),
+                ),
+            ),
+            openSession = OpenSessionInfo(
+                id = 5,
+                workoutId = 10,
+                workoutName = "A",
+                localDate = "2026-12-20",
+            ),
+        )
+
+        composeRule.onNodeWithText("Начать тренировку").assertIsDisplayed()
+        composeRule.onNodeWithText("Продолжить «A»").assertDoesNotExist()
+    }
+
+    @Test
+    fun selectedWorkoutShowsContinueForItsOpenSession() {
+        setContent(
+            uiState = WorkoutListUiState(
+                workouts = listOf(
+                    WorkoutSummary(
+                        id = 10,
+                        name = "A",
+                        position = 1,
+                        exerciseCount = 1,
+                        isCurrent = true,
+                    ),
+                ),
+                selectedWorkoutId = 10,
+                selectedWorkout = WorkoutDetail(
+                    id = 10,
+                    name = "A",
+                    position = 1,
+                    isCurrent = true,
+                    exercises = emptyList(),
+                ),
+            ),
+            openSession = OpenSessionInfo(
+                id = 5,
+                workoutId = 10,
+                workoutName = "A",
+                localDate = "2026-12-20",
+            ),
+        )
+
+        composeRule.onNodeWithText("Продолжить «A»").assertIsDisplayed()
+        composeRule.onNodeWithText("Начать тренировку").assertDoesNotExist()
+    }
+
+    @Test
     fun chipsShowCurrentIndicator() {
         setContent(
             WorkoutListUiState(
@@ -348,6 +423,7 @@ class WorkoutListScreenTest {
             ),
             openSession = OpenSessionInfo(
                 id = 5,
+                workoutId = 10,
                 workoutName = "A",
                 localDate = "2000-01-01",
             ),

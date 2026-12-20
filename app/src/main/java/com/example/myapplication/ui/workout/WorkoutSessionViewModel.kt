@@ -145,15 +145,16 @@ class WorkoutSessionViewModel(
         existingSetId: Long?,
     ) {
         viewModelScope.launch {
+            val hasRuleRow = row.id != 0L
             val command = SaveSetCommand(
                 sessionId = sessionId,
                 sessionExerciseId = exercise.id,
                 setNumber = row.setNumber,
-                progressionRuleRowId = row.id,
+                progressionRuleRowId = row.id.takeIf { hasRuleRow },
                 kind = row.kind,
-                targetReps = row.reps,
-                plannedPercent = row.percent,
-                plannedWeightKg = row.plannedWeightKg,
+                targetReps = row.reps.takeIf { hasRuleRow },
+                plannedPercent = row.percent.takeIf { hasRuleRow },
+                plannedWeightKg = row.plannedWeightKg.takeIf { hasRuleRow },
                 weightKg = weightKg,
                 reps = reps,
                 existingSetId = existingSetId,
@@ -229,12 +230,7 @@ class WorkoutSessionViewModel(
         viewModelScope.launch {
             workoutRepository.completeExercise(sessionId, exerciseId, description)
                 .onSuccess {
-                    val session = workoutRepository.loadSession(sessionId)
-                    if (session != null && session.exercises.all { it.isCompleted }) {
-                        finishSessionInternal()
-                    } else {
-                        reload(focusAfterId = exerciseId)
-                    }
+                    reloadAfterExerciseAction(exerciseId)
                 }
                 .onFailure { _message.value = it.message ?: "Не удалось завершить упражнение" }
         }
@@ -244,14 +240,18 @@ class WorkoutSessionViewModel(
         viewModelScope.launch {
             workoutRepository.skipExercise(exerciseId)
                 .onSuccess {
-                    val session = workoutRepository.loadSession(sessionId)
-                    if (session != null && session.exercises.all { it.isCompleted }) {
-                        finishSessionInternal()
-                    } else {
-                        reload(focusAfterId = exerciseId)
-                    }
+                    reloadAfterExerciseAction(exerciseId)
                 }
                 .onFailure { _message.value = it.message ?: "Не удалось пропустить упражнение" }
+        }
+    }
+
+    private suspend fun reloadAfterExerciseAction(exerciseId: Long) {
+        val session = workoutRepository.loadSession(sessionId)
+        if (session != null && session.exercises.all { it.isCompleted }) {
+            reload(focusOnId = exerciseId)
+        } else {
+            reload(focusAfterId = exerciseId)
         }
     }
 

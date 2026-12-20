@@ -141,6 +141,23 @@ abstract class WorkoutDao {
     abstract suspend fun insertBodyWeight(bodyWeight: BodyWeightEntity): Long
 
     @Transaction
+    open suspend fun appendWorkoutExercisesToEmptySession(sessionId: Long, workoutId: Long?) {
+        if (workoutId == null) return
+        if (getSessionExercises(sessionId).isNotEmpty()) return
+        getWorkoutExercises(workoutId).forEach { link ->
+            val exercise = getExercise(link.exerciseId) ?: return@forEach
+            insertSessionExercise(
+                SessionExerciseEntity(
+                    sessionId = sessionId,
+                    exerciseId = link.exerciseId,
+                    position = link.position,
+                    exerciseName = exercise.name,
+                ),
+            )
+        }
+    }
+
+    @Transaction
     open suspend fun createSession(
         workout: WorkoutEntity,
         startedAt: Long,

@@ -68,6 +68,7 @@ data class WorkoutSession(
 
 data class OpenSessionInfo(
     val id: Long,
+    val workoutId: Long?,
     val workoutName: String,
     val localDate: String,
 )

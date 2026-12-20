@@ -103,6 +103,33 @@ class WorkoutListViewModelTest {
     }
 
     @Test
+    fun continuingOpenSessionDelegatesToRepository() = runTest(dispatcher.scheduler) {
+        val workoutRepository = FakeWorkoutRepository().apply {
+            openSession = OpenSessionInfo(
+                id = 5,
+                workoutId = 1,
+                workoutName = "A",
+                localDate = "2026-12-20",
+            )
+        }
+        val viewModel = WorkoutListViewModel(
+            repository = FakeProgramRepository(),
+            workoutRepository = workoutRepository,
+            historyRepository = FakeHistoryRepository(),
+        )
+        val job = launch { viewModel.openSession.collect { } }
+        advanceUntilIdle()
+
+        viewModel.openCurrentSession()
+        advanceUntilIdle()
+
+        assertEquals(5L, workoutRepository.continuedSessionId)
+
+        job.cancel()
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
     fun startWorkoutPassesSelectedWorkoutId() = runTest(dispatcher.scheduler) {
         val workoutRepository = FakeWorkoutRepository()
         val viewModel = WorkoutListViewModel(
@@ -201,11 +228,17 @@ class WorkoutListViewModelTest {
     }
 
     private inner class FakeWorkoutRepository : WorkoutRepository {
-        override fun observeOpenSession(): Flow<OpenSessionInfo?> = flowOf(null)
+        var openSession: OpenSessionInfo? = null
+        override fun observeOpenSession(): Flow<OpenSessionInfo?> = flowOf(openSession)
         var startedWorkoutId: Long? = null
+        var continuedSessionId: Long? = null
         override suspend fun startWorkout(workoutId: Long): Result<Long> {
             startedWorkoutId = workoutId
             return Result.success(1)
+        }
+        override suspend fun continueSession(sessionId: Long): Result<Long> {
+            continuedSessionId = sessionId
+            return Result.success(sessionId)
         }
         override suspend fun loadSession(
             sessionId: Long,

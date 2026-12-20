@@ -222,12 +222,19 @@ fun WorkoutListScreen(
                             }
                         }
 
-                    if (openSession != null) {
+                    val openSessionForSelected =
+                        openSession?.takeIf { it.workoutId == uiState.selectedWorkoutId }
+                    if (openSessionForSelected != null) {
                         PrimaryButton(
                             onClick = onContinueSession,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(stringResource(R.string.workout_continue_named, openSession.workoutName))
+                            Text(
+                                stringResource(
+                                    R.string.workout_continue_named,
+                                    openSessionForSelected.workoutName,
+                                ),
+                            )
                         }
                     } else if (uiState.selectedWorkout != null) {
                         PrimaryButton(

@@ -111,6 +111,7 @@ R-94, R-95, R-97, R-98, R-100, R-101, R-102). Фактические ключи 
 | `action_edit` | Редактировать |
 | `action_remove` | Убрать |
 | `action_continue` | Продолжить |
+| `action_finish` | Завершить |
 | `action_create` | Создать |
 | `action_add` | Добавить |
 | `action_apply` | Применить |
@@ -243,6 +244,7 @@ R-94, R-95, R-97, R-98, R-100, R-101, R-102). Фактические ключи 
 | `session_skip_rest` | Пропустить отдых |
 | `session_add_set` | Добавить подход |
 | `session_complete_exercise` | Завершить упражнение |
+| `session_finish` | Завершить тренировку |
 | `session_add_exercise` | Добавить упражнение |
 | `session_skip_exercise` | Пропустить упражнение |
 | `session_description_label` | Добавить описание к упражнению |

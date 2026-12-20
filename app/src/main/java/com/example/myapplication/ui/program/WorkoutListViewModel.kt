@@ -177,7 +177,13 @@ class WorkoutListViewModel(
 
     fun openCurrentSession() {
         val id = openSession.value?.id ?: return
-        viewModelScope.launch { _events.send(WorkoutListEvent.SessionOpened(id)) }
+        viewModelScope.launch {
+            workoutRepository.continueSession(id)
+                .onSuccess { sessionId ->
+                    _events.send(WorkoutListEvent.SessionOpened(sessionId))
+                }
+                .onFailure { _message.value = it.message ?: "Не удалось продолжить тренировку" }
+        }
     }
 
     fun deleteOpenSession() {

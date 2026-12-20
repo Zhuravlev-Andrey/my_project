@@ -3,6 +3,7 @@ package com.example.myapplication
 import com.example.myapplication.data.local.entity.ExerciseEntity
 import com.example.myapplication.data.local.entity.MachineEntity
 import com.example.myapplication.data.local.entity.ProgressionRuleRowEntity
+import com.example.myapplication.data.local.entity.SessionEntity
 import com.example.myapplication.data.local.entity.WeightOptionEntity
 import com.example.myapplication.data.local.entity.WorkoutEntity
 import com.example.myapplication.data.local.entity.WorkoutExerciseEntity
@@ -98,6 +99,140 @@ class WorkoutRepositoryImplTest {
         assertTrue(repository.startWorkout(99L).isFailure)
         assertTrue(dao.sessions.isEmpty())
         assertEquals(10L, dao.currentWorkoutId)
+    }
+
+    @Test
+    fun startingEmptyWorkoutFailsWithoutCreatingSession() = runTest {
+        seedWorkout()
+        dao.workoutExercises = emptyList()
+
+        val result = repository.startWorkout(10L)
+
+        assertTrue(result.isFailure)
+        assertEquals("В тренировке нет упражнений", result.exceptionOrNull()?.message)
+        assertTrue(dao.sessions.isEmpty())
+    }
+
+    @Test
+    fun continuingEmptySessionPicksUpNewWorkoutExercises() = runTest {
+        seedWorkout()
+        dao.workoutExercises = emptyList()
+        val sessionId = dao.insertSession(
+            SessionEntity(
+                workoutId = 10,
+                workoutName = "A",
+                startedAt = 1000,
+                localDate = "2026-12-20",
+            ),
+        )
+        dao.workoutExercises = listOf(
+            WorkoutExerciseEntity(id = 100, workoutId = 10, exerciseId = 5, position = 1),
+        )
+
+        val result = repository.continueSession(sessionId).getOrThrow()
+
+        assertEquals(sessionId, result)
+        assertEquals(1, repository.loadSession(sessionId)!!.exercises.size)
+    }
+
+    @Test
+    fun continuingNonEmptySessionKeepsSnapshot() = runTest {
+        seedWorkout()
+        val sessionId = repository.startWorkout(10L).getOrThrow()
+        dao.exercises[6] = ExerciseEntity(
+            id = 6,
+            machineId = 1,
+            name = "Тяга",
+            restSeconds = 90,
+            progressionRuleId = null,
+        )
+        dao.workoutExercises = dao.workoutExercises + WorkoutExerciseEntity(
+            id = 101,
+            workoutId = 10,
+            exerciseId = 6,
+            position = 2,
+        )
+
+        repository.continueSession(sessionId).getOrThrow()
+
+        assertEquals(1, repository.loadSession(sessionId)!!.exercises.size)
+    }
+
+    @Test
+    fun startingAnotherWorkoutClosesPreviousOpenSession() = runTest {
+        seedWorkout()
+        val firstSessionId = repository.startWorkout(10L).getOrThrow()
+        dao.workout = WorkoutEntity(id = 20, name = "B", position = 2)
+        dao.workoutExercises = listOf(
+            WorkoutExerciseEntity(id = 200, workoutId = 20, exerciseId = 5, position = 1),
+        )
+
+        val secondSessionId = repository.startWorkout(20L).getOrThrow()
+
+        assertTrue(firstSessionId != secondSessionId)
+        assertNotNull(dao.sessions.getValue(firstSessionId).finishedAt)
+        assertEquals("B", repository.loadSession(secondSessionId)!!.workoutName)
+        assertNull(dao.sessions.getValue(secondSessionId).finishedAt)
+    }
+
+    @Test
+    fun startingAnotherWorkoutDeletesEmptyOpenSession() = runTest {
+        seedWorkout()
+        val emptySessionId = dao.insertSession(
+            SessionEntity(
+                workoutId = 10,
+                workoutName = "A",
+                startedAt = 1000,
+                localDate = "2026-12-20",
+            ),
+        )
+        dao.workout = WorkoutEntity(id = 20, name = "B", position = 2)
+        dao.workoutExercises = listOf(
+            WorkoutExerciseEntity(id = 200, workoutId = 20, exerciseId = 5, position = 1),
+        )
+
+        val newSessionId = repository.startWorkout(20L).getOrThrow()
+
+        assertTrue(emptySessionId != newSessionId)
+        assertNull(dao.sessions[emptySessionId])
+        assertEquals("B", repository.loadSession(newSessionId)!!.workoutName)
+    }
+
+    @Test
+    fun startingEmptyAnotherWorkoutKeepsOpenSession() = runTest {
+        seedWorkout()
+        val openSessionId = repository.startWorkout(10L).getOrThrow()
+        dao.workout = WorkoutEntity(id = 20, name = "B", position = 2)
+        dao.workoutExercises = emptyList()
+
+        val result = repository.startWorkout(20L)
+
+        assertTrue(result.isFailure)
+        assertEquals("В тренировке нет упражнений", result.exceptionOrNull()?.message)
+        assertNull(dao.sessions.getValue(openSessionId).finishedAt)
+        assertEquals(10L, dao.currentWorkoutId)
+    }
+
+    @Test
+    fun startSameWorkoutWithEmptyOpenSessionPicksUpNewExercises() = runTest {
+        seedWorkout()
+        dao.workoutExercises = emptyList()
+        val emptySessionId = dao.insertSession(
+            SessionEntity(
+                workoutId = 10,
+                workoutName = "A",
+                startedAt = 1000,
+                localDate = "2026-12-20",
+            ),
+        )
+        dao.workoutExercises = listOf(
+            WorkoutExerciseEntity(id = 100, workoutId = 10, exerciseId = 5, position = 1),
+        )
+
+        val result = repository.startWorkout(10L).getOrThrow()
+
+        assertEquals(emptySessionId, result)
+        assertEquals(1, repository.loadSession(emptySessionId)!!.exercises.size)
     }
 
     @Test

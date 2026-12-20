@@ -82,7 +82,7 @@ class ProgramDaoTest {
     }
 
     @Test
-    fun deletingWorkoutWithOpenSessionKeepsSessionOpen() = runBlocking {
+    fun deletingWorkoutWithOpenSessionDeletesOpenSession() = runBlocking {
         val dao = database.programDao()
         val workoutId = dao.createWorkoutOrdered("A").getOrThrow()
         insertSession(workoutId, finishedAt = null)
@@ -92,14 +92,17 @@ class ProgramDaoTest {
         assertTrue(result.isSuccess)
         assertTrue(dao.getWorkoutIds().isEmpty())
         val db = database.openHelper.writableDatabase
-        db.query("SELECT workout_id, workout_name FROM session").use { cursor ->
+        db.query("SELECT COUNT(*) FROM session").use { cursor ->
             cursor.moveToFirst()
-            assertEquals(true, cursor.isNull(0))
-            assertEquals("A", cursor.getString(1))
+            assertEquals(0, cursor.getInt(0))
         }
-        db.query("SELECT finished_at FROM session").use { cursor ->
+        db.query("SELECT COUNT(*) FROM session_exercise").use { cursor ->
             cursor.moveToFirst()
-            assertEquals(true, cursor.isNull(0))
+            assertEquals(0, cursor.getInt(0))
+        }
+        db.query("SELECT COUNT(*) FROM session_set").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(0, cursor.getInt(0))
         }
     }
 

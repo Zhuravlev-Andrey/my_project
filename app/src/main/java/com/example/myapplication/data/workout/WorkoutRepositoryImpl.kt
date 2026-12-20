@@ -37,6 +37,7 @@ class WorkoutRepositoryImpl(
             session?.let {
                 OpenSessionInfo(
                     id = it.id,
+                    workoutId = it.workoutId,
                     workoutName = it.workoutName,
                     localDate = it.localDate,
                 )
@@ -46,16 +47,22 @@ class WorkoutRepositoryImpl(
     override suspend fun startWorkout(workoutId: Long): Result<Long> = runCatching {
         val workout = workoutDao.getWorkout(workoutId)
             ?: throw IllegalArgumentException("Тренировка не найдена")
-        workoutDao.getOpenSession()?.let { return Result.success(it.id) }
-        val links = workoutDao.getWorkoutExercises(workoutId)
-        val exercises = links.mapNotNull { link ->
-            val exercise = workoutDao.getExercise(link.exerciseId) ?: return@mapNotNull null
-            SessionExerciseEntity(
-                sessionId = 0,
-                exerciseId = link.exerciseId,
-                position = link.position,
-                exerciseName = exercise.name,
-            )
+        val openSession = workoutDao.getOpenSession()
+        if (openSession != null && openSession.workoutId == workoutId) {
+            workoutDao.appendWorkoutExercisesToEmptySession(openSession.id, workoutId)
+            return Result.success(openSession.id)
+        }
+        val exercises = buildSessionExercises(workoutId)
+        if (exercises.isEmpty()) {
+            throw IllegalArgumentException("В тренировке нет упражнений")
+        }
+        if (openSession != null) {
+            val now = System.currentTimeMillis()
+            if (workoutDao.getSessionExercises(openSession.id).isEmpty()) {
+                workoutDao.deleteSession(openSession.id)
+            } else {
+                workoutDao.finishSession(openSession.id, now)
+            }
         }
         val now = System.currentTimeMillis()
         workoutDao.createSession(
@@ -65,6 +72,27 @@ class WorkoutRepositoryImpl(
             exercises = exercises,
         )
     }
+
+    override suspend fun continueSession(sessionId: Long): Result<Long> = runCatching {
+        val session = workoutDao.getSession(sessionId)
+            ?: throw IllegalArgumentException("Сессия не найдена")
+        if (session.finishedAt != null) {
+            throw IllegalStateException("Тренировка уже завершена")
+        }
+        workoutDao.appendWorkoutExercisesToEmptySession(sessionId, session.workoutId)
+        sessionId
+    }
+
+    private suspend fun buildSessionExercises(workoutId: Long): List<SessionExerciseEntity> =
+        workoutDao.getWorkoutExercises(workoutId).mapNotNull { link ->
+            val exercise = workoutDao.getExercise(link.exerciseId) ?: return@mapNotNull null
+            SessionExerciseEntity(
+                sessionId = 0,
+                exerciseId = link.exerciseId,
+                position = link.position,
+                exerciseName = exercise.name,
+            )
+        }
 
     override suspend fun loadSession(sessionId: Long): WorkoutSession? {
         val session = workoutDao.getSession(sessionId) ?: return null

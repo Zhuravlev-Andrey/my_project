@@ -62,6 +62,9 @@ class WorkoutCycleE2ETest {
         composeRule.waitForNoText("Отдых:")
 
         composeRule.onNodeWithText("Завершить упражнение").performScrollTo().performClick()
+        composeRule.waitForText("Завершить тренировку")
+        composeRule.waitForNoText("Максимальный вес сохранён")
+        composeRule.onNodeWithText("Завершить тренировку").assertIsDisplayed().performClick()
         composeRule.waitForText("Записать вес тела после тренировки?")
         composeRule.onNodeWithTag("body_weight_input").performTextReplacement("80")
         composeRule.onNodeWithTag("body_weight_save").performClick()

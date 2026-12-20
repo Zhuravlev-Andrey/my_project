@@ -252,7 +252,7 @@ class WorkoutSessionViewModelTest {
     }
 
     @Test
-    fun completingLastExerciseFinishesSessionAndRequestsBodyWeight() = runTest {
+    fun completingLastExerciseDoesNotFinishSessionAutomatically() = runTest {
         repository.onComplete = { exerciseId ->
             repository.session = repository.session?.let { session ->
                 session.copy(
@@ -270,9 +270,59 @@ class WorkoutSessionViewModelTest {
         viewModel.completeExercise(10, "Последнее")
         advanceUntilIdle()
 
-        assertEquals(1, repository.finishCount)
-        assertEquals(true, viewModel.pendingBodyWeight.value)
-        assertEquals("Тренировка завершена", viewModel.message.value)
+        assertEquals(0, repository.finishCount)
+        assertEquals(false, viewModel.pendingBodyWeight.value)
+        assertEquals(10L, viewModel.uiState.value.focusedExerciseId)
+    }
+
+    @Test
+    fun skippingLastExerciseDoesNotFinishSessionAutomatically() = runTest {
+        repository.onSkip = { exerciseId ->
+            repository.session = repository.session?.let { session ->
+                session.copy(
+                    exercises = session.exercises.map {
+                        if (it.id == exerciseId) it.copy(skipped = true) else it
+                    },
+                )
+            }
+        }
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+        )
+        advanceUntilIdle()
+
+        viewModel.skipExercise(10)
+        advanceUntilIdle()
+
+        assertEquals(0, repository.finishCount)
+        assertEquals(false, viewModel.pendingBodyWeight.value)
+    }
+
+    @Test
+    fun savingAddedSetWithoutRuleDropsRuleLinkAndTargets() = runTest {
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+        )
+        advanceUntilIdle()
+        val exercise = viewModel.uiState.value.session!!.exercises.first()
+        val addedRow = RuleRowView(
+            id = 0,
+            setNumber = 2,
+            percent = 0.0,
+            reps = 0,
+            kind = SetKind.REQUIRED,
+            plannedWeightKg = null,
+        )
+
+        viewModel.saveSet(exercise, addedRow, 20.0, 10, existingSetId = 7)
+        advanceUntilIdle()
+
+        val command = repository.lastCommand!!
+        assertEquals(null, command.progressionRuleRowId)
+        assertEquals(null, command.targetReps)
+        assertEquals(null, command.plannedPercent)
+        assertEquals(20.0, command.weightKg, 0.0001)
+        assertEquals(10, command.reps)
     }
 
     @Test
@@ -407,6 +457,8 @@ class WorkoutSessionViewModelTest {
 
         override fun observeOpenSession(): Flow<OpenSessionInfo?> = flowOf(null)
         override suspend fun startWorkout(workoutId: Long): Result<Long> = Result.success(1)
+        override suspend fun continueSession(sessionId: Long): Result<Long> =
+            Result.success(sessionId)
         override suspend fun loadSession(sessionId: Long): WorkoutSession? = session
         override suspend fun saveSet(command: SaveSetCommand): Result<Unit> {
             lastCommand = command

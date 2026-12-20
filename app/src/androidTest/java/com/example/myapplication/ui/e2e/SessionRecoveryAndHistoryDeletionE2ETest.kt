@@ -56,12 +56,52 @@ class SessionRecoveryAndHistoryDeletionE2ETest {
         composeRule.waitForText("Упражнение 1 из 1")
 
         composeRule.onNodeWithText("Пропустить упражнение").performClick()
+        composeRule.waitForText("Завершить тренировку")
+        composeRule.onNodeWithText("Завершить тренировку").performClick()
         composeRule.waitForText("Записать вес тела после тренировки?")
         composeRule.onNodeWithTag("body_weight_skip").performClick()
         composeRule.waitForNoText("Упражнение 1 из 1")
         composeRule.waitForText("Начать тренировку")
         composeRule.onNodeWithText("Продолжить «A»").assertDoesNotExist()
         assert(seeded.workoutId > 0)
+    }
+
+    @Test
+    fun deletingWorkoutRemovesItsUnfinishedSession() {
+        runBlocking {
+            val container = testContainer.container
+            val seeded = container.seedWorkoutWithExercise()
+            container.workoutRepository.startWorkout(seeded.workoutId).getOrThrow()
+        }
+        setContent()
+
+        composeRule.waitForText("Продолжить «A»")
+        composeRule.onNodeWithContentDescription("Меню тренировки").performClick()
+        composeRule.waitForText("Удалить")
+        composeRule.onNodeWithText("Удалить").performClick()
+        composeRule.waitForText("Удалить тренировку?")
+        composeRule.onNodeWithText("Удалить").performClick()
+        composeRule.waitForText("Создать тренировку")
+        composeRule.waitForNoText("Продолжить «A»")
+    }
+
+    @Test
+    fun switchingToAnotherWorkoutStartsItInsteadOfContinuingPrevious() {
+        runBlocking {
+            val container = testContainer.container
+            val first = container.seedWorkoutWithExercise("A")
+            val secondWorkoutId = container.programRepository.createWorkout("B").getOrThrow()
+            container.programRepository.addExercise(secondWorkoutId, first.exerciseId).getOrThrow()
+            container.workoutRepository.startWorkout(first.workoutId).getOrThrow()
+        }
+        setContent()
+
+        composeRule.waitForText("Продолжить «A»")
+        composeRule.onNodeWithText("B").performClick()
+        composeRule.waitForText("Начать тренировку")
+        composeRule.onNodeWithText("Продолжить «A»").assertDoesNotExist()
+        composeRule.onNodeWithText("Начать тренировку").performClick()
+        composeRule.waitForText("Упражнение 1 из 1")
     }
 
     @Test

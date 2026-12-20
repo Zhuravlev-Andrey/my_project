@@ -79,6 +79,9 @@ abstract class ProgramDao {
     @Query("DELETE FROM workout WHERE id = :id")
     abstract suspend fun deleteWorkoutById(id: Long)
 
+    @Query("DELETE FROM session WHERE workout_id = :workoutId AND finished_at IS NULL")
+    abstract suspend fun deleteOpenSessionsForWorkout(workoutId: Long)
+
     @Query(
         "SELECT we.*, e.name AS exercise_name, m.name AS machine_name, pr.name AS rule_name " +
             "FROM workout_exercise we " +
@@ -148,6 +151,7 @@ abstract class ProgramDao {
         if (state?.currentWorkoutId == id) {
             updateCurrentWorkout(AppStateEntity.SINGLETON_ID, null)
         }
+        deleteOpenSessionsForWorkout(id)
         deleteWorkoutById(id)
         return Result.success(Unit)
     }

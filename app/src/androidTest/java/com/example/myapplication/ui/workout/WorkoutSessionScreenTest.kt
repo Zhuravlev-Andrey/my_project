@@ -108,6 +108,7 @@ class WorkoutSessionScreenTest {
         pendingBodyWeight: Boolean = false,
         onSaveBodyWeight: (Double) -> Unit = {},
         onSkipBodyWeight: () -> Unit = {},
+        onFinish: () -> Unit = {},
         onExercisePickerVisibleChange: (Boolean) -> Unit = {},
         fontScale: Float = 1f,
     ) {
@@ -129,6 +130,7 @@ class WorkoutSessionScreenTest {
             pendingBodyWeight = pendingBodyWeight,
             onSaveBodyWeight = onSaveBodyWeight,
             onSkipBodyWeight = onSkipBodyWeight,
+            onFinish = onFinish,
             onExercisePickerVisibleChange = onExercisePickerVisibleChange,
             fontScale = fontScale,
         )
@@ -152,6 +154,7 @@ class WorkoutSessionScreenTest {
         pendingBodyWeight: Boolean,
         onSaveBodyWeight: (Double) -> Unit,
         onSkipBodyWeight: () -> Unit,
+        onFinish: () -> Unit,
         onExercisePickerVisibleChange: (Boolean) -> Unit,
         fontScale: Float,
     ) {
@@ -186,7 +189,7 @@ class WorkoutSessionScreenTest {
                         onUpdateDescription = onUpdateDescription,
                         onApplyRecommendation = {},
                         onRejectRecommendation = { _, _ -> },
-                        onFinish = {},
+                        onFinish = onFinish,
                         onSaveBodyWeight = onSaveBodyWeight,
                         onSkipBodyWeight = onSkipBodyWeight,
                         onStopRest = onStopRest,
@@ -349,7 +352,7 @@ class WorkoutSessionScreenTest {
         )
 
         composeRule.onNodeWithText("пропущено").assertIsDisplayed()
-        composeRule.onNodeWithText("Завершить тренировку").assertDoesNotExist()
+        composeRule.onNodeWithText("Завершить тренировку").assertIsDisplayed()
         composeRule.onNodeWithText("Завершить упражнение").assertDoesNotExist()
         composeRule.onNodeWithText("Добавить упражнение").assertIsDisplayed()
     }
@@ -807,8 +810,48 @@ class WorkoutSessionScreenTest {
         )
 
         composeRule.onNodeWithText("В тренировке нет упражнений").assertIsDisplayed()
+        composeRule.onNodeWithText("Завершить тренировку").assertIsDisplayed()
         composeRule.onNodeWithText("Добавить упражнение").performClick()
         assertTrue(pickerOpened)
+    }
+
+    @Test
+    fun emptySessionCanBeFinishedManually() {
+        var finished = false
+        setContent(
+            sessionOverride = session().copy(exercises = emptyList()),
+            onFinish = { finished = true },
+        )
+
+        composeRule.onNodeWithText("Завершить тренировку").performClick()
+
+        assertTrue(finished)
+    }
+
+    @Test
+    fun finalFinishButtonInvokesCallbackAfterLastExercise() {
+        var finished = false
+        val base = session()
+        setContent(
+            sessionOverride = base.copy(
+                exercises = base.exercises.map { it.copy(skipped = true) },
+            ),
+            onFinish = { finished = true },
+        )
+
+        composeRule.onNodeWithText("Завершить тренировку").performClick()
+
+        assertTrue(finished)
+    }
+
+    @Test
+    fun topBarFinishInvokesCallback() {
+        var finished = false
+        setContent(onFinish = { finished = true })
+
+        composeRule.onNodeWithText("Завершить").performClick()
+
+        assertTrue(finished)
     }
 
     private class RecordingHaptic : HapticFeedback {

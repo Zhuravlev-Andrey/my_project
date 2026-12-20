@@ -30,6 +30,11 @@ Q-37…Q-41 — после MVP.
 (`openspec/changes/archive/2026-12-20-26-hig-guidance-pass/`). Change `27-update-app-icon`
 архивирован в `openspec/changes/archive/2026-12-20-27-update-app-icon/`; завершённые
 change-и — в `openspec/changes/archive/`; решения — в `docs/product/decisions.md`.
+Hotfix change `28-fix-session-lifecycle-and-ruleless-sets` (R-103) архивирован в
+`openspec/changes/archive/2026-12-20-28-fix-session-lifecycle-and-ruleless-sets/`: исправлены
+пустая тренировка, продолжение/переключение/удаление незавершённых сессий, ручное завершение и
+сохранение подхода без правила; спеки `workout` и `program` синхронизированы; `versionCode 2`,
+`versionName "1.0.1"`.
 
 ## Фокус
 
@@ -155,6 +160,12 @@ change-и — в `openspec/changes/archive/`; решения — в `docs/produc
   M2007J3SG (Android 12). Ответственный — владелец приложения.
 - 2026-12-18…2026-12-21 — окно наблюдения 24–72 часа. Замечания, инциденты и hotfix-change-и
   записываются в этот раздел. На 2026-12-18 владелец подтвердил: замечаний нет.
+- 2026-12-20 — владелец сообщил о дефектах: пустая тренировка создаёт тупиковую сессию, её нельзя
+  завершить вручную, переключение на другую тренировку показывает «Продолжить» предыдущую,
+  удаление тренировки оставляет «Продолжить», подход без правила не сохраняется. Hotfix change
+  `28-fix-session-lifecycle-and-ruleless-sets` выполнен и архивирован (R-103, C-22, `versionCode 2`,
+  `versionName "1.0.1"`); JVM-, lint-, документационные проверки и 183 instrumented-теста на
+  эмуляторе API 37 — без падений, детали в `docs/state/testing-report.md`.
 
 ## Следующие шаги
 

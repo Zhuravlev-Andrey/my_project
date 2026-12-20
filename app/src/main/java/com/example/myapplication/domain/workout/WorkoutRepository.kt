@@ -7,6 +7,8 @@ interface WorkoutRepository {
 
     suspend fun startWorkout(workoutId: Long): Result<Long>
 
+    suspend fun continueSession(sessionId: Long): Result<Long>
+
     suspend fun loadSession(sessionId: Long): WorkoutSession?
 
     suspend fun saveSet(command: SaveSetCommand): Result<Unit>

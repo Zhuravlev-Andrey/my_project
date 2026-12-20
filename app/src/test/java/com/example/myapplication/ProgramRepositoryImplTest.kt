@@ -83,6 +83,18 @@ class ProgramRepositoryImplTest {
     }
 
     @Test
+    fun deleteWorkoutDeletesOpenSessionAndKeepsFinishedHistory() = runTest {
+        val workout = repository.createWorkout("A").getOrThrow()
+        dao.sessions.value = mapOf(100L to workout, 200L to workout)
+        dao.openSessionIds += 200L
+
+        val result = repository.deleteWorkout(workout)
+
+        assertTrue(result.isSuccess)
+        assertEquals(mapOf(100L to null), dao.sessions.value)
+    }
+
+    @Test
     fun deleteCurrentWorkoutClearsCurrent() = runTest {
         val a = repository.createWorkout("A").getOrThrow()
         repository.createWorkout("B").getOrThrow()
@@ -128,6 +140,7 @@ private class FakeProgramDao : ProgramDao() {
     val workouts = MutableStateFlow<List<WorkoutEntity>>(emptyList())
     val links = MutableStateFlow<List<WorkoutExerciseEntity>>(emptyList())
     val sessions = MutableStateFlow<Map<Long, Long?>>(emptyMap())
+    val openSessionIds = mutableSetOf<Long>()
     private var nextWorkoutId = 1L
     private var nextLinkId = 1L
 
@@ -176,6 +189,12 @@ private class FakeProgramDao : ProgramDao() {
 
     override suspend fun updateWorkoutPosition(id: Long, position: Int) {
         workouts.value = workouts.value.map { if (it.id == id) it.copy(position = position) else it }
+    }
+
+    override suspend fun deleteOpenSessionsForWorkout(workoutId: Long) {
+        sessions.value = sessions.value.filterNot { (sessionId, value) ->
+            value == workoutId && sessionId in openSessionIds
+        }
     }
 
     override suspend fun deleteWorkoutById(id: Long) {
