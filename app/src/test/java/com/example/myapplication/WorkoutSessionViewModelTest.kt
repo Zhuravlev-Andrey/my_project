@@ -2,6 +2,9 @@ package com.example.myapplication
 
 import com.example.myapplication.domain.catalog.Exercise
 import com.example.myapplication.domain.catalog.ExerciseRepository
+import com.example.myapplication.domain.catalog.Machine
+import com.example.myapplication.domain.catalog.MachineRepository
+import com.example.myapplication.domain.catalog.WeightOption
 import com.example.myapplication.domain.history.CompletedSessionSummary
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.history.HistoryRepository
@@ -36,6 +39,7 @@ class WorkoutSessionViewModelTest {
     private val repository = FakeWorkoutRepository()
     private val historyRepository = FakeHistoryRepository()
     private val progressionRepository = FakeProgressionRepository()
+    private val machineRepository = FakeMachineRepository()
     private val exerciseRepository = object : ExerciseRepository {
         override fun observeExercises(): Flow<List<Exercise>> = flowOf(emptyList())
         override fun observeExercise(id: Long): Flow<Exercise?> = flowOf(null)
@@ -81,10 +85,26 @@ class WorkoutSessionViewModelTest {
     fun loadsSessionOnStart() = runTest {
         val viewModel = WorkoutSessionViewModel(
             1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
         )
         advanceUntilIdle()
 
         assertEquals("A", viewModel.uiState.value.session?.workoutName)
+    }
+
+    @Test
+    fun loadsMachinePhotosForSessionExercises() = runTest {
+        machineRepository.photos[1] = byteArrayOf(7, 8, 9)
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
+        )
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf<Byte>(7, 8, 9),
+            viewModel.uiState.value.machinePhotos[1]?.toList(),
+        )
     }
 
     @Test
@@ -100,6 +120,7 @@ class WorkoutSessionViewModelTest {
         )
         val viewModel = WorkoutSessionViewModel(
             1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
         )
         advanceUntilIdle()
 
@@ -110,6 +131,7 @@ class WorkoutSessionViewModelTest {
     fun savingSetStartsRestTimer() = runTest {
         val viewModel = WorkoutSessionViewModel(
             1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
         )
         advanceUntilIdle()
         val exercise = viewModel.uiState.value.session!!.exercises.first()
@@ -127,6 +149,7 @@ class WorkoutSessionViewModelTest {
     fun savingMaxDelegatesToRepository() = runTest {
         val viewModel = WorkoutSessionViewModel(
             1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
         )
         advanceUntilIdle()
 
@@ -161,6 +184,7 @@ class WorkoutSessionViewModelTest {
         }
         val viewModel = WorkoutSessionViewModel(
             1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
         )
         advanceUntilIdle()
         assertEquals(10L, viewModel.uiState.value.focusedExerciseId)
@@ -195,6 +219,7 @@ class WorkoutSessionViewModelTest {
         }
         val viewModel = WorkoutSessionViewModel(
             1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
         )
         advanceUntilIdle()
 
@@ -229,6 +254,7 @@ class WorkoutSessionViewModelTest {
         }
         val viewModel = WorkoutSessionViewModel(
             1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
         )
         advanceUntilIdle()
 
@@ -242,6 +268,7 @@ class WorkoutSessionViewModelTest {
     fun finishMarksSessionAndRequestsBodyWeight() = runTest {
         val viewModel = WorkoutSessionViewModel(
             1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
         )
         advanceUntilIdle()
 
@@ -264,6 +291,7 @@ class WorkoutSessionViewModelTest {
         }
         val viewModel = WorkoutSessionViewModel(
             1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
         )
         advanceUntilIdle()
 
@@ -288,6 +316,7 @@ class WorkoutSessionViewModelTest {
         }
         val viewModel = WorkoutSessionViewModel(
             1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
         )
         advanceUntilIdle()
 
@@ -302,6 +331,7 @@ class WorkoutSessionViewModelTest {
     fun savingAddedSetWithoutRuleDropsRuleLinkAndTargets() = runTest {
         val viewModel = WorkoutSessionViewModel(
             1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
         )
         advanceUntilIdle()
         val exercise = viewModel.uiState.value.session!!.exercises.first()
@@ -337,6 +367,7 @@ class WorkoutSessionViewModelTest {
         )
         val viewModel = WorkoutSessionViewModel(
             1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
         )
         advanceUntilIdle()
 
@@ -362,6 +393,7 @@ class WorkoutSessionViewModelTest {
         )
         val viewModel = WorkoutSessionViewModel(
             1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
         )
         advanceUntilIdle()
 
@@ -375,6 +407,7 @@ class WorkoutSessionViewModelTest {
     fun updateDescriptionDelegatesToRepository() = runTest {
         val viewModel = WorkoutSessionViewModel(
             1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
         )
         advanceUntilIdle()
 
@@ -389,6 +422,7 @@ class WorkoutSessionViewModelTest {
     fun deleteSetDelegatesToRepository() = runTest {
         val viewModel = WorkoutSessionViewModel(
             1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
         )
         advanceUntilIdle()
 
@@ -530,6 +564,56 @@ class WorkoutSessionViewModelTest {
             weightKg: Double,
             localDate: String,
         ): Result<Unit> = Result.success(Unit)
+    }
+
+    private class FakeMachineRepository : MachineRepository {
+        val photos = mutableMapOf<Long, ByteArray>()
+
+        override fun observeMachines(): Flow<List<Machine>> = flowOf(emptyList())
+        override fun observeMachine(id: Long): Flow<Machine?> = flowOf(null)
+        override fun observeWeightOptions(machineId: Long): Flow<List<WeightOption>> =
+            flowOf(emptyList())
+
+        override fun observeMachinePhoto(machineId: Long): Flow<ByteArray?> =
+            flowOf(photos[machineId])
+
+        override suspend fun getMachinePhoto(machineId: Long): ByteArray? = photos[machineId]
+        override suspend fun saveMachinePhoto(machineId: Long, jpeg: ByteArray): Result<Unit> {
+            photos[machineId] = jpeg
+            return Result.success(Unit)
+        }
+
+        override suspend fun deleteMachinePhoto(machineId: Long): Result<Unit> {
+            photos.remove(machineId)
+            return Result.success(Unit)
+        }
+
+        override suspend fun addMachine(
+            name: String,
+            baseWeightKg: Double,
+            note: String?,
+            photoJpeg: ByteArray?,
+        ): Result<Long> = Result.success(1)
+
+        override suspend fun updateMachine(
+            id: Long,
+            name: String,
+            baseWeightKg: Double,
+            note: String?,
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun deleteMachine(id: Long): Result<Unit> = Result.success(Unit)
+        override suspend fun addWeightOption(machineId: Long, valueKg: Double): Result<Long> =
+            Result.success(1)
+
+        override suspend fun updateWeightOption(
+            machineId: Long,
+            optionId: Long,
+            valueKg: Double,
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun deleteWeightOption(machineId: Long, optionId: Long): Result<Unit> =
+            Result.success(Unit)
     }
 
     private inner class FakeHistoryRepository : HistoryRepository {

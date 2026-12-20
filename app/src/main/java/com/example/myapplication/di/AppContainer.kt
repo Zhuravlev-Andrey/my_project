@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.example.myapplication.data.backup.BackupFileStore
 import com.example.myapplication.data.backup.BackupRepositoryImpl
+import com.example.myapplication.data.catalog.AndroidMachinePhotoProcessor
 import com.example.myapplication.data.catalog.ExerciseRepositoryImpl
 import com.example.myapplication.data.catalog.MachineRepositoryImpl
 import com.example.myapplication.data.catalog.ProgressionRuleRepositoryImpl
@@ -16,6 +17,7 @@ import com.example.myapplication.data.progression.SharedPreferencesRejectionStor
 import com.example.myapplication.data.workout.WorkoutRepositoryImpl
 import com.example.myapplication.domain.backup.BackupRepository
 import com.example.myapplication.domain.catalog.ExerciseRepository
+import com.example.myapplication.domain.catalog.MachinePhotoProcessor
 import com.example.myapplication.domain.catalog.MachineRepository
 import com.example.myapplication.domain.catalog.ProgressionRuleRepository
 import com.example.myapplication.domain.history.HistoryRepository
@@ -41,6 +43,10 @@ class AppContainer(
 
     val machineRepository: MachineRepository by lazy {
         MachineRepositoryImpl(database.machineDao())
+    }
+
+    val machinePhotoProcessor: MachinePhotoProcessor by lazy {
+        AndroidMachinePhotoProcessor()
     }
 
     val exerciseRepository: ExerciseRepository by lazy {

@@ -1,7 +1,8 @@
 # Модель данных
 
-Схема Room v6 (MVP), синхронизированная с решениями владельца (R-62…R-97). Это единственное место описания таблиц, полей и
-связей; требования к данным и правила поведения — в OpenSpec.
+Схема Room v7 (MVP + фото тренажёра), синхронизированная с решениями владельца (R-62…R-104).
+Это единственное место описания таблиц, полей и связей; требования к данным и правила
+поведения — в OpenSpec.
 
 ## Общие соглашения
 
@@ -19,6 +20,9 @@
 - `weight_option.position` — порядок ступени, назначается системой и меняется перестановкой;
   не вычисляется из веса (R-46). Значение ступени редактируется (R-69).
 - У тренажёра нет типа: поля `type` и enum `MachineType` удалены (R-69).
+- У тренажёра не более одного фото: сжатый JPEG хранится отдельной таблицей `machine_photo`,
+  список тренажёров (`observeAll`) BLOB не читает; фото удаляется каскадом вместе с тренажёром
+  (R-104, ADR-040).
 - Текущая тренировка — `app_state.current_workout_id` (singleton `id=1`), а не флаг в `workout`
   (ADR-034). При завершении сессии она сдвигается на следующую по глобальному `position`;
   доступна ручная правка через «Сделать текущей» (R-22, R-83).
@@ -31,7 +35,7 @@
 - Шаги повышения и снижения — соседние ступени сетки тренажёра; отдельных полей шага нет
   (R-65, R-66).
 - Вес тела хранится отдельно от сессий и максимумов, append-only (R-73, ADR-030).
-- Каскады v6: удаление тренажёра чистит его сетку (`CASCADE`); удаление используемого упражнением
+- Каскады v7: удаление тренажёра чистит его сетку и фото (`CASCADE`); удаление используемого упражнением
   тренажёра или правила прогрессии запрещено (`RESTRICT`); удаление правила чистит его строки
   (`CASCADE`); `workout_exercise.exercise_id` — `RESTRICT` (связи шаблона удаляются явно в
   транзакции при удалении упражнения); `session_exercise.exercise_id`, `session.workout_id`,
@@ -71,17 +75,18 @@
 
 | Группа | Сущности | Назначение |
 |---|---|---|
-| Справочники | `machine`, `weight_option`, `exercise` | Тренажёры, сетки весов, упражнения |
+| Справочники | `machine`, `machine_photo`, `weight_option`, `exercise` | Тренажёры, фото, сетки весов, упражнения |
 | Шаблон | `workout`, `workout_exercise` | Тренировки и состав |
 | Состояние | `app_state` | Текущая тренировка (singleton) |
 | Данные пользователя | `progression_rule`, `progression_rule_row`, `exercise_max`, `body_weight` | Правила прогрессии, максимумы, вес тела |
 | Журнал | `session`, `session_exercise`, `session_set` | Факт сессии, упражнения и подходы |
 
-## Таблицы v6 (13)
+## Таблицы v7 (14)
 
 | Таблица | Ключ / связи | Назначение |
 |---|---|---|
 | `machine` | PK `id` | Тренажёр/снаряд: `name`, `base_weight_kg`, `note?`; типа нет (R-69) |
+| `machine_photo` | PK/FK `machine_id` → `machine` CASCADE | Одно необязательное фото тренажёра: `jpeg` BLOB (сжатый JPEG, R-104) |
 | `weight_option` | FK `machine_id` → `machine` CASCADE | Сетка весов: `value_kg`, `position`; unique(`machine_id`,`position`), unique(`machine_id`,`value_kg`) |
 | `exercise` | FK `machine_id` → `machine` RESTRICT, `progression_rule_id?` → `progression_rule` RESTRICT | Упражнение: `name`, `technique?`, `rest_seconds`; не более одного правила прогрессии |
 | `workout` | PK `id`; unique `position` | Тренировка верхнего уровня: `name`, `position` |
@@ -95,9 +100,9 @@
 | `session_set` | FK `session_exercise_id` → `session_exercise` CASCADE, `progression_rule_row_id?` → `progression_rule_row` SET NULL | Подход: `set_number`, `kind`, снимок целей (`target_reps?`, `planned_percent?`, `planned_weight_kg?`), `weight_kg`, `reps`; unique(`session_exercise_id`,`set_number`). `rir` в MVP не используется (R-16) |
 | `body_weight` | FK `session_id?` → `session` SET NULL | Вес тела: `weight_kg`, `local_date`; append-only, последняя запись — текущий вес (R-73) |
 
-## Индексы v6
+## Индексы v7
 
-Кроме PK и unique:
+Кроме PK и unique (у `machine_photo` отдельного индекса нет — PK `machine_id`):
 
 - `exercise(machine_id)`, `exercise(progression_rule_id)`, `session(workout_id)`,
   `session(local_date)`, `progression_rule(name)`, `progression_rule_row(rule_id)`.
@@ -112,6 +117,7 @@
 ## Связи
 
 ```
+machine 1 ── 0..1 machine_photo
 machine 1 ── N weight_option
 machine 1 ── N exercise
 app_state 1 ── 0..1 workout (current_workout_id)
@@ -152,7 +158,7 @@ ER-диаграмма: `docs/architecture/er.md`.
 
 ### Справочники
 
-- Удаление `machine` каскадно удаляет `weight_option`.
+- Удаление `machine` каскадно удаляет `weight_option` и `machine_photo`.
 - Удаление `machine`, на котором есть `exercise`, запрещено.
 - Удаление `exercise` разрешено при использовании в `workout_exercise` и завершённых сессиях:
   связи `workout_exercise` удаляются явно в транзакции, `exercise_max` — каскадом, сессии и
@@ -234,33 +240,42 @@ ER-диаграмма: `docs/architecture/er.md`.
 
 ## Экспорт/импорт
 
-Источник: ADR-010, R-04, R-17, R-44, R-99.
+Источник: ADR-010, R-04, R-17, R-44, R-99, R-104.
 
 - Формат — один JSON-файл UTF-8:
   `{ formatVersion, exportedAt, appVersionName, dbSchemaVersion, tables: { <table>: [ ... ] } }`.
+  Текущий `formatVersion` — 2; экспорт пишет `dbSchemaVersion` 7.
 - DTO повторяют поля сущностей в camelCase; ключи `tables` — имена таблиц (`weight_option`,
-  `progression_rule` и т. д.); id сохраняются как есть. Имена полей стабильны: в рамках
-  `formatVersion` — только аддитивные изменения.
+  `progression_rule`, `machine_photo` и т. д.); id сохраняются как есть. Имена полей стабильны:
+  в рамках `formatVersion` — только аддитивные изменения.
+- Фото тренажёра в `machine_photo`: `machineId`, `jpegBase64` (Base64 сжатого JPEG, лимит
+  2 МБ). Импорт читает `formatVersion` 1 без фото и 2 с обязательным списком `machine_photo`;
+  файлы новее 2 отклоняются как созданные более новой версией приложения (R-104, ADR-040).
 - Механизм — Storage Access Framework без разрешений: `CreateDocument("application/json")` для
   экспорта, `OpenDocument` для импорта; имя файла `workout-backup-YYYYMMDD-HHmm.json`.
 - Импорт — полная замена данных в одной транзакции: очистка таблиц → вставка с явными id →
-  сброс `sqlite_sequence` → commit. Любая ошибка — rollback, данные не меняются.
+  сброс `sqlite_sequence` → commit. Любая ошибка — rollback, данные не меняются; `machine_photo`
+  удаляется перед `machine` и вставляется после него.
 - Валидация: поддерживаемая `formatVersion` (новее — отказ с сообщением «Файл создан более
-  новой версией приложения»), наличие всех таблиц, целостность
-  внешних ключей, `app_state` содержит не более одной строки (`id=1`), `current_workout_id` ссылается на существующую тренировку. Перед заменой —
-  подтверждение пользователя.
+  новой версией приложения»), наличие всех таблиц, целостность внешних ключей, `app_state`
+  содержит не более одной строки (`id=1`), `current_workout_id` ссылается на существующую
+  тренировку; для фото — уникальность `machineId`, FK на тренажёр, корректный Base64, непустой
+  результат, лимит 2 МБ и декодируемость JPEG до подтверждения/замены. Количество записей
+  предпросмотра включает фото. Перед заменой — подтверждение пользователя.
 - Перенос истории из Excel в MVP не нужен (R-17).
 
 ## Версионирование
 
-- Room `version = 6` (v1 — базовая схема; v2 — `session_exercise.skipped` и
+- Room `version = 7` (v1 — базовая схема; v2 — `session_exercise.skipped` и
   `replaced_exercise_id`; v3 — удаление программ; v4 — одно целевое число повторов; v5 —
   nullable-ссылки `session.workout_id` и `session_exercise.exercise_id` с `SET NULL`, R-87,
-  ADR-037; v6 — удаление `session_exercise.replaced_exercise_id` и его индекса, R-89, ADR-038),
-  `exportSchema = true` (BR-27). Миграции: `MIGRATION_1_2`, `MIGRATION_2_3`, `MIGRATION_3_4`,
-  `MIGRATION_4_5`, `MIGRATION_5_6`; `MIGRATION_4_5` пересоздаёт `session` и `session_exercise`
-  с копированием строк и индексов, `MIGRATION_5_6` пересоздаёт `session_exercise` без
-  `replaced_exercise_id`, сохраняя `exercise_id` `SET NULL` и `session_id` `CASCADE`.
+  ADR-037; v6 — удаление `session_exercise.replaced_exercise_id` и его индекса, R-89, ADR-038;
+  v7 — таблица `machine_photo`, R-104, ADR-040), `exportSchema = true` (BR-27). Миграции:
+  `MIGRATION_1_2`, `MIGRATION_2_3`, `MIGRATION_3_4`, `MIGRATION_4_5`, `MIGRATION_5_6`,
+  `MIGRATION_6_7`; `MIGRATION_4_5` пересоздаёт `session` и `session_exercise` с копированием
+  строк и индексов, `MIGRATION_5_6` пересоздаёт `session_exercise` без
+  `replaced_exercise_id`, сохраняя `exercise_id` `SET NULL` и `session_id` `CASCADE`;
+  `MIGRATION_6_7` создаёт `machine_photo` без изменения существующих таблиц.
 - Схемы коммитятся в `app/schemas/com.example.myapplication.data.local.AppDatabase/<version>.json`
   (ADR-011).
 - Любое изменение таблиц: поднять версию, добавить `Migration(n, n+1)` в `DatabaseMigrations`,
@@ -278,5 +293,5 @@ ER-диаграмма: `docs/architecture/er.md`.
   `openspec/changes/16-remove-replace-exercise/`
 - Архитектура: `docs/architecture/overview.md`
 - ADR: `docs/architecture/adr/ADR-014-*.md`, `ADR-015-*.md`, `ADR-016-*.md`, `ADR-017-*.md`,
-  `ADR-029-*.md`…`ADR-032-*.md`, `ADR-034-*.md`, `ADR-037-*.md`, `ADR-038-*.md`
+  `ADR-029-*.md`…`ADR-032-*.md`, `ADR-034-*.md`, `ADR-037-*.md`, `ADR-038-*.md`, `ADR-040-*.md`
 - Открытые вопросы: `docs/state/open-questions.md`

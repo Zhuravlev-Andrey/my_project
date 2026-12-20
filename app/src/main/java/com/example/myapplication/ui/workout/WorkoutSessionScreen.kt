@@ -1,7 +1,9 @@
 package com.example.myapplication.ui.workout
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -26,6 +29,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -55,6 +60,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -76,6 +82,7 @@ import com.example.myapplication.domain.workout.SessionExerciseView
 import com.example.myapplication.domain.workout.SessionSetView
 import com.example.myapplication.domain.workout.remainingRestSeconds
 import com.example.myapplication.ui.components.AppTopBar
+import com.example.myapplication.ui.components.ConfirmDialog
 import com.example.myapplication.ui.components.ExercisePickerRow
 import com.example.myapplication.ui.components.IconAction
 import com.example.myapplication.ui.components.PrimaryButton
@@ -83,6 +90,7 @@ import com.example.myapplication.ui.components.SecondaryButton
 import com.example.myapplication.ui.components.StatusBadge
 import com.example.myapplication.ui.components.StatusBadgeKind
 import com.example.myapplication.ui.components.TextAction
+import com.example.myapplication.ui.components.rememberMachinePhotoBitmap
 import com.example.myapplication.ui.components.toBadgeKind
 import com.example.myapplication.ui.history.ExerciseHistorySection
 import com.example.myapplication.ui.theme.MyApplicationTheme
@@ -136,6 +144,7 @@ fun WorkoutSessionScreen(
     val restTotal = restSeconds
     val restActive = restStarted != null && restTotal != null
     var restModalVisible by remember { mutableStateOf(true) }
+    var confirmFinish by remember { mutableStateOf(false) }
     var now by remember(restStarted) { mutableStateOf(System.currentTimeMillis()) }
 
     LaunchedEffect(restStarted) {
@@ -167,9 +176,16 @@ fun WorkoutSessionScreen(
                 title = uiState.session?.workoutName ?: stringResource(R.string.title_workout),
                 onBack = onBack,
                 actions = {
-                    if (session != null && !session.isFinished) {
-                        TextAction(onClick = onFinish) {
-                            Text(stringResource(R.string.action_finish))
+                    if (
+                        session != null &&
+                        !session.isFinished &&
+                        session.exercises.any { !it.isCompleted }
+                    ) {
+                        TextAction(
+                            onClick = { confirmFinish = true },
+                            modifier = Modifier.testTag("session_finish_top"),
+                        ) {
+                            Text(stringResource(R.string.session_finish))
                         }
                     }
                 },
@@ -219,7 +235,7 @@ fun WorkoutSessionScreen(
                             )
                             Spacer(Modifier.height(12.dp))
                             PrimaryButton(
-                                onClick = onFinish,
+                                onClick = { confirmFinish = true },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(stringResource(R.string.session_finish))
@@ -267,6 +283,7 @@ fun WorkoutSessionScreen(
                                 ExerciseCard(
                                     exercise = current,
                                     sessionFinished = session.isFinished,
+                                    machinePhoto = uiState.machinePhotos[current.machineId],
                                     history = exerciseHistory[current.id].orEmpty(),
                                     recommendation = recommendations[current.id],
                                     onSaveSet = onSaveSet,
@@ -288,10 +305,11 @@ fun WorkoutSessionScreen(
                         }
                         if (!session.isFinished && sessionExercises.all { it.isCompleted }) {
                             PrimaryButton(
-                                onClick = onFinish,
+                                onClick = { confirmFinish = true },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    .testTag("session_finish_bottom"),
                             ) {
                                 Text(stringResource(R.string.session_finish))
                             }
@@ -325,6 +343,28 @@ fun WorkoutSessionScreen(
         BodyWeightDialog(
             onSave = onSaveBodyWeight,
             onSkip = onSkipBodyWeight,
+        )
+    }
+
+    if (confirmFinish) {
+        val exercises = uiState.session?.exercises.orEmpty()
+        val completedCount = exercises.count { it.isCompleted && !it.skipped }
+        val skippedCount = exercises.count { it.skipped }
+        ConfirmDialog(
+            title = stringResource(R.string.session_finish_confirm_title),
+            text = stringResource(
+                R.string.session_finish_confirm_text,
+                completedCount,
+                exercises.size,
+                skippedCount,
+            ),
+            confirmLabel = stringResource(R.string.action_finish),
+            onConfirm = {
+                confirmFinish = false
+                onFinish()
+            },
+            onDismiss = { confirmFinish = false },
+            destructive = false,
         )
     }
 }
@@ -435,6 +475,7 @@ private fun RestTimerModal(
 private fun ExerciseCard(
     exercise: SessionExerciseView,
     sessionFinished: Boolean,
+    machinePhoto: ByteArray? = null,
     history: List<ExerciseHistoryEntry>,
     recommendation: WeightRecommendation?,
     onSaveSet: (SessionExerciseView, RuleRowView, Double, Int, Long?) -> Unit,
@@ -457,6 +498,7 @@ private fun ExerciseCard(
     }
     var maxError by remember(exercise.id) { mutableStateOf<String?>(null) }
     var editingRowNumber by remember(exercise.id) { mutableStateOf<Int?>(null) }
+    var showFullScreenPhoto by remember(exercise.id) { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val maxWeightError = stringResource(R.string.error_max_weight_positive)
 
@@ -496,6 +538,31 @@ private fun ExerciseCard(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
                 )
+                if (machinePhoto != null) {
+                    val thumbnail = rememberMachinePhotoBitmap(machinePhoto, 144)
+                    val thumbnailDescription = stringResource(
+                        R.string.cd_open_machine_photo,
+                        exercise.name,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { showFullScreenPhoto = true }
+                            .semantics { contentDescription = thumbnailDescription }
+                            .testTag("machine_photo_thumbnail"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (thumbnail != null) {
+                            Image(
+                                bitmap = thumbnail,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
+                }
             }
             exercise.ruleName?.let { name ->
                 Text(
@@ -752,6 +819,60 @@ private fun ExerciseCard(
         }
     }
 
+    if (machinePhoto != null && showFullScreenPhoto) {
+        MachinePhotoFullScreenDialog(
+            jpeg = machinePhoto,
+            onDismiss = { showFullScreenPhoto = false },
+        )
+    }
+}
+
+@Composable
+private fun MachinePhotoFullScreenDialog(
+    jpeg: ByteArray,
+    onDismiss: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.9f))
+                .clickable(onClick = onDismiss)
+                .testTag("machine_photo_dialog"),
+            contentAlignment = Alignment.Center,
+        ) {
+            val bitmap = rememberMachinePhotoBitmap(jpeg, 1280)
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                        .clickable(onClick = onDismiss)
+                        .testTag("machine_photo_fullscreen_image"),
+                )
+            } else {
+                CircularProgressIndicator()
+            }
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surface,
+            ) {
+                TextAction(
+                    onClick = onDismiss,
+                    modifier = Modifier.testTag("machine_photo_close"),
+                ) { Text(stringResource(R.string.action_close)) }
+            }
+        }
+    }
 }
 
 private fun exerciseBadgeKind(exercise: SessionExerciseView): StatusBadgeKind? {

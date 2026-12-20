@@ -13,6 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.myapplication.support.TestAppContainer
 import com.example.myapplication.support.seedWorkoutWithExercise
 import com.example.myapplication.support.waitForNoText
+import com.example.myapplication.support.waitForTag
 import com.example.myapplication.support.waitForText
 import com.example.myapplication.ui.navigation.AppNavHost
 import com.example.myapplication.ui.theme.MyApplicationTheme
@@ -62,9 +63,11 @@ class WorkoutCycleE2ETest {
         composeRule.waitForNoText("Отдых:")
 
         composeRule.onNodeWithText("Завершить упражнение").performScrollTo().performClick()
-        composeRule.waitForText("Завершить тренировку")
+        composeRule.waitForTag("session_finish_bottom")
         composeRule.waitForNoText("Максимальный вес сохранён")
-        composeRule.onNodeWithText("Завершить тренировку").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("session_finish_bottom").assertIsDisplayed().performClick()
+        composeRule.waitForText("Завершить тренировку?")
+        composeRule.onNodeWithText("Завершить").performClick()
         composeRule.waitForText("Записать вес тела после тренировки?")
         composeRule.onNodeWithTag("body_weight_input").performTextReplacement("80")
         composeRule.onNodeWithTag("body_weight_save").performClick()

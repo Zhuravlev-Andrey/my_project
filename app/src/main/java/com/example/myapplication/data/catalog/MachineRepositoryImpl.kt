@@ -2,6 +2,7 @@ package com.example.myapplication.data.catalog
 
 import com.example.myapplication.data.local.dao.MachineDao
 import com.example.myapplication.data.local.entity.MachineEntity
+import com.example.myapplication.data.local.entity.MachinePhotoEntity
 import com.example.myapplication.data.local.entity.WeightOptionEntity
 import com.example.myapplication.domain.catalog.Machine
 import com.example.myapplication.domain.catalog.MachineRepository
@@ -26,19 +27,36 @@ class MachineRepositoryImpl(
             entities.map { it.toDomain() }
         }
 
+    override fun observeMachinePhoto(machineId: Long): Flow<ByteArray?> =
+        machineDao.observePhoto(machineId)
+
+    override suspend fun getMachinePhoto(machineId: Long): ByteArray? =
+        machineDao.getPhoto(machineId)
+
+    override suspend fun saveMachinePhoto(machineId: Long, jpeg: ByteArray): Result<Unit> =
+        runCatching {
+            machineDao.upsertPhoto(MachinePhotoEntity(machineId = machineId, jpeg = jpeg))
+        }
+
+    override suspend fun deleteMachinePhoto(machineId: Long): Result<Unit> = runCatching {
+        machineDao.deletePhoto(machineId)
+    }
+
     override suspend fun addMachine(
         name: String,
         baseWeightKg: Double,
         note: String?,
+        photoJpeg: ByteArray?,
     ): Result<Long> = runCatching {
         val validationError = MachineValidation.validate(name, baseWeightKg)
         require(validationError == null) { validationError.orEmpty() }
-        machineDao.insert(
+        machineDao.insertMachineWithPhoto(
             MachineEntity(
                 name = name.trim(),
                 baseWeightKg = baseWeightKg,
                 note = normalizeNote(note),
             ),
+            photoJpeg,
         )
     }
 

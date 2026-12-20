@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.myapplication.data.local.entity.ExerciseEntity
 import com.example.myapplication.data.local.entity.MachineEntity
+import com.example.myapplication.data.local.entity.MachinePhotoEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -94,6 +95,42 @@ class MachineDaoTest {
         dao.deleteById(machineId)
 
         assertEquals(0, dao.getWeightOptions(machineId).size)
+    }
+
+    @Test
+    fun photoIsSavedObservedReplacedAndDeleted() = runBlocking {
+        val dao = database.machineDao()
+        val machineId = dao.insert(MachineEntity(name = "Жим", baseWeightKg = 7.0))
+        val first = byteArrayOf(1, 2, 3)
+        val second = byteArrayOf(4, 5)
+
+        dao.upsertPhoto(MachinePhotoEntity(machineId = machineId, jpeg = first))
+
+        assertEquals(first.toList(), dao.getPhoto(machineId)?.toList())
+        assertEquals(first.toList(), dao.observePhoto(machineId).first()?.toList())
+
+        dao.upsertPhoto(MachinePhotoEntity(machineId = machineId, jpeg = second))
+
+        assertEquals(second.toList(), dao.getPhoto(machineId)?.toList())
+
+        dao.deletePhoto(machineId)
+
+        assertEquals(null, dao.getPhoto(machineId))
+    }
+
+    @Test
+    fun deletingMachineCascadesPhoto() = runBlocking {
+        val dao = database.machineDao()
+        val machineId = dao.insertMachineWithPhoto(
+            MachineEntity(name = "Жим", baseWeightKg = 7.0),
+            byteArrayOf(1, 7),
+        )
+
+        assertEquals(2, dao.getPhoto(machineId)?.size)
+
+        dao.deleteById(machineId)
+
+        assertEquals(null, dao.getPhoto(machineId))
     }
 
     @Test

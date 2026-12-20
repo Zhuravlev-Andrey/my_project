@@ -80,8 +80,21 @@ private class FakeMachineRepository : MachineRepository {
 
     override fun observeWeightOptions(machineId: Long): Flow<List<WeightOption>> = flow { emit(emptyList()) }
 
-    override suspend fun addMachine(name: String, baseWeightKg: Double, note: String?): Result<Long> =
-        Result.success(1)
+    override fun observeMachinePhoto(machineId: Long): Flow<ByteArray?> = flow { emit(null) }
+
+    override suspend fun getMachinePhoto(machineId: Long): ByteArray? = null
+
+    override suspend fun saveMachinePhoto(machineId: Long, jpeg: ByteArray): Result<Unit> =
+        Result.success(Unit)
+
+    override suspend fun deleteMachinePhoto(machineId: Long): Result<Unit> = Result.success(Unit)
+
+    override suspend fun addMachine(
+        name: String,
+        baseWeightKg: Double,
+        note: String?,
+        photoJpeg: ByteArray?,
+    ): Result<Long> = Result.success(1)
 
     override suspend fun updateMachine(
         id: Long,
@@ -117,8 +130,25 @@ private class FailingMachineRepository : MachineRepository {
         throw IllegalStateException("boom")
     }
 
-    override suspend fun addMachine(name: String, baseWeightKg: Double, note: String?): Result<Long> =
+    override fun observeMachinePhoto(machineId: Long): Flow<ByteArray?> = flow {
+        throw IllegalStateException("boom")
+    }
+
+    override suspend fun getMachinePhoto(machineId: Long): ByteArray? =
+        throw IllegalStateException("boom")
+
+    override suspend fun saveMachinePhoto(machineId: Long, jpeg: ByteArray): Result<Unit> =
         Result.failure(IllegalStateException("boom"))
+
+    override suspend fun deleteMachinePhoto(machineId: Long): Result<Unit> =
+        Result.failure(IllegalStateException("boom"))
+
+    override suspend fun addMachine(
+        name: String,
+        baseWeightKg: Double,
+        note: String?,
+        photoJpeg: ByteArray?,
+    ): Result<Long> = Result.failure(IllegalStateException("boom"))
 
     override suspend fun updateMachine(
         id: Long,

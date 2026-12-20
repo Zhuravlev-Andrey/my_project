@@ -4,6 +4,9 @@ import com.example.myapplication.data.backup.AppStateDto
 import com.example.myapplication.data.backup.BackupFormat
 import com.example.myapplication.data.backup.BackupFileNames
 import com.example.myapplication.data.backup.BackupValidationException
+import com.example.myapplication.data.backup.MachinePhotoDto
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -94,6 +97,15 @@ class BackupFormatTest {
         }
     """.trimIndent()
 
+    private fun v2JsonWithPhoto(jpegBase64: String = "AQID"): String =
+        referenceJson
+            .replace("\"formatVersion\": 1", "\"formatVersion\": 2")
+            .replace(
+                "\"body_weight\": [",
+                "\"machine_photo\": [{\"machineId\": 1, \"jpegBase64\": \"$jpegBase64\"}],\n" +
+                    "            \"body_weight\": [",
+            )
+
     private fun assertValidationError(expectedMessage: String? = null, block: () -> Unit) {
         try {
             block()
@@ -106,7 +118,7 @@ class BackupFormatTest {
     }
 
     @Test
-    fun parsesAndEncodesReferenceJsonWithAllTablesAndCamelCaseFields() {
+    fun parsesAndEncodesReferenceV1JsonWithoutPhotos() {
         val file = BackupFormat.parseAndValidate(referenceJson)
         val encoded = BackupFormat.encode(file)
 
@@ -120,6 +132,70 @@ class BackupFormatTest {
         assertTrue(encoded.contains("\"progressionRuleId\""))
         assertTrue(encoded.contains("\"weight_option\""))
         assertTrue(encoded.contains("\"workout_exercise\""))
+    }
+
+    @Test
+    fun parsesAndEncodesV2JsonWithPhotoAndCountsPhotoRecord() {
+        val file = BackupFormat.parseAndValidate(v2JsonWithPhoto())
+        val encoded = BackupFormat.encode(file)
+
+        assertEquals(2, file.formatVersion)
+        assertEquals(1, file.tables.machinePhoto?.size)
+        assertEquals("AQID", file.tables.machinePhoto?.single()?.jpegBase64)
+        assertEquals(14, BackupFormat.totalRecords(file.tables))
+        assertEquals(file, BackupFormat.parseAndValidate(encoded))
+        assertTrue(encoded.contains("\"machine_photo\""))
+        assertTrue(encoded.contains("\"jpegBase64\""))
+    }
+
+    @Test
+    fun v2RequiresMachinePhotoListAndV1RejectsNonEmptyList() {
+        val v2WithoutList = referenceJson.replace("\"formatVersion\": 1", "\"formatVersion\": 2")
+        assertValidationError("Файл повреждён: нарушена целостность данных") {
+            BackupFormat.parseAndValidate(v2WithoutList)
+        }
+        val v1WithList = v2JsonWithPhoto().replace("\"formatVersion\": 2", "\"formatVersion\": 1")
+        assertValidationError("Файл повреждён: нарушена целостность данных") {
+            BackupFormat.parseAndValidate(v1WithList)
+        }
+    }
+
+    @Test
+    fun rejectsInvalidPhotoBase64ForeignKeyDuplicateAndTooLargePhoto() {
+        assertValidationError("Файл повреждён: некорректное фото") {
+            BackupFormat.parseAndValidate(v2JsonWithPhoto("%%%"))
+        }
+        val file = BackupFormat.parseAndValidate(v2JsonWithPhoto())
+        val missingMachine = file.copy(
+            tables = file.tables.copy(
+                machinePhoto = listOf(MachinePhotoDto(machineId = 99, jpegBase64 = "AQID")),
+            ),
+        )
+        assertValidationError("Файл повреждён: нарушена целостность данных") {
+            BackupFormat.parseAndValidate(BackupFormat.encode(missingMachine))
+        }
+        val duplicate = file.copy(
+            tables = file.tables.copy(
+                machinePhoto = listOf(
+                    MachinePhotoDto(machineId = 1, jpegBase64 = "AQID"),
+                    MachinePhotoDto(machineId = 1, jpegBase64 = "AQID"),
+                ),
+            ),
+        )
+        assertValidationError("Файл повреждён: повторяющиеся идентификаторы (machine_photo)") {
+            BackupFormat.parseAndValidate(BackupFormat.encode(duplicate))
+        }
+    }
+
+    @OptIn(ExperimentalEncodingApi::class)
+    @Test
+    fun rejectsPhotoLargerThanTwoMegabytes() {
+        val tooLarge = Base64.Default.encode(ByteArray(BackupFormat.MAX_PHOTO_BYTES + 1))
+        assertValidationError("Файл повреждён: некорректное фото") {
+            BackupFormat.parseAndValidate(
+                v2JsonWithPhoto(tooLarge),
+            )
+        }
     }
 
     @Test
@@ -140,7 +216,7 @@ class BackupFormatTest {
 
     @Test
     fun rejectsNewerFormatVersionWithSpecialMessage() {
-        val newer = referenceJson.replace("\"formatVersion\": 1", "\"formatVersion\": 2")
+        val newer = referenceJson.replace("\"formatVersion\": 1", "\"formatVersion\": 3")
         assertValidationError("Файл создан более новой версией приложения") {
             BackupFormat.parseAndValidate(newer)
         }

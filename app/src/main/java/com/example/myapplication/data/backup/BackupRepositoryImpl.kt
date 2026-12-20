@@ -1,5 +1,6 @@
 package com.example.myapplication.data.backup
 
+import android.graphics.BitmapFactory
 import com.example.myapplication.data.local.APP_DATABASE_VERSION
 import com.example.myapplication.data.local.AppDatabase
 import com.example.myapplication.domain.backup.BackupPreview
@@ -37,6 +38,7 @@ class BackupRepositoryImpl(
                     sessionExercise = dao.getSessionExercises().map { it.toDto() },
                     sessionSet = dao.getSessionSets().map { it.toDto() },
                     bodyWeight = dao.getBodyWeights().map { it.toDto() },
+                    machinePhoto = dao.getMachinePhotos().map { it.toDto() },
                 ),
             )
             BackupFormat.encode(file)
@@ -46,6 +48,7 @@ class BackupRepositoryImpl(
     override suspend fun previewImport(json: String): Result<BackupPreview> = runCatching {
         withContext(Dispatchers.IO) {
             val file = BackupFormat.parseAndValidate(json)
+            validateDecodablePhotos(file.tables)
             BackupPreview(totalRecords = BackupFormat.totalRecords(file.tables))
         }
     }
@@ -53,6 +56,7 @@ class BackupRepositoryImpl(
     override suspend fun importFromJson(json: String): Result<Unit> = runCatching {
         withContext(Dispatchers.IO) {
             val tables = BackupFormat.parseAndValidate(json).tables
+            validateDecodablePhotos(tables)
             database.backupDao().replaceAll(
                 machines = tables.machine.map { it.toEntity() },
                 weightOptions = tables.weightOption.map { it.toEntity() },
@@ -67,9 +71,21 @@ class BackupRepositoryImpl(
                 sessionExercises = tables.sessionExercise.map { it.toEntity() },
                 sessionSets = tables.sessionSet.map { it.toEntity() },
                 bodyWeights = tables.bodyWeight.map { it.toEntity() },
+                machinePhotos = tables.machinePhoto.orEmpty().map { it.toEntity() },
             )
             runCatching { rejectionStore.clearAll() }
             Unit
+        }
+    }
+
+    private fun validateDecodablePhotos(tables: BackupTables) {
+        tables.machinePhoto.orEmpty().forEach { photo ->
+            val bytes = photo.decodeJpeg()
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+            if (options.outWidth <= 0 || options.outHeight <= 0) {
+                throw BackupValidationException("Файл повреждён: некорректное фото")
+            }
         }
     }
 }

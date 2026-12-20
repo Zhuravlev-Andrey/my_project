@@ -3,6 +3,9 @@ package com.example.myapplication.ui.e2e
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.net.Uri
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
@@ -29,6 +32,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 class JsonBackupE2ETest {
@@ -94,11 +98,49 @@ class JsonBackupE2ETest {
         }
     }
 
+    private fun createJpeg(): ByteArray {
+        val bitmap = Bitmap.createBitmap(16, 12, Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).drawColor(Color.rgb(40, 90, 140))
+        val output = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 80, output)
+        bitmap.recycle()
+        return output.toByteArray()
+    }
+
+    private fun minimalJson(formatVersion: Int, machinePhotoJson: String? = null): String {
+        val photoField = if (machinePhotoJson == null) "" else """, "machine_photo": $machinePhotoJson"""
+        return """
+            {
+              "formatVersion": $formatVersion,
+              "exportedAt": "2026-12-20T12:10:00Z",
+              "appVersionName": "1.0",
+              "dbSchemaVersion": ${if (formatVersion == 1) 6 else 7},
+              "tables": {
+                "machine": [{"id": 5, "name": "Из файла", "baseWeightKg": 0.0, "note": null}],
+                "weight_option": [],
+                "exercise": [],
+                "workout": [],
+                "app_state": [],
+                "workout_exercise": [],
+                "progression_rule": [],
+                "progression_rule_row": [],
+                "exercise_max": [],
+                "session": [],
+                "session_exercise": [],
+                "session_set": [],
+                "body_weight": []$photoField
+              }
+            }
+        """.trimIndent()
+    }
+
     @Test
     fun exportsToSelectedDocumentAndImportsWithPreviewAndConfirmation() {
+        val photoBytes = createJpeg()
         runBlocking {
             val container = testContainer.container
             val seeded = container.seedWorkoutWithExercise()
+            container.machineRepository.saveMachinePhoto(seeded.machineId, photoBytes).getOrThrow()
             val sessionId = container.workoutRepository.startWorkout(seeded.workoutId).getOrThrow()
             val exercise = container.workoutRepository.loadSession(sessionId)!!.exercises.first()
             container.workoutRepository.saveExerciseMax(sessionId, exercise.id, 40.0).getOrThrow()
@@ -120,9 +162,12 @@ class JsonBackupE2ETest {
         )
         assertTrue("Файл экспорта должен существовать", backupFile.isFile)
         val exported = BackupFormat.parseAndValidate(backupFile.readText())
+        assertEquals(2, exported.formatVersion)
+        assertEquals(7, exported.dbSchemaVersion)
         assertEquals(1, exported.tables.machine.size)
         assertEquals(1, exported.tables.session.size)
         assertEquals(1, exported.tables.exerciseMax.size)
+        assertEquals(1, exported.tables.machinePhoto?.size)
 
         val extraMachineId = runBlocking {
             val id = testContainer.container.machineRepository
@@ -140,13 +185,65 @@ class JsonBackupE2ETest {
         composeRule.waitForText("Данные импортированы")
 
         runBlocking {
-            val machines = testContainer.container.machineRepository.observeMachines().first()
+            val machineRepository = testContainer.container.machineRepository
+            val machines = machineRepository.observeMachines().first()
             assertEquals(1, machines.size)
             assertEquals("Тренажёр", machines.single().name)
+            assertEquals(
+                photoBytes.toList(),
+                machineRepository.getMachinePhoto(machines.single().id)?.toList(),
+            )
             val sessions = testContainer.container.historyRepository
                 .observeCompletedSessions()
                 .first()
             assertEquals(1, sessions.size)
+        }
+    }
+
+    @Test
+    fun importsVersion1WithoutPhotos() {
+        backupFile.writeText(minimalJson(formatVersion = 1))
+        setContent()
+
+        composeRule.onNodeWithTag("nav_more").performClick()
+        composeRule.onNodeWithText("Данные").performClick()
+        composeRule.waitForText("Импортировать данные")
+        composeRule.onNodeWithText("Импортировать данные").performClick()
+        composeRule.waitForText("Импортировать данные?")
+        composeRule.onNodeWithText("Импортировать").performClick()
+        composeRule.waitForText("Данные импортированы")
+
+        runBlocking {
+            val machines = testContainer.container.machineRepository.observeMachines().first()
+            assertEquals("Из файла", machines.single().name)
+            assertEquals(null, testContainer.container.machineRepository.getMachinePhoto(machines.single().id))
+        }
+    }
+
+    @Test
+    fun importOfBrokenPhotoShowsRussianErrorAndKeepsData() {
+        val seeded = runBlocking {
+            testContainer.container.seedWorkoutWithExercise()
+        }
+        backupFile.writeText(
+            minimalJson(
+                formatVersion = 2,
+                machinePhotoJson = """[{"machineId": 5, "jpegBase64": "AQID"}]""",
+            ),
+        )
+        setContent()
+
+        composeRule.onNodeWithTag("nav_more").performClick()
+        composeRule.onNodeWithText("Данные").performClick()
+        composeRule.waitForText("Импортировать данные")
+        composeRule.onNodeWithText("Импортировать данные").performClick()
+        composeRule.waitForText("Файл повреждён: некорректное фото")
+        composeRule.onNodeWithText("Импортировать данные?").assertDoesNotExist()
+
+        runBlocking {
+            val machines = testContainer.container.machineRepository.observeMachines().first()
+            assertEquals(1, machines.size)
+            assertEquals(seeded.machineId, machines.single().id)
         }
     }
 

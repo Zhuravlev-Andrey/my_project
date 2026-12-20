@@ -165,6 +165,9 @@ R-94, R-95, R-97, R-98, R-100, R-101, R-102). Фактические ключи 
 | `error_save_file` | Не удалось сохранить файл |
 | `error_max_weight_positive` | Введите максимальный вес больше 0 |
 | `error_body_weight_positive` | Введите вес тела больше 0 |
+| `error_photo_read` | Не удалось прочитать изображение |
+| `error_photo_too_large` | Изображение больше 20 МБ |
+| `error_camera_unavailable` | Не удалось открыть камеру |
 
 ## Тренировки
 
@@ -190,6 +193,16 @@ R-94, R-95, R-97, R-98, R-100, R-101, R-102). Фактические ключи 
 | `machine_create` | Создать тренажёр |
 | `machine_base_weight_label` | Базовый вес, кг (необязательно) |
 | `machine_note_label` | Заметка |
+| `machine_photo_title` | Фото тренажёра |
+| `machine_add_photo` | Добавить фото |
+| `machine_replace_photo` | Заменить |
+| `machine_delete_photo` | Удалить фото |
+| `machine_photo_source_title` | Источник фото |
+| `machine_photo_camera` | Камера |
+| `machine_photo_gallery` | Галерея |
+| `machine_photo_processing` | Обработка фото… |
+| `cd_machine_photo` | Фото тренажёра %1$s |
+| `cd_open_machine_photo` | Открыть фото тренажёра: %1$s |
 | `machine_grid_title` | Сетка весов |
 | `machine_grid_new_hint` | Сохраните тренажёр, чтобы добавить ступени. |
 | `machine_grid_empty_hint` | Сетка пуста. Добавьте ступень — без неё расчёт веса недоступен. |
@@ -245,6 +258,8 @@ R-94, R-95, R-97, R-98, R-100, R-101, R-102). Фактические ключи 
 | `session_add_set` | Добавить подход |
 | `session_complete_exercise` | Завершить упражнение |
 | `session_finish` | Завершить тренировку |
+| `session_finish_confirm_title` | Завершить тренировку? |
+| `session_finish_confirm_text` | Выполнено: %1$d из %2$d. Пропущено: %3$d. После завершения тренировку нельзя будет изменить. |
 | `session_add_exercise` | Добавить упражнение |
 | `session_skip_exercise` | Пропустить упражнение |
 | `session_description_label` | Добавить описание к упражнению |

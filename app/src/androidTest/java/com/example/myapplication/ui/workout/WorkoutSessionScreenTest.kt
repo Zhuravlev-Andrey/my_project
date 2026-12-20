@@ -1,5 +1,8 @@
 package com.example.myapplication.ui.workout
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,10 +51,20 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.io.ByteArrayOutputStream
 
 class WorkoutSessionScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    private fun createJpeg(): ByteArray {
+        val bitmap = Bitmap.createBitmap(16, 12, Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).drawColor(Color.rgb(40, 90, 140))
+        val output = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 80, output)
+        bitmap.recycle()
+        return output.toByteArray()
+    }
 
     private fun session(hasWeightGrid: Boolean = true) = WorkoutSession(
         id = 1,
@@ -111,6 +124,7 @@ class WorkoutSessionScreenTest {
         onFinish: () -> Unit = {},
         onExercisePickerVisibleChange: (Boolean) -> Unit = {},
         fontScale: Float = 1f,
+        machinePhotos: Map<Long, ByteArray> = emptyMap(),
     ) {
         setContentWithCallbacks(
             onSave = onSave,
@@ -133,6 +147,7 @@ class WorkoutSessionScreenTest {
             onFinish = onFinish,
             onExercisePickerVisibleChange = onExercisePickerVisibleChange,
             fontScale = fontScale,
+            machinePhotos = machinePhotos,
         )
     }
 
@@ -157,6 +172,7 @@ class WorkoutSessionScreenTest {
         onFinish: () -> Unit,
         onExercisePickerVisibleChange: (Boolean) -> Unit,
         fontScale: Float,
+        machinePhotos: Map<Long, ByteArray>,
     ) {
         composeRule.setContent {
             val density = LocalDensity.current
@@ -169,6 +185,7 @@ class WorkoutSessionScreenTest {
                             session = sessionOverride ?: session(hasWeightGrid),
                             loading = false,
                             focusedExerciseId = focusedExerciseId,
+                            machinePhotos = machinePhotos,
                         ),
                         message = null,
                         exercises = emptyList(),
@@ -247,6 +264,40 @@ class WorkoutSessionScreenTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun showsMachinePhotoThumbnailAndOpensFullScreenDialog() {
+        setContent(machinePhotos = mapOf(1L to createJpeg()))
+
+        composeRule.onNodeWithTag("machine_photo_thumbnail").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Открыть фото тренажёра: Жим лёжа")
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag("machine_photo_thumbnail").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("machine_photo_dialog").assertIsDisplayed()
+        composeRule.onNodeWithText("Закрыть").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("machine_photo_dialog").assertDoesNotExist()
+    }
+
+    @Test
+    fun tappingFullScreenPhotoClosesIt() {
+        setContent(machinePhotos = mapOf(1L to createJpeg()))
+
+        composeRule.onNodeWithTag("machine_photo_thumbnail").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("machine_photo_dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("machine_photo_dialog").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("machine_photo_dialog").assertDoesNotExist()
+    }
+
+    @Test
+    fun hidesMachinePhotoThumbnailWhenNoPhoto() {
+        setContent()
+
+        composeRule.onNodeWithTag("machine_photo_thumbnail").assertDoesNotExist()
     }
 
     @Test
@@ -816,20 +867,30 @@ class WorkoutSessionScreenTest {
     }
 
     @Test
-    fun emptySessionCanBeFinishedManually() {
+    fun emptySessionCanBeFinishedManuallyOnlyAfterConfirmation() {
         var finished = false
         setContent(
             sessionOverride = session().copy(exercises = emptyList()),
             onFinish = { finished = true },
         )
 
+        composeRule.onNodeWithTag("session_finish_top").assertDoesNotExist()
+        composeRule.onNodeWithTag("session_finish_bottom").assertDoesNotExist()
         composeRule.onNodeWithText("Завершить тренировку").performClick()
+        composeRule.onNodeWithText("Завершить тренировку?").assertIsDisplayed()
+        assertTrue(!finished)
 
+        composeRule.onNodeWithText("Отмена").performClick()
+        composeRule.onNodeWithText("Завершить тренировку?").assertDoesNotExist()
+        assertTrue(!finished)
+
+        composeRule.onNodeWithText("Завершить тренировку").performClick()
+        composeRule.onNodeWithText("Завершить").performClick()
         assertTrue(finished)
     }
 
     @Test
-    fun finalFinishButtonInvokesCallbackAfterLastExercise() {
+    fun finalFinishButtonRequiresConfirmationAfterLastExercise() {
         var finished = false
         val base = session()
         setContent(
@@ -839,19 +900,50 @@ class WorkoutSessionScreenTest {
             onFinish = { finished = true },
         )
 
+        composeRule.onNodeWithTag("session_finish_top").assertDoesNotExist()
         composeRule.onNodeWithText("Завершить тренировку").performClick()
+        composeRule.onNodeWithText("Завершить тренировку?").assertIsDisplayed()
+        assertTrue(!finished)
+        composeRule.onNodeWithText("Завершить").performClick()
 
         assertTrue(finished)
     }
 
     @Test
-    fun topBarFinishInvokesCallback() {
+    fun topBarFinishIsNamedFinishWorkoutAndRequiresConfirmation() {
         var finished = false
         setContent(onFinish = { finished = true })
 
-        composeRule.onNodeWithText("Завершить").performClick()
+        composeRule.onNodeWithTag("session_finish_top").assertIsDisplayed()
+        composeRule.onNodeWithText("Завершить тренировку").assertIsDisplayed()
+        composeRule.onNodeWithText("Завершить").assertDoesNotExist()
+        composeRule.onNodeWithTag("session_finish_top").performClick()
+        composeRule.onNodeWithText("Завершить тренировку?").assertIsDisplayed()
+        composeRule.onNodeWithText("Выполнено: 0 из 1. Пропущено: 0.", substring = true)
+            .assertIsDisplayed()
+        assertTrue(!finished)
 
+        composeRule.onNodeWithText("Отмена").performClick()
+        composeRule.onNodeWithText("Завершить тренировку?").assertDoesNotExist()
+        assertTrue(!finished)
+
+        composeRule.onNodeWithTag("session_finish_top").performClick()
+        composeRule.onNodeWithText("Завершить").performClick()
         assertTrue(finished)
+    }
+
+    @Test
+    fun completedSessionHidesTopFinishAndShowsOnlyBottomFinish() {
+        val base = session()
+        setContent(
+            sessionOverride = base.copy(
+                exercises = base.exercises.map { it.copy(skipped = true) },
+            ),
+        )
+
+        composeRule.onNodeWithTag("session_finish_top").assertDoesNotExist()
+        composeRule.onNodeWithTag("session_finish_bottom").assertIsDisplayed()
+        composeRule.onNodeWithText("Завершить тренировку").assertIsDisplayed()
     }
 
     private class RecordingHaptic : HapticFeedback {

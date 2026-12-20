@@ -6,6 +6,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.myapplication.domain.catalog.Exercise
 import com.example.myapplication.domain.catalog.ExerciseRepository
+import com.example.myapplication.domain.catalog.MachineRepository
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.history.HistoryRepository
 import com.example.myapplication.domain.progression.ProgressionRepository
@@ -26,6 +27,7 @@ data class WorkoutSessionUiState(
     val session: WorkoutSession? = null,
     val loading: Boolean = true,
     val focusedExerciseId: Long? = null,
+    val machinePhotos: Map<Long, ByteArray> = emptyMap(),
 )
 
 sealed interface WorkoutSessionEvent {
@@ -38,6 +40,7 @@ class WorkoutSessionViewModel(
     private val exerciseRepository: ExerciseRepository,
     private val historyRepository: HistoryRepository,
     private val progressionRepository: ProgressionRepository,
+    private val machineRepository: MachineRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(WorkoutSessionUiState())
@@ -89,10 +92,19 @@ class WorkoutSessionViewModel(
         viewModelScope.launch {
             val session = workoutRepository.loadSession(sessionId)
             val focused = resolveFocusedExercise(session, focusAfterId, focusOnId)
+            val machinePhotos = session?.exercises
+                ?.map { it.machineId }
+                ?.distinct()
+                ?.mapNotNull { machineId ->
+                    machineRepository.getMachinePhoto(machineId)?.let { machineId to it }
+                }
+                ?.toMap()
+                .orEmpty()
             _uiState.value = WorkoutSessionUiState(
                 session = session,
                 loading = false,
                 focusedExerciseId = focused,
+                machinePhotos = machinePhotos,
             )
             if (session != null) {
                 _exerciseHistory.value = session.exercises.associate { exercise ->
@@ -324,6 +336,7 @@ fun workoutSessionViewModelFactory(
     exerciseRepository: ExerciseRepository,
     historyRepository: HistoryRepository,
     progressionRepository: ProgressionRepository,
+    machineRepository: MachineRepository,
 ) = viewModelFactory {
     initializer {
         WorkoutSessionViewModel(
@@ -332,6 +345,7 @@ fun workoutSessionViewModelFactory(
             exerciseRepository,
             historyRepository,
             progressionRepository,
+            machineRepository,
         )
     }
 }

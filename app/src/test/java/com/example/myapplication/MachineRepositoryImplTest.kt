@@ -3,6 +3,7 @@ package com.example.myapplication
 import com.example.myapplication.data.catalog.MachineRepositoryImpl
 import com.example.myapplication.data.local.dao.MachineDao
 import com.example.myapplication.data.local.entity.MachineEntity
+import com.example.myapplication.data.local.entity.MachinePhotoEntity
 import com.example.myapplication.data.local.entity.WeightOptionEntity
 import com.example.myapplication.domain.catalog.Machine
 import kotlinx.coroutines.flow.Flow
@@ -36,6 +37,41 @@ class MachineRepositoryImplTest {
         assertEquals("Гантели", saved.name)
         assertEquals(31.0, saved.baseWeightKg, 0.0)
         assertEquals("вес одной гантели", saved.note)
+    }
+
+    @Test
+    fun addMachineWithPhotoPersistsBoth() = runTest {
+        val photo = byteArrayOf(1, 2, 3)
+
+        val id = repository.addMachine("Жим", 7.0, null, photo).getOrThrow()
+
+        assertEquals(photo.toList(), repository.getMachinePhoto(id)?.toList())
+        assertEquals(photo.toList(), repository.observeMachinePhoto(id).first()?.toList())
+    }
+
+    @Test
+    fun saveReplaceAndDeletePhoto() = runTest {
+        val id = repository.addMachine("Жим", 7.0, null).getOrThrow()
+        val first = byteArrayOf(1, 2)
+        val second = byteArrayOf(3, 4, 5)
+
+        repository.saveMachinePhoto(id, first).getOrThrow()
+        assertEquals(first.toList(), repository.getMachinePhoto(id)?.toList())
+
+        repository.saveMachinePhoto(id, second).getOrThrow()
+        assertEquals(second.toList(), repository.getMachinePhoto(id)?.toList())
+
+        repository.deleteMachinePhoto(id).getOrThrow()
+        assertEquals(null, repository.getMachinePhoto(id))
+    }
+
+    @Test
+    fun deleteMachineRemovesPhoto() = runTest {
+        val id = repository.addMachine("Жим", 7.0, null, byteArrayOf(1)).getOrThrow()
+
+        repository.deleteMachine(id).getOrThrow()
+
+        assertEquals(null, repository.getMachinePhoto(id))
     }
 
     @Test
@@ -148,6 +184,7 @@ class MachineRepositoryImplTest {
 
 private class FakeMachineDao : MachineDao() {
     private val machines = MutableStateFlow<List<MachineEntity>>(emptyList())
+    private val photos = MutableStateFlow<Map<Long, ByteArray>>(emptyMap())
     private val options = MutableStateFlow<List<WeightOptionEntity>>(emptyList())
     private var nextMachineId = 1L
     private var nextOptionId = 1L
@@ -173,6 +210,28 @@ private class FakeMachineDao : MachineDao() {
     override suspend fun deleteById(id: Long) {
         machines.value = machines.value.filterNot { it.id == id }
         options.value = options.value.filterNot { it.machineId == id }
+        photos.value = photos.value - id
+    }
+
+    override fun observePhoto(machineId: Long): Flow<ByteArray?> =
+        photos.map { it[machineId] }
+
+    override suspend fun getPhoto(machineId: Long): ByteArray? = photos.value[machineId]
+
+    override suspend fun upsertPhoto(photo: MachinePhotoEntity) {
+        photos.value = photos.value + (photo.machineId to photo.jpeg)
+    }
+
+    override suspend fun deletePhoto(machineId: Long) {
+        photos.value = photos.value - machineId
+    }
+
+    override suspend fun insertMachineWithPhoto(machine: MachineEntity, jpeg: ByteArray?): Long {
+        val id = insert(machine)
+        if (jpeg != null) {
+            upsertPhoto(MachinePhotoEntity(machineId = id, jpeg = jpeg))
+        }
+        return id
     }
 
     override suspend fun count(): Int = machines.value.size

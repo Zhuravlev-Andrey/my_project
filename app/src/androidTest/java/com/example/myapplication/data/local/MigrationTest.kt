@@ -292,6 +292,40 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate6To7CreatesEmptyMachinePhotoAndKeepsData() {
+        helper.createDatabase(TEST_DB, 6).use { db ->
+            db.execSQL(
+                "INSERT INTO machine (id, name, base_weight_kg, note) VALUES (1, 'Жим', 7.0, NULL)",
+            )
+            db.execSQL(
+                "INSERT INTO weight_option (id, machine_id, value_kg, position) " +
+                    "VALUES (1, 1, 20.0, 1)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            TEST_DB,
+            7,
+            true,
+            DatabaseMigrations.MIGRATION_6_7,
+        ).use { db ->
+            db.query("SELECT name, base_weight_kg FROM machine WHERE id = 1").use { cursor ->
+                cursor.moveToFirst()
+                assertEquals("Жим", cursor.getString(0))
+                assertEquals(7.0, cursor.getDouble(1), 0.0001)
+            }
+            db.query("SELECT value_kg FROM weight_option WHERE id = 1").use { cursor ->
+                cursor.moveToFirst()
+                assertEquals(20.0, cursor.getDouble(0), 0.0001)
+            }
+            db.query("SELECT COUNT(*) FROM machine_photo").use { cursor ->
+                cursor.moveToFirst()
+                assertEquals(0, cursor.getInt(0))
+            }
+        }
+    }
+
     private companion object {
         const val TEST_DB = "migration-test"
     }

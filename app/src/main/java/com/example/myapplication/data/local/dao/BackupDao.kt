@@ -10,6 +10,7 @@ import com.example.myapplication.data.local.entity.BodyWeightEntity
 import com.example.myapplication.data.local.entity.ExerciseEntity
 import com.example.myapplication.data.local.entity.ExerciseMaxEntity
 import com.example.myapplication.data.local.entity.MachineEntity
+import com.example.myapplication.data.local.entity.MachinePhotoEntity
 import com.example.myapplication.data.local.entity.ProgressionRuleEntity
 import com.example.myapplication.data.local.entity.ProgressionRuleRowEntity
 import com.example.myapplication.data.local.entity.SessionEntity
@@ -59,6 +60,12 @@ abstract class BackupDao {
 
     @Query("SELECT * FROM body_weight ORDER BY id")
     abstract suspend fun getBodyWeights(): List<BodyWeightEntity>
+
+    @Query("SELECT * FROM machine_photo ORDER BY machine_id")
+    abstract suspend fun getMachinePhotos(): List<MachinePhotoEntity>
+
+    @Query("DELETE FROM machine_photo")
+    protected abstract suspend fun deleteMachinePhotos()
 
     @Query("DELETE FROM body_weight")
     protected abstract suspend fun deleteBodyWeights()
@@ -138,6 +145,9 @@ abstract class BackupDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     protected abstract suspend fun insertBodyWeights(items: List<BodyWeightEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    protected abstract suspend fun insertMachinePhotos(items: List<MachinePhotoEntity>)
+
     @Query(
         "DELETE FROM sqlite_sequence WHERE name IN (" +
             "'machine', 'weight_option', 'exercise', 'workout', 'workout_exercise', " +
@@ -161,6 +171,7 @@ abstract class BackupDao {
         sessionExercises: List<SessionExerciseEntity>,
         sessionSets: List<SessionSetEntity>,
         bodyWeights: List<BodyWeightEntity>,
+        machinePhotos: List<MachinePhotoEntity> = emptyList(),
     ) {
         deleteBodyWeights()
         deleteSessionSets()
@@ -173,10 +184,12 @@ abstract class BackupDao {
         deleteWeightOptions()
         deleteProgressionRuleRows()
         deleteProgressionRules()
+        deleteMachinePhotos()
         deleteMachines()
         deleteWorkouts()
 
         insertMachines(machines)
+        insertMachinePhotos(machinePhotos)
         insertProgressionRules(progressionRules)
         insertProgressionRuleRows(progressionRuleRows)
         insertWeightOptions(weightOptions)

@@ -15,6 +15,22 @@ data class MachineEntity(
 )
 
 @Entity(
+    tableName = "machine_photo",
+    foreignKeys = [
+        ForeignKey(
+            entity = MachineEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["machine_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+)
+data class MachinePhotoEntity(
+    @PrimaryKey @ColumnInfo(name = "machine_id") val machineId: Long,
+    val jpeg: ByteArray,
+)
+
+@Entity(
     tableName = "weight_option",
     foreignKeys = [
         ForeignKey(

@@ -16,6 +16,7 @@ import com.example.myapplication.data.local.entity.AppStateEntity
 import com.example.myapplication.data.local.entity.ExerciseEntity
 import com.example.myapplication.data.local.entity.ExerciseMaxEntity
 import com.example.myapplication.data.local.entity.MachineEntity
+import com.example.myapplication.data.local.entity.MachinePhotoEntity
 import com.example.myapplication.data.local.entity.ProgressionRuleEntity
 import com.example.myapplication.data.local.entity.ProgressionRuleRowEntity
 import com.example.myapplication.data.local.entity.SessionEntity
@@ -25,11 +26,12 @@ import com.example.myapplication.data.local.entity.WeightOptionEntity
 import com.example.myapplication.data.local.entity.WorkoutEntity
 import com.example.myapplication.data.local.entity.WorkoutExerciseEntity
 
-const val APP_DATABASE_VERSION = 6
+const val APP_DATABASE_VERSION = 7
 
 @Database(
     entities = [
         MachineEntity::class,
+        MachinePhotoEntity::class,
         WeightOptionEntity::class,
         ExerciseEntity::class,
         WorkoutEntity::class,

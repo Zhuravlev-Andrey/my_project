@@ -5,7 +5,9 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.Upsert
 import com.example.myapplication.data.local.entity.MachineEntity
+import com.example.myapplication.data.local.entity.MachinePhotoEntity
 import com.example.myapplication.data.local.entity.WeightOptionEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -28,6 +30,27 @@ abstract class MachineDao {
 
     @Query("DELETE FROM machine WHERE id = :id")
     abstract suspend fun deleteById(id: Long)
+
+    @Query("SELECT jpeg FROM machine_photo WHERE machine_id = :machineId")
+    abstract fun observePhoto(machineId: Long): Flow<ByteArray?>
+
+    @Query("SELECT jpeg FROM machine_photo WHERE machine_id = :machineId")
+    abstract suspend fun getPhoto(machineId: Long): ByteArray?
+
+    @Upsert
+    abstract suspend fun upsertPhoto(photo: MachinePhotoEntity)
+
+    @Query("DELETE FROM machine_photo WHERE machine_id = :machineId")
+    abstract suspend fun deletePhoto(machineId: Long)
+
+    @Transaction
+    open suspend fun insertMachineWithPhoto(machine: MachineEntity, jpeg: ByteArray?): Long {
+        val id = insert(machine)
+        if (jpeg != null) {
+            upsertPhoto(MachinePhotoEntity(machineId = id, jpeg = jpeg))
+        }
+        return id
+    }
 
     @Query("SELECT COUNT(*) FROM machine")
     abstract suspend fun count(): Int

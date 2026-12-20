@@ -1,8 +1,10 @@
 package com.example.myapplication.ui.navigation
 
+import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -40,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.R
@@ -97,6 +100,8 @@ import com.example.myapplication.ui.workout.workoutSessionViewModelFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.File
 
 private enum class AppScreen {
     WORKOUTS,
@@ -524,6 +529,7 @@ private fun WorkoutSessionRoute(
             exerciseRepository = container.exerciseRepository,
             historyRepository = container.historyRepository,
             progressionRepository = container.progressionRepository,
+            machineRepository = container.machineRepository,
         ),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -759,9 +765,15 @@ private fun MachineDetailRoute(
     formToken: Int,
     onBack: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val viewModel: MachineDetailViewModel = viewModel(
         key = "machine-$machineId-$formToken",
-        factory = machineDetailViewModelFactory(machineId, container.machineRepository),
+        factory = machineDetailViewModelFactory(
+            machineId = machineId,
+            repository = container.machineRepository,
+            photoProcessor = container.machinePhotoProcessor,
+        ),
     )
     val isNew by viewModel.isNew.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
@@ -769,6 +781,63 @@ private fun MachineDetailRoute(
     val newWeight by viewModel.newWeight.collectAsStateWithLifecycle()
     val weightError by viewModel.weightError.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val readError = stringResource(R.string.error_photo_read)
+    val tooLargeError = stringResource(R.string.error_photo_too_large)
+    val cameraError = stringResource(R.string.error_camera_unavailable)
+    var pendingCameraPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingCameraUri by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching { readPhotoBytes(context, uri, readError, tooLargeError) }
+                }
+                result
+                    .onSuccess { bytes -> viewModel.onPhotoSelected(bytes) }
+                    .onFailure { error ->
+                        viewModel.onPhotoError(error.message ?: readError)
+                    }
+            }
+        }
+    }
+    val cameraLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture(),
+    ) { success ->
+        val path = pendingCameraPath
+        val uri = pendingCameraUri
+        pendingCameraPath = null
+        pendingCameraUri = null
+        scope.launch {
+            val result = if (success && uri != null) {
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        readPhotoBytes(context, Uri.parse(uri), readError, tooLargeError)
+                    }
+                }
+            } else {
+                null
+            }
+            if (path != null) {
+                withContext(Dispatchers.IO) { runCatching { File(path).delete() } }
+            }
+            result
+                ?.onSuccess { bytes -> viewModel.onPhotoSelected(bytes) }
+                ?.onFailure { error -> viewModel.onPhotoError(error.message ?: readError) }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            val dir = File(context.cacheDir, "machine_photos")
+            val cutoff = System.currentTimeMillis() - STALE_CAMERA_FILE_MILLIS
+            dir.listFiles()?.forEach { file ->
+                if (file.lastModified() < cutoff) runCatching { file.delete() }
+            }
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -794,8 +863,64 @@ private fun MachineDetailRoute(
         onUpdateWeight = viewModel::updateWeightOption,
         onDeleteWeight = viewModel::deleteWeightOption,
         onDeleteMachine = viewModel::deleteMachine,
+        onPickPhotoFromGallery = {
+            galleryLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+            )
+        },
+        onTakePhoto = {
+            val launched = runCatching {
+                val dir = File(context.cacheDir, "machine_photos")
+                if (!dir.exists()) dir.mkdirs()
+                val file = File(dir, "photo_${System.currentTimeMillis()}.jpg")
+                val uri = FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.fileprovider",
+                    file,
+                )
+                pendingCameraPath = file.absolutePath
+                pendingCameraUri = uri.toString()
+                cameraLauncher.launch(uri)
+            }
+            if (launched.isFailure) {
+                pendingCameraPath?.let { File(it).delete() }
+                pendingCameraPath = null
+                pendingCameraUri = null
+                viewModel.onPhotoError(cameraError)
+            }
+        },
+        onDeletePhoto = viewModel::deletePhoto,
     )
 }
+
+private fun readPhotoBytes(
+    context: Context,
+    uri: Uri,
+    readError: String,
+    tooLargeError: String,
+    limitBytes: Int = MAX_PHOTO_INPUT_BYTES,
+): ByteArray {
+    val stream = context.contentResolver.openInputStream(uri)
+        ?: throw IllegalArgumentException(readError)
+    stream.use { input ->
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > limitBytes) {
+                throw IllegalArgumentException(tooLargeError)
+            }
+            output.write(buffer, 0, read)
+        }
+        return output.toByteArray()
+    }
+}
+
+private const val STALE_CAMERA_FILE_MILLIS = 24 * 60 * 60 * 1000L
+private const val MAX_PHOTO_INPUT_BYTES = 20 * 1024 * 1024
 
 @Composable
 private fun ExerciseListRoute(

@@ -210,7 +210,7 @@ class FontScale200Test {
         composeRule.waitForText("Создать тренажёр")
         composeRule.onNodeWithText("Создать тренажёр").assertIsDisplayed().performClick()
         composeRule.waitForText("Сохранить")
-        composeRule.onNodeWithText("Сохранить").assertIsDisplayed()
+        composeRule.onNodeWithText("Сохранить").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Назад").performClick()
         composeRule.waitForText("Создать тренажёр")
 

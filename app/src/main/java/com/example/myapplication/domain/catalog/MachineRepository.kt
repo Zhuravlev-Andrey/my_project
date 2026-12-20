@@ -9,7 +9,20 @@ interface MachineRepository {
 
     fun observeWeightOptions(machineId: Long): Flow<List<WeightOption>>
 
-    suspend fun addMachine(name: String, baseWeightKg: Double, note: String?): Result<Long>
+    fun observeMachinePhoto(machineId: Long): Flow<ByteArray?>
+
+    suspend fun getMachinePhoto(machineId: Long): ByteArray?
+
+    suspend fun saveMachinePhoto(machineId: Long, jpeg: ByteArray): Result<Unit>
+
+    suspend fun deleteMachinePhoto(machineId: Long): Result<Unit>
+
+    suspend fun addMachine(
+        name: String,
+        baseWeightKg: Double,
+        note: String?,
+        photoJpeg: ByteArray? = null,
+    ): Result<Long>
 
     suspend fun updateMachine(id: Long, name: String, baseWeightKg: Double, note: String?): Result<Unit>
 

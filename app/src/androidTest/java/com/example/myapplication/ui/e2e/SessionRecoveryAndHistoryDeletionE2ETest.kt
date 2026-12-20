@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.myapplication.support.TestAppContainer
 import com.example.myapplication.support.seedWorkoutWithExercise
 import com.example.myapplication.support.waitForNoText
+import com.example.myapplication.support.waitForTag
 import com.example.myapplication.support.waitForText
 import com.example.myapplication.ui.navigation.AppNavHost
 import com.example.myapplication.ui.theme.MyApplicationTheme
@@ -56,8 +57,10 @@ class SessionRecoveryAndHistoryDeletionE2ETest {
         composeRule.waitForText("Упражнение 1 из 1")
 
         composeRule.onNodeWithText("Пропустить упражнение").performClick()
-        composeRule.waitForText("Завершить тренировку")
-        composeRule.onNodeWithText("Завершить тренировку").performClick()
+        composeRule.waitForTag("session_finish_bottom")
+        composeRule.onNodeWithTag("session_finish_bottom").performClick()
+        composeRule.waitForText("Завершить тренировку?")
+        composeRule.onNodeWithText("Завершить").performClick()
         composeRule.waitForText("Записать вес тела после тренировки?")
         composeRule.onNodeWithTag("body_weight_skip").performClick()
         composeRule.waitForNoText("Упражнение 1 из 1")

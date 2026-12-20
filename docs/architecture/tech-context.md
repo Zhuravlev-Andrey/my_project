@@ -56,13 +56,15 @@ com.example.myapplication
 
 ## Room и схемы
 
-- `AppDatabase` — `version = 6`, `exportSchema = true`; 13 таблиц; схема v6.
+- `AppDatabase` — `version = 7`, `exportSchema = true`; 14 таблиц; схема v7.
 - Схемы коммитятся в `app/schemas/com.example.myapplication.data.local.AppDatabase/` (каталог
-  задаётся KSP-аргументом `room.schemaLocation`); сохранены `1.json`…`6.json`.
+  задаётся KSP-аргументом `room.schemaLocation`); сохранены `1.json`…`7.json`.
 - Миграции — явные `Migration(n, n+1)` в `DatabaseMigrations`; destructive fallback запрещён
-  (ADR-011). Каждый шаг v1→v6 покрывается `MigrationTestHelper` в `androidTest` (`MigrationTest`).
-- Экспорт/импорт — JSON через SAF (ADR-010, R-44, R-99, change `24-json-export-import`); DAO
-  бэкапа `BackupDao`, формат и версия — в `docs/architecture/data-model.md`.
+  (ADR-011). Каждый шаг v1→v7 покрывается `MigrationTestHelper` в `androidTest` (`MigrationTest`);
+  `MIGRATION_6_7` создаёт `machine_photo` (R-104, ADR-040).
+- Экспорт/импорт — JSON через SAF (ADR-010, R-44, R-99, R-104); текущий `formatVersion` 2
+  включает `machine_photo` (`jpegBase64`, лимит 2 МБ), импорт версии 1 без фото поддерживается;
+  DAO бэкапа `BackupDao`, формат и версия — в `docs/architecture/data-model.md`.
 - Сущности — в `data/local/entity`, enum-ы `SetKind`/`ExerciseStatus` хранятся стабильным
   текстовым кодом через `Converters`. `app/src/main/start.kts` остаётся историческим черновиком и
   не подключён к сборке (схема v1 отличается).
@@ -173,13 +175,13 @@ Android vitals и сообщения на контакт поддержки (Q-3
   блокирует служебные/секретные файлы и возможные секреты.
 - Тесты и качество (этап 7): JVM — конвертеры, валидация, расчёты/прогрессия, маппинг
   репозиториев и ViewModel, архитектура, политики манифеста/безопасности (`ManifestPolicyTest`),
-  контраст WCAG AA (`ThemeContrastTest`); instrumented — DAO и схема/FK, миграции v1→v6,
+  контраст WCAG AA (`ThemeContrastTest`); instrumented — DAO и схема/FK, миграции v1→v7,
   Compose-экраны, E2E-сценарии (`ui/e2e`: полный цикл тренировки, восстановление сессии,
   удаление тренировки с историей), доступность (`ui/a11y`: цели касания 48 dp, подписи, шрифт
   200 %), `PerformanceSmokeTest` (in-memory Room). Тестовые контейнеры изолированы
   (`support/TestAppContainer`: in-memory Room и `RecommendationRejectionStore`); тесты проходят
-  на эмуляторе API 37 — JVM 146, instrumented 112, 0 падений. Отчёт и матрица ручной
-  проверки — `docs/state/testing-report.md`.
+  на эмуляторе API 37 — JVM 191, instrumented 204, 0 падений (changes `29`, `31`). Отчёт и
+  матрица ручной проверки — `docs/state/testing-report.md`.
 - `local.properties`, `.gradle/`, `build/` не коммитить; `*.jks`/`*.keystore` игнорируются.
 - Тема только светлая (R-42), динамический цвет отключён (R-58): `darkColorScheme` и
   динамические цвета не подключены.

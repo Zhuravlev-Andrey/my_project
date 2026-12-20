@@ -1,10 +1,11 @@
-# ER-диаграмма v6
+# ER-диаграмма v7
 
 Уровень детализации: таблицы, ключи и связи; полные поля — в
-`docs/architecture/data-model.md`. Синхронизировано с R-65…R-89 2026-12-18.
+`docs/architecture/data-model.md`. Синхронизировано с R-65…R-104 2026-12-20.
 
 ```mermaid
 erDiagram
+    machine ||--o| machine_photo : has
     machine ||--o{ weight_option : has
     machine ||--o{ exercise : has
     app_state |o--o| workout : current
@@ -25,6 +26,10 @@ erDiagram
         string name
         real base_weight_kg
         string note
+    }
+    machine_photo {
+        int machine_id PK
+        blob jpeg
     }
     weight_option {
         int id PK
@@ -122,6 +127,8 @@ erDiagram
 - Строки подходов принадлежат `progression_rule` (ADR-029); ровно одна строка `CALCULATED`
   на правило.
 - `body_weight` — отдельная append-only таблица (R-73, ADR-030).
+- `machine_photo` — одно необязательное фото тренажёра (JPEG BLOB); удаляется каскадом вместе с
+  тренажёром (R-104, ADR-040).
 - Программы удалены; тренировка — верхний уровень, текущая — в `app_state` (R-83, ADR-034).
 - Замена упражнения удалена: `session_exercise` не хранит `replaced_exercise_id`, пропуск
   остаётся (R-89, ADR-038).

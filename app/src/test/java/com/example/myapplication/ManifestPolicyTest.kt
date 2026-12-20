@@ -1,5 +1,6 @@
 package com.example.myapplication
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -98,12 +99,58 @@ class ManifestPolicyTest {
                 element.getAttributeNS(androidNs, "name") == "android.intent.category.LAUNCHER"
             },
         )
-        listOf("service", "receiver", "provider").forEach { tag ->
+        listOf("service", "receiver").forEach { tag ->
             assertTrue(
                 "Экспортированные $tag не ожидаются",
                 document.getElementsByTagName(tag).length == 0,
             )
         }
+    }
+
+    @Test
+    fun onlyNonExportedFileProviderDeclaredForMachinePhotos() {
+        val document = parseXml(manifest())
+        val androidNs = "http://schemas.android.com/apk/res/android"
+        val providers = document.getElementsByTagName("provider")
+        assertTrue("Ожидался ровно один provider", providers.length == 1)
+        val provider = providers.item(0) as Element
+        assertTrue(
+            "Provider должен быть FileProvider",
+            provider.getAttributeNS(androidNs, "name") == "androidx.core.content.FileProvider",
+        )
+        assertTrue(
+            "Provider должен быть неэкспортирован",
+            provider.getAttributeNS(androidNs, "exported") == "false",
+        )
+        assertTrue(
+            "Provider должен выдавать временный доступ к URI",
+            provider.getAttributeNS(androidNs, "grantUriPermissions") == "true",
+        )
+        assertTrue(
+            "Authority должна оканчиваться на .fileprovider",
+            provider.getAttributeNS(androidNs, "authorities").endsWith(".fileprovider"),
+        )
+        val metaData = provider.getElementsByTagName("meta-data")
+        assertTrue("Ожидался meta-data с путями", metaData.length == 1)
+        val pathsResource = (metaData.item(0) as Element).getAttributeNS(androidNs, "resource")
+        assertTrue("Ожидался @xml/file_paths", pathsResource == "@xml/file_paths")
+    }
+
+    @Test
+    fun fileProviderExposesOnlyMachinePhotoCachePath() {
+        val paths = parseXml(locate("src/main/res/xml/file_paths.xml").readText())
+        listOf("files-path", "external-path", "external-files-path", "external-cache-path", "root-path")
+            .forEach { tag ->
+                assertTrue(
+                    "FileProvider не должен отдавать $tag",
+                    paths.getElementsByTagName(tag).length == 0,
+                )
+            }
+        val cachePaths = paths.getElementsByTagName("cache-path")
+        assertTrue("Ожидался один cache-path", cachePaths.length == 1)
+        val cachePath = cachePaths.item(0) as Element
+        assertEquals("machine_photo_cache", cachePath.getAttribute("name"))
+        assertEquals("machine_photos/", cachePath.getAttribute("path"))
     }
 
     @Test

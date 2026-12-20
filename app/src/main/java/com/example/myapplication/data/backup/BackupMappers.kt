@@ -5,6 +5,7 @@ import com.example.myapplication.data.local.entity.BodyWeightEntity
 import com.example.myapplication.data.local.entity.ExerciseEntity
 import com.example.myapplication.data.local.entity.ExerciseMaxEntity
 import com.example.myapplication.data.local.entity.MachineEntity
+import com.example.myapplication.data.local.entity.MachinePhotoEntity
 import com.example.myapplication.data.local.entity.ProgressionRuleEntity
 import com.example.myapplication.data.local.entity.ProgressionRuleRowEntity
 import com.example.myapplication.data.local.entity.SessionEntity
@@ -15,9 +16,25 @@ import com.example.myapplication.data.local.entity.WorkoutEntity
 import com.example.myapplication.data.local.entity.WorkoutExerciseEntity
 import com.example.myapplication.domain.model.ExerciseStatus
 import com.example.myapplication.domain.model.SetKind
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
 fun MachineEntity.toDto() = MachineDto(id, name, baseWeightKg, note)
 fun MachineDto.toEntity() = MachineEntity(id, name, baseWeightKg, note)
+
+@OptIn(ExperimentalEncodingApi::class)
+fun MachinePhotoEntity.toDto() = MachinePhotoDto(
+    machineId = machineId,
+    jpegBase64 = Base64.Default.encode(jpeg),
+)
+
+fun MachinePhotoDto.toEntity() = MachinePhotoEntity(
+    machineId = machineId,
+    jpeg = decodeJpeg(),
+)
+
+@OptIn(ExperimentalEncodingApi::class)
+internal fun MachinePhotoDto.decodeJpeg(): ByteArray = Base64.Default.decode(jpegBase64)
 
 fun WeightOptionEntity.toDto() = WeightOptionDto(id, machineId, valueKg, position)
 fun WeightOptionDto.toEntity() = WeightOptionEntity(id, machineId, valueKg, position)

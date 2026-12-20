@@ -19,8 +19,7 @@ Q-37…Q-41 — после MVP.
 
 ## Активные changes
 
-- `29-machine-photo` (R-104) — предложен 2026-12-20: proposal, дельты спек `catalog`,
-  `workout`, `app-quality`, design и tasks готовы; ADR-040 «предложено»; реализация не начата.
+Активных changes нет.
 
 Завершены и архивированы changes `21-refine-session-and-forms`
 (`openspec/changes/archive/2026-12-19-21-refine-session-and-forms/`),
@@ -41,14 +40,18 @@ Hotfix change `28-fix-session-lifecycle-and-ruleless-sets` (R-103) архиви�
 архивирован в `openspec/changes/archive/2026-12-20-30-fix-machine-form-creation-and-keyboard/`:
 ввод ступеней и полей тренажёра виден над клавиатурой, «Создать тренажёр» всегда открывает
 чистую форму нового тренажёра; спека `catalog` синхронизирована; `versionCode 3`,
-`versionName "1.0.2"`.
+`versionName "1.0.2"`. Change `31-finish-workout-confirmation` (R-106) архивирован в
+`openspec/changes/archive/2026-12-20-31-finish-workout-confirmation/`: верхняя кнопка
+«Завершить тренировку» без дублирования нижней, подтверждение завершения сессии для всех кнопок;
+спека `workout` синхронизирована. Change `29-machine-photo` (R-104) архивирован в
+`openspec/changes/archive/2026-12-20-29-machine-photo/`: фото тренажёра, схема Room v7 и JSON
+`formatVersion` 2; спеки `catalog`, `workout`, `app-quality` синхронизированы.
 
 ## Фокус
 
-- Архивированы changes `21-refine-session-and-forms` … `28-fix-session-lifecycle-and-ruleless-sets`
-  (R-95…R-103) и `30-fix-machine-form-creation-and-keyboard` (R-105); детали, проверки и решения —
-  в `openspec/changes/archive/` и `docs/product/decisions.md`. Активный `29-machine-photo` (R-104) —
-  только предложение.
+- Архивированы changes `21-refine-session-and-forms` … `31-finish-workout-confirmation`
+  (R-95…R-106, включая `29-machine-photo` и `31`); детали, проверки и решения — в
+  `openspec/changes/archive/` и `docs/product/decisions.md`.
 - Наблюдение за MVP-релизом 1.0/1.0.1 (`versionCode 1…2`, окно 2026-12-18…2026-12-21):
   фиксировать замечания и инциденты в разделе мониторинга; блокирующие дефекты закрывать
   hotfix-change-ом с повышенным `versionCode`.
@@ -66,11 +69,13 @@ Hotfix change `28-fix-session-lifecycle-and-ruleless-sets` (R-103) архиви�
   блокирующих этап, нет; реестр — `docs/state/conflicts.md`.
 - 23 user stories (`docs/product/user-stories.md`), 7 областей спек OpenSpec (`catalog`,
   `program`, `workout`, `history`, `progression`, `app-quality`, `navigation`),
-  ADR-001…ADR-039 (`docs/architecture/adr/`).
-- Архитектура: одномодульная MVVM + UDF, ручной DI (`AppContainer`); Room-схема v6 (13 таблиц),
-  схемы 1–6 в `app/schemas/`, миграции v1→v6 (`DatabaseMigrations.kt`); снимки истории,
+  ADR-001…ADR-040 (`docs/architecture/adr/`).
+- Архитектура: одномодульная MVVM + UDF, ручной DI (`AppContainer`); Room-схема v7 (14 таблиц,
+  включая `machine_photo`), схемы 1–7 в `app/schemas/`, миграции v1→v7 (`DatabaseMigrations.kt`);
+  снимки истории,
   `session.workout_id` и `session_exercise.exercise_id` nullable (`SET NULL`),
-  `app_state.current_workout_id`, `session.local_date`.
+  `app_state.current_workout_id`, `session.local_date`; JSON-экспорт/импорт — `formatVersion` 2
+  с фото (`machine_photo`, импорт v1 без фото).
 - Навигация: `MainActivity` → `AppNavHost` (без библиотеки навигации); нижняя панель из пяти
   вкладок — «Тренировки», «Упражнения», «Тренажёры», «Правила», «Ещё» (R-81) с иконками
   Material Symbols и подписями (R-92); дизайн-система — сине-стальная палитра, компоненты
@@ -80,7 +85,8 @@ Hotfix change `28-fix-session-lifecycle-and-ruleless-sets` (R-103) архиви�
   верхний уровень (ADR-034); вес тела в таблице `body_weight` (ADR-030); в подходе одно целевое
   число повторов (ADR-035); явный максимальный вес append-only (ADR-036); удаление упражнения и
   тренировки сохраняет историю (ADR-037); замена упражнения удалена (ADR-038); расчёт веса —
-  процент от максимума по сетке без базового веса (ADR-039, R-91).
+  процент от максимума по сетке без базового веса (ADR-039, R-91); одно необязательное фото
+  тренажёра в `machine_photo` (ADR-040, R-104).
 - Приложение полностью офлайн: нет `INTERNET`, аккаунтов, аналитики и телеметрии; системный
   backup отключён (ADR-004, ADR-012). Экспорт/импорт JSON через SAF реализован (R-44, R-99,
   ADR-010): `data/backup/`, `BackupDao`, `BackupFileStore`, экран «Данные».
@@ -110,8 +116,8 @@ Hotfix change `28-fix-session-lifecycle-and-ruleless-sets` (R-103) архиви�
 - Строки Compose перенесены в `strings.xml`/`plurals` в change `25-ui-strings-and-quality`
   (R-100); контроль новых литералов — `scripts/check_ui_strings.py`. Иконки вкладок и действий —
   Material Symbols (`19-design-system-refresh`, R-92).
-- Room+KSP, release-R8 и миграции v1→v6 проверены (`MigrationTest`, `./gradlew assembleRelease` на
-  этапе 7); R8-правила для будущих зависимостей перепроверять при их добавлении.
+- Room+KSP, release-R8 и миграции v1→v7 проверены (`MigrationTest`, `./gradlew assembleRelease` на
+  этапе 7 + change `29`); R8-правила для будущих зависимостей перепроверять при их добавлении.
 - Локальный URL прототипа не открывался на телефоне; причина не подтверждена (VPN/сеть/изоляция
   клиентов). На проверку владельца не повлияло.
 - `17-testing-and-quality`: ручная проверка на API 24 не выполнялась — в окружении нет
@@ -156,6 +162,12 @@ Hotfix change `28-fix-session-lifecycle-and-ruleless-sets` (R-103) архиви�
   прокрутка активного поля, свежий ViewModel формы на каждое открытие (`machineFormToken`),
   регрессионный тест; JVM-, lint-, документационные проверки и 184 instrumented-теста на
   эмуляторе API 37 — без падений; `versionCode 3`, `versionName "1.0.2"`.
+- 2026-12-20 — change `29-machine-photo` (R-104) реализован, проверен и архивирован: JVM 191,
+  instrumented 203 на API 37 — 0 падений; ручная проверка камеры/галереи на реальном устройстве —
+  за владельцем.
+- 2026-12-20 — change `31-finish-workout-confirmation` (R-106) выполнен и архивирован: верхняя
+  кнопка «Завершить тренировку» без дублирования нижней, диалог подтверждения для всех кнопок
+  завершения сессии; JVM 191, instrumented 204 на API 37 — 0 падений.
 
 ## Следующие шаги
 

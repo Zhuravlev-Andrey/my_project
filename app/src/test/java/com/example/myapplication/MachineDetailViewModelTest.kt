@@ -2,6 +2,7 @@ package com.example.myapplication
 
 import androidx.lifecycle.viewModelScope
 import com.example.myapplication.domain.catalog.Machine
+import com.example.myapplication.domain.catalog.MachinePhotoProcessor
 import com.example.myapplication.domain.catalog.MachineRepository
 import com.example.myapplication.domain.catalog.WeightOption
 import com.example.myapplication.ui.catalog.MachineDetailViewModel
@@ -17,7 +18,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -38,7 +41,7 @@ class MachineDetailViewModelTest {
     @Test
     fun blankBaseWeightIsSavedAsZero() = runTest(dispatcher.scheduler) {
         val repository = RecordingMachineRepository()
-        val viewModel = MachineDetailViewModel(machineId = 0L, repository = repository)
+        val viewModel = MachineDetailViewModel(0L, repository, FakePhotoProcessor())
 
         viewModel.onNameChange("Жим")
         viewModel.save()
@@ -53,7 +56,7 @@ class MachineDetailViewModelTest {
     @Test
     fun invalidBaseWeightIsRejected() = runTest(dispatcher.scheduler) {
         val repository = RecordingMachineRepository()
-        val viewModel = MachineDetailViewModel(machineId = 0L, repository = repository)
+        val viewModel = MachineDetailViewModel(0L, repository, FakePhotoProcessor())
 
         viewModel.onNameChange("Жим")
         viewModel.onBaseWeightChange("abc")
@@ -64,21 +67,139 @@ class MachineDetailViewModelTest {
         assertNull(repository.lastAddedName)
         viewModel.viewModelScope.cancel()
     }
+
+    @Test
+    fun newMachineKeepsPendingPhotoAndSavesItWithMachine() = runTest(dispatcher.scheduler) {
+        val repository = RecordingMachineRepository()
+        val viewModel = MachineDetailViewModel(0L, repository, FakePhotoProcessor())
+        val raw = byteArrayOf(1, 2)
+        val processed = byteArrayOf(9, 8, 7)
+
+        viewModel.onPhotoSelected(raw)
+        advanceUntilIdle()
+
+        assertEquals(processed.toList(), viewModel.form.value.photoJpeg?.toList())
+        assertFalse(viewModel.form.value.isProcessingPhoto)
+        assertNull(repository.lastSavedPhoto)
+
+        viewModel.onNameChange("Жим")
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(processed.toList(), repository.lastAddedPhoto?.toList())
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun existingMachinePhotoIsSavedImmediatelyAndDeleted() = runTest(dispatcher.scheduler) {
+        val repository = RecordingMachineRepository().apply {
+            machine = Machine(id = 5, name = "Жим", baseWeightKg = 7.0, note = null)
+        }
+        val viewModel = MachineDetailViewModel(5L, repository, FakePhotoProcessor())
+        advanceUntilIdle()
+        val processed = byteArrayOf(9, 8, 7)
+
+        viewModel.onPhotoSelected(byteArrayOf(1))
+        advanceUntilIdle()
+
+        assertEquals(5L, repository.lastSavedPhotoId)
+        assertEquals(processed.toList(), repository.lastSavedPhoto?.toList())
+        assertEquals(processed.toList(), viewModel.form.value.photoJpeg?.toList())
+
+        viewModel.deletePhoto()
+        advanceUntilIdle()
+
+        assertEquals(5L, repository.lastDeletedPhotoId)
+        assertNull(viewModel.form.value.photoJpeg)
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun failedPhotoProcessingKeepsPreviousPhotoAndShowsError() = runTest(dispatcher.scheduler) {
+        val previous = byteArrayOf(4, 5)
+        val repository = RecordingMachineRepository().apply {
+            machine = Machine(id = 5, name = "Жим", baseWeightKg = 0.0, note = null)
+            photo = previous
+        }
+        val processor = FakePhotoProcessor().apply { failure = "Битое изображение" }
+        val viewModel = MachineDetailViewModel(5L, repository, processor)
+        advanceUntilIdle()
+
+        viewModel.onPhotoSelected(byteArrayOf(2))
+        advanceUntilIdle()
+
+        assertEquals(previous.toList(), viewModel.form.value.photoJpeg?.toList())
+        assertEquals("Битое изображение", viewModel.message.value)
+        assertTrue(repository.lastSavedPhoto == null)
+        assertFalse(viewModel.form.value.isProcessingPhoto)
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun deletingPendingPhotoOfNewMachineClearsIt() = runTest(dispatcher.scheduler) {
+        val repository = RecordingMachineRepository()
+        val viewModel = MachineDetailViewModel(0L, repository, FakePhotoProcessor())
+        viewModel.onPhotoSelected(byteArrayOf(1))
+        advanceUntilIdle()
+
+        viewModel.deletePhoto()
+        advanceUntilIdle()
+
+        assertNull(viewModel.form.value.photoJpeg)
+        viewModel.viewModelScope.cancel()
+    }
+}
+
+private class FakePhotoProcessor : MachinePhotoProcessor {
+    var failure: String? = null
+
+    override suspend fun process(raw: ByteArray): Result<ByteArray> =
+        failure?.let { Result.failure(IllegalArgumentException(it)) }
+            ?: Result.success(byteArrayOf(9, 8, 7))
 }
 
 private class RecordingMachineRepository : MachineRepository {
     var lastAddedName: String? = null
     var lastAddedBaseWeight: Double? = null
+    var lastAddedPhoto: ByteArray? = null
+    var lastSavedPhotoId: Long? = null
+    var lastSavedPhoto: ByteArray? = null
+    var lastDeletedPhotoId: Long? = null
+    var machine: Machine? = null
+    var photo: ByteArray? = null
 
     override fun observeMachines(): Flow<List<Machine>> = flowOf(emptyList())
 
-    override fun observeMachine(id: Long): Flow<Machine?> = flowOf(null)
+    override fun observeMachine(id: Long): Flow<Machine?> = flowOf(machine)
+
+    override fun observeMachinePhoto(machineId: Long): Flow<ByteArray?> = flowOf(photo)
+
+    override suspend fun getMachinePhoto(machineId: Long): ByteArray? = photo
+
+    override suspend fun saveMachinePhoto(machineId: Long, jpeg: ByteArray): Result<Unit> {
+        lastSavedPhotoId = machineId
+        lastSavedPhoto = jpeg
+        photo = jpeg
+        return Result.success(Unit)
+    }
+
+    override suspend fun deleteMachinePhoto(machineId: Long): Result<Unit> {
+        lastDeletedPhotoId = machineId
+        photo = null
+        return Result.success(Unit)
+    }
 
     override fun observeWeightOptions(machineId: Long): Flow<List<WeightOption>> = flowOf(emptyList())
 
-    override suspend fun addMachine(name: String, baseWeightKg: Double, note: String?): Result<Long> {
+    override suspend fun addMachine(
+        name: String,
+        baseWeightKg: Double,
+        note: String?,
+        photoJpeg: ByteArray?,
+    ): Result<Long> {
         lastAddedName = name
         lastAddedBaseWeight = baseWeightKg
+        lastAddedPhoto = photoJpeg
         return Result.success(1)
     }
 

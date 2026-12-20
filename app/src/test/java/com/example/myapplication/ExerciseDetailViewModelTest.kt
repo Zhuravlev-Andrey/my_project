@@ -118,8 +118,21 @@ private class ExerciseDetailFakeMachineRepository(
     override fun observeWeightOptions(machineId: Long): Flow<List<WeightOption>> =
         flowOf(options[machineId].orEmpty())
 
-    override suspend fun addMachine(name: String, baseWeightKg: Double, note: String?): Result<Long> =
-        Result.success(1)
+    override fun observeMachinePhoto(machineId: Long): Flow<ByteArray?> = flowOf(null)
+
+    override suspend fun getMachinePhoto(machineId: Long): ByteArray? = null
+
+    override suspend fun saveMachinePhoto(machineId: Long, jpeg: ByteArray): Result<Unit> =
+        Result.success(Unit)
+
+    override suspend fun deleteMachinePhoto(machineId: Long): Result<Unit> = Result.success(Unit)
+
+    override suspend fun addMachine(
+        name: String,
+        baseWeightKg: Double,
+        note: String?,
+        photoJpeg: ByteArray?,
+    ): Result<Long> = Result.success(1)
 
     override suspend fun updateMachine(
         id: Long,

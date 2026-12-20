@@ -99,7 +99,8 @@ E2E-тесты используют `AppNavHost`, реальные репози�
 ## Безопасность и приватность
 
 - `ManifestPolicyTest` (расширен, JVM, проходит): нет `<uses-permission>` в манифесте; единственный
-  exported-компонент — `MainActivity` с `MAIN`/`LAUNCHER`; сервисов, receiver и provider нет;
+  exported-компонент — `MainActivity` с `MAIN`/`LAUNCHER`; сервисов и receiver нет; единственный
+  provider — неэкспортируемый `FileProvider` с `cache-path machine_photos/` (R-104);
   `allowBackup=false`, `fullBackupContent=false`, подключены `dataExtractionRules`.
 - `dataExtractionRules` исключает все домены (`root`, `file`, `database`, `sharedpref`,
   `external`) с `path="."` и для `cloud-backup`, и для `device-transfer`; `include` отсутствуют.
@@ -169,6 +170,38 @@ E2E-тесты используют `AppNavHost`, реальные репози�
   прокруткой активного поля в `MachineDetailScreen`; ручная проверка ввода ступеней при
   открытой клавиатуре на реальном устройстве — за владельцем (R-100, R-105).
 - `versionCode 3`, `versionName "1.0.2"`.
+
+## Change `29-machine-photo` (2026-12-20)
+
+- `./gradlew test lintDebug compileDebugAndroidTestKotlin` — успех; JVM-тестов 191, 0 падений:
+  схема/репозиторий и миграция v1→v7, `AndroidMachinePhotoProcessor` (поворот EXIF, ресайз 1280,
+  лимиты, битый файл), `ManifestPolicyTest` (один неэкспортируемый `FileProvider` и отсутствие
+  разрешений), `MachineDetailViewModelTest` (новое/существующее фото, ошибка, удаление),
+  `WorkoutSessionViewModelTest` (загрузка фото), `BackupFormatTest` (v1 без фото, v2 с фото,
+  Base64/FK/дубликаты/лимит/версия 3).
+- `./gradlew connectedDebugAndroidTest` на эмуляторе `Medium_Phone_API_37.0` (Android 17) —
+  успех: 203 теста, 0 падений; добавлены/обновлены `MigrationTest` 6→7, `MachineDaoTest`,
+  `MachinePhotoProcessorTest`, `MachineDetailScreenTest` (видимость «Добавить фото»/«Заменить»/
+  «Удалить фото», диалог источника, состояние после удаления), `WorkoutSessionScreenTest`
+  (миниатюра, полноэкранный просмотр, отсутствие фото), `BackupRepositoryTest` и
+  `JsonBackupE2ETest` (v2 с фото, v1 без фото, битое фото/отсутствующий тренажёр).
+- `openspec validate 29-machine-photo --strict --no-interactive`, `python3 scripts/check_docs.py`,
+  `python3 scripts/check_ui_strings.py` — успех.
+- Ручная проверка системной камеры и Photo Picker на реальном устройстве — за владельцем;
+  автоматические проверки обработки изображения, манифеста, БД и UI пройдены.
+
+## Change `31-finish-workout-confirmation` (2026-12-20)
+
+- `./gradlew test lintDebug compileDebugAndroidTestKotlin` — успех; JVM-тестов 191, 0 падений.
+- `./gradlew connectedDebugAndroidTest` на эмуляторе `Medium_Phone_API_37.0` (Android 17) —
+  успех: 204 теста, 0 падений; обновлены `WorkoutSessionScreenTest` (верхняя кнопка
+  «Завершить тренировку», отсутствие дублирования, подтверждение/отмена для верхней, нижней и
+  пустой кнопок), `WorkoutCycleE2ETest` и `SessionRecoveryAndHistoryDeletionE2ETest` (диалог
+  подтверждения перед запросом веса тела; E2E ждут нижнюю кнопку по `session_finish_bottom`).
+- `openspec validate 31-finish-workout-confirmation --strict --no-interactive`,
+  `python3 scripts/check_docs.py`, `python3 scripts/check_ui_strings.py` — успех.
+- Первый полный прогон дал 1 падение E2E из-за раннего совпадения текста верхней кнопки с
+  нижней; тест переведён на ожидание `session_finish_bottom`, повторный полный прогон зелёный.
 
 ## Матрица ручной проверки
 

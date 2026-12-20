@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.myapplication.domain.catalog.Machine
+import com.example.myapplication.domain.catalog.MachinePhotoProcessor
 import com.example.myapplication.domain.catalog.MachineRepository
 import com.example.myapplication.domain.catalog.MachineValidation
 import com.example.myapplication.domain.catalog.WeightOption
@@ -30,6 +31,8 @@ data class MachineDetailFormState(
     val note: String = "",
     val error: String? = null,
     val isSaving: Boolean = false,
+    val photoJpeg: ByteArray? = null,
+    val isProcessingPhoto: Boolean = false,
 )
 
 sealed interface MachineDetailEvent {
@@ -40,6 +43,7 @@ sealed interface MachineDetailEvent {
 class MachineDetailViewModel(
     machineId: Long,
     private val repository: MachineRepository,
+    private val photoProcessor: MachinePhotoProcessor,
 ) : ViewModel() {
 
     private val currentId = MutableStateFlow(machineId)
@@ -78,12 +82,19 @@ class MachineDetailViewModel(
                     .filterNotNull()
                     .filter { _form.value.name.isEmpty() }
                     .collect { machine ->
-                        _form.value = MachineDetailFormState(
-                            name = machine.name,
-                            baseWeight = formatWeight(machine.baseWeightKg),
-                            note = machine.note.orEmpty(),
-                        )
+                        _form.update {
+                            it.copy(
+                                name = machine.name,
+                                baseWeight = formatWeight(machine.baseWeightKg),
+                                note = machine.note.orEmpty(),
+                            )
+                        }
                     }
+            }
+            viewModelScope.launch {
+                repository.observeMachinePhoto(machineId).collect { jpeg ->
+                    _form.update { it.copy(photoJpeg = jpeg) }
+                }
             }
         }
     }
@@ -115,7 +126,7 @@ class MachineDetailViewModel(
         _form.update { it.copy(isSaving = true, error = null) }
         viewModelScope.launch {
             if (currentId.value == 0L) {
-                repository.addMachine(current.name, weight, current.note)
+                repository.addMachine(current.name, weight, current.note, current.photoJpeg)
                     .onSuccess { newId ->
                         currentId.value = newId
                         _isNew.value = false
@@ -190,6 +201,59 @@ class MachineDetailViewModel(
         }
     }
 
+    fun onPhotoSelected(raw: ByteArray) {
+        if (_form.value.isProcessingPhoto) return
+        _form.update { it.copy(isProcessingPhoto = true) }
+        viewModelScope.launch {
+            photoProcessor.process(raw)
+                .onSuccess { jpeg ->
+                    val id = currentId.value
+                    if (id == 0L) {
+                        _form.update {
+                            it.copy(photoJpeg = jpeg, isProcessingPhoto = false)
+                        }
+                    } else {
+                        repository.saveMachinePhoto(id, jpeg)
+                            .onSuccess {
+                                _form.update {
+                                    it.copy(photoJpeg = jpeg, isProcessingPhoto = false)
+                                }
+                            }
+                            .onFailure { error ->
+                                _form.update { it.copy(isProcessingPhoto = false) }
+                                _message.value =
+                                    error.message ?: "Не удалось сохранить фото"
+                            }
+                    }
+                }
+                .onFailure { error ->
+                    _form.update { it.copy(isProcessingPhoto = false) }
+                    _message.value = error.message ?: "Не удалось обработать изображение"
+                }
+        }
+    }
+
+    fun onPhotoError(message: String) {
+        _message.value = message
+    }
+
+    fun deletePhoto() {
+        if (_form.value.isProcessingPhoto) return
+        if (currentId.value == 0L) {
+            _form.update { it.copy(photoJpeg = null) }
+            return
+        }
+        viewModelScope.launch {
+            repository.deleteMachinePhoto(currentId.value)
+                .onSuccess {
+                    _form.update { it.copy(photoJpeg = null) }
+                }
+                .onFailure { error ->
+                    _message.value = error.message ?: "Не удалось удалить фото"
+                }
+        }
+    }
+
     fun deleteMachine() {
         if (currentId.value == 0L) {
             _events.tryEmit(MachineDetailEvent.Deleted)
@@ -220,8 +284,9 @@ class MachineDetailViewModel(
 fun machineDetailViewModelFactory(
     machineId: Long,
     repository: MachineRepository,
+    photoProcessor: MachinePhotoProcessor,
 ) = viewModelFactory {
-    initializer { MachineDetailViewModel(machineId, repository) }
+    initializer { MachineDetailViewModel(machineId, repository, photoProcessor) }
 }
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L

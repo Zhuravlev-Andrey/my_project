@@ -123,14 +123,22 @@ com.example.myapplication
   экспорт/импорт JSON через SAF (R-44, R-99, ADR-010).
 - Экспортированный файл пользователь выбирает через SAF; приложение не пишет во внешние каталоги
   без его действия.
+- Фото тренажёра обрабатывается на устройстве (лимит входа 20 МБ, длинная сторона 1280 px, JPEG
+  80, без EXIF/геометок, лимит результата 2 МБ) и хранится в Room (`machine_photo`, BLOB, R-104,
+  ADR-040). Камера запускается системным приложением через `TakePicture` с временным файлом в
+  `cacheDir/machine_photos/`, галерея — через `PickVisualMedia`; новые разрешения не добавляются.
+  В манифесте — один неэкспортируемый `FileProvider` (`${applicationId}.fileprovider`), отдающий
+  только `cache-path machine_photos/`; временный файл удаляется после обработки/отмены, при
+  старте маршрута удаляются устаревшие файлы. `ManifestPolicyTest` проверяет один provider и
+  отсутствие разрешений.
 - Для Play Data Safety: данные не собираются и не передаются.
 
-Источник: `AndroidManifest.xml`, ADR-004, ADR-012.
+Источник: `AndroidManifest.xml`, ADR-004, ADR-012, ADR-040.
 
 ## Риски и спайки
 
 Проверено на этапах 5–8: Room + KSP на AGP 9.5.1 / Kotlin 2.2.10, R8 и release-сборка,
-миграции Room v1→v6 (`MigrationTest`), minSdk 24 (используются `Long`-таймстемпы), отказ от
+миграции Room v1→v7 (`MigrationTest`), minSdk 24 (используются `Long`-таймстемпы), отказ от
 Navigation Compose в пользу `AppScreen`. Остаточные известные проблемы и ручные проверки —
 в `docs/state/current.md` и `docs/state/testing-report.md`: проверка на API 24, живой TalkBack,
 замер прокрутки на реальном устройстве, решение по baseline profile после подтверждённой

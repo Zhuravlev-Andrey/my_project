@@ -12,7 +12,8 @@ import java.util.TimeZone
 class BackupValidationException(message: String) : IllegalArgumentException(message)
 
 object BackupFormat {
-    const val FORMAT_VERSION = 1
+    const val FORMAT_VERSION = 2
+    const val MAX_PHOTO_BYTES = 2 * 1024 * 1024
 
     private val json = Json {
         prettyPrint = true
@@ -38,11 +39,12 @@ object BackupFormat {
     }
 
     fun validate(file: BackupFile) {
+        val version = file.formatVersion
         when {
-            file.formatVersion > FORMAT_VERSION ->
+            version > FORMAT_VERSION ->
                 throw BackupValidationException("Файл создан более новой версией приложения")
 
-            file.formatVersion != FORMAT_VERSION ->
+            version != 1 && version != FORMAT_VERSION ->
                 throw BackupValidationException("Неподдерживаемая версия файла")
         }
 
@@ -60,7 +62,17 @@ object BackupFormat {
         validateIds("session_set", tables.sessionSet.map { it.id })
         validateIds("body_weight", tables.bodyWeight.map { it.id })
 
+        val photos = if (version == 1) {
+            if (!tables.machinePhoto.isNullOrEmpty()) integrityError()
+            emptyList()
+        } else {
+            tables.machinePhoto ?: integrityError()
+        }
+        validateIds("machine_photo", photos.map { it.machineId })
+        photos.forEach { photo -> validatePhoto(photo) }
+
         val machineIds = tables.machine.map { it.id }.toSet()
+        if (photos.any { it.machineId !in machineIds }) integrityError()
         val workoutIds = tables.workout.map { it.id }.toSet()
         val ruleIds = tables.progressionRule.map { it.id }.toSet()
         val ruleRowIds = tables.progressionRuleRow.map { it.id }.toSet()
@@ -125,7 +137,19 @@ object BackupFormat {
             tables.workout.size + tables.appState.size + tables.workoutExercise.size +
             tables.progressionRule.size + tables.progressionRuleRow.size +
             tables.exerciseMax.size + tables.session.size + tables.sessionExercise.size +
-            tables.sessionSet.size + tables.bodyWeight.size
+            tables.sessionSet.size + tables.bodyWeight.size +
+            tables.machinePhoto.orEmpty().size
+
+    private fun validatePhoto(photo: MachinePhotoDto) {
+        val bytes = try {
+            photo.decodeJpeg()
+        } catch (_: IllegalArgumentException) {
+            throw BackupValidationException("Файл повреждён: некорректное фото")
+        }
+        if (bytes.isEmpty() || bytes.size > MAX_PHOTO_BYTES) {
+            throw BackupValidationException("Файл повреждён: некорректное фото")
+        }
+    }
 
     private fun validateIds(table: String, ids: List<Long>) {
         if (ids.size != ids.toSet().size) {

@@ -40,6 +40,14 @@ data class BackupTables(
     val sessionSet: List<SessionSetDto>,
     @SerialName("body_weight")
     val bodyWeight: List<BodyWeightDto>,
+    @SerialName("machine_photo")
+    val machinePhoto: List<MachinePhotoDto>? = null,
+)
+
+@Serializable
+data class MachinePhotoDto(
+    val machineId: Long,
+    val jpegBase64: String,
 )
 
 @Serializable

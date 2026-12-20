@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
@@ -207,9 +208,10 @@ class AppNavHostTest {
         composeRule.onNodeWithText("Создать тренажёр").performClick()
         composeRule.waitForText("Новый тренажёр")
         composeRule.onNodeWithText("Сохраните тренажёр, чтобы добавить ступени.")
+            .performScrollTo()
             .assertIsDisplayed()
         composeRule.onNodeWithTag("machine_name_field").performTextInput("Жим Смита")
-        composeRule.onNodeWithText("Сохранить").performClick()
+        composeRule.onNodeWithText("Сохранить").performScrollTo().performClick()
         composeRule.waitForText("Сетка пуста. Добавьте ступень — без неё расчёт веса недоступен.")
 
         composeRule.onNodeWithContentDescription("Назад").performClick()
@@ -217,6 +219,7 @@ class AppNavHostTest {
         composeRule.onNodeWithText("Создать тренажёр").performClick()
         composeRule.waitForText("Новый тренажёр")
         composeRule.onNodeWithText("Сохраните тренажёр, чтобы добавить ступени.")
+            .performScrollTo()
             .assertIsDisplayed()
         composeRule.onNodeWithText("Жим Смита").assertDoesNotExist()
         composeRule.onNodeWithText("Удалить").assertDoesNotExist()

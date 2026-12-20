@@ -1,9 +1,12 @@
 package com.example.myapplication.ui.catalog
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
@@ -13,9 +16,12 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +39,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -48,7 +56,9 @@ import com.example.myapplication.ui.components.AppTopBar
 import com.example.myapplication.ui.components.ConfirmDialog
 import com.example.myapplication.ui.components.IconAction
 import com.example.myapplication.ui.components.PrimaryButton
+import com.example.myapplication.ui.components.SecondaryButton
 import com.example.myapplication.ui.components.TextAction
+import com.example.myapplication.ui.components.rememberMachinePhotoBitmap
 import com.example.myapplication.ui.theme.MyApplicationTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,10 +81,14 @@ fun MachineDetailScreen(
     onUpdateWeight: (Long, String) -> Unit,
     onDeleteWeight: (Long) -> Unit,
     onDeleteMachine: () -> Unit,
+    onPickPhotoFromGallery: () -> Unit = {},
+    onTakePhoto: () -> Unit = {},
+    onDeletePhoto: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var confirmDelete by remember { mutableStateOf(false) }
+    var photoSourceDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(message) {
         if (message != null) {
@@ -135,6 +149,13 @@ fun MachineDetailScreen(
                 label = { Text(stringResource(R.string.machine_note_label)) },
                 enabled = !form.isSaving,
                 modifier = Modifier.fillMaxWidth().bringIntoViewOnIme(),
+            )
+            MachinePhotoBlock(
+                machineName = form.name,
+                photoJpeg = form.photoJpeg,
+                isProcessing = form.isProcessingPhoto,
+                onAddOrReplace = { photoSourceDialog = true },
+                onDelete = onDeletePhoto,
             )
             form.error?.let { error ->
                 Text(
@@ -209,6 +230,133 @@ fun MachineDetailScreen(
             },
             onDismiss = { confirmDelete = false },
         )
+    }
+
+    if (photoSourceDialog) {
+        AlertDialog(
+            onDismissRequest = { photoSourceDialog = false },
+            title = { Text(stringResource(R.string.machine_photo_source_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextAction(
+                        onClick = {
+                            photoSourceDialog = false
+                            onTakePhoto()
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("machine_photo_camera"),
+                    ) { Text(stringResource(R.string.machine_photo_camera)) }
+                    TextAction(
+                        onClick = {
+                            photoSourceDialog = false
+                            onPickPhotoFromGallery()
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("machine_photo_gallery"),
+                    ) { Text(stringResource(R.string.machine_photo_gallery)) }
+                }
+            },
+            confirmButton = {
+                TextAction(onClick = { photoSourceDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun MachinePhotoBlock(
+    machineName: String,
+    photoJpeg: ByteArray?,
+    isProcessing: Boolean,
+    onAddOrReplace: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("machine_photo_block"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.machine_photo_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(4f / 3f)
+                .testTag("machine_photo_area"),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (photoJpeg != null) {
+                val bitmap = rememberMachinePhotoBitmap(photoJpeg, 1280)
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap,
+                        contentDescription = stringResource(
+                            R.string.cd_machine_photo,
+                            machineName.trim(),
+                        ),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(12.dp))
+                            .testTag("machine_photo_preview"),
+                    )
+                } else {
+                    CircularProgressIndicator()
+                }
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        SecondaryButton(
+                            onClick = onAddOrReplace,
+                            enabled = !isProcessing,
+                            modifier = Modifier.testTag("machine_add_photo"),
+                        ) { Text(stringResource(R.string.machine_add_photo)) }
+                    }
+                }
+            }
+        }
+        if (isProcessing) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                Text(
+                    text = stringResource(R.string.machine_photo_processing),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
+        if (photoJpeg != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                TextAction(
+                    onClick = onAddOrReplace,
+                    enabled = !isProcessing,
+                    modifier = Modifier.testTag("machine_replace_photo"),
+                ) { Text(stringResource(R.string.machine_replace_photo)) }
+                TextAction(
+                    onClick = onDelete,
+                    enabled = !isProcessing,
+                    destructive = true,
+                    modifier = Modifier.testTag("machine_delete_photo"),
+                ) { Text(stringResource(R.string.machine_delete_photo)) }
+            }
+        }
     }
 }
 
