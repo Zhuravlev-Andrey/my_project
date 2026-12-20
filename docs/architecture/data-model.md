@@ -146,7 +146,7 @@ ER-диаграмма: `docs/architecture/er.md`.
 | BR-23 | `workout` | Закрыто: R-83 (программы удалены) |
 | BR-24 | календарь (`docs/ux/flows.md`) | Вне MVP: R-43 |
 | BR-25 | `session.finished_at` | Закрыто: R-11 |
-| BR-26…BR-28 | `docs/architecture/data-model.md` (экспорт/импорт, версии) | После MVP: R-44 |
+| BR-26…BR-28 | `docs/architecture/data-model.md` (экспорт/импорт, версии) | Закрыто: R-44, R-99 (change `24-json-export-import`) |
 
 ## Жизненный цикл
 
@@ -234,17 +234,19 @@ ER-диаграмма: `docs/architecture/er.md`.
 
 ## Экспорт/импорт
 
-Источник: ADR-010, R-04, R-17.
+Источник: ADR-010, R-04, R-17, R-44, R-99.
 
 - Формат — один JSON-файл UTF-8:
   `{ formatVersion, exportedAt, appVersionName, dbSchemaVersion, tables: { <table>: [ ... ] } }`.
-- DTO повторяют поля сущностей в camelCase; id сохраняются как есть. Имена полей стабильны:
-  в рамках `formatVersion` — только аддитивные изменения.
+- DTO повторяют поля сущностей в camelCase; ключи `tables` — имена таблиц (`weight_option`,
+  `progression_rule` и т. д.); id сохраняются как есть. Имена полей стабильны: в рамках
+  `formatVersion` — только аддитивные изменения.
 - Механизм — Storage Access Framework без разрешений: `CreateDocument("application/json")` для
   экспорта, `OpenDocument` для импорта; имя файла `workout-backup-YYYYMMDD-HHmm.json`.
 - Импорт — полная замена данных в одной транзакции: очистка таблиц → вставка с явными id →
   сброс `sqlite_sequence` → commit. Любая ошибка — rollback, данные не меняются.
-- Валидация: поддерживаемая `formatVersion` (новее — отказ), наличие всех таблиц, целостность
+- Валидация: поддерживаемая `formatVersion` (новее — отказ с сообщением «Файл создан более
+  новой версией приложения»), наличие всех таблиц, целостность
   внешних ключей, `app_state` содержит не более одной строки (`id=1`), `current_workout_id` ссылается на существующую тренировку. Перед заменой —
   подтверждение пользователя.
 - Перенос истории из Excel в MVP не нужен (R-17).

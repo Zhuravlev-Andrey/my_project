@@ -1,6 +1,9 @@
 package com.example.myapplication.ui.navigation
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -22,10 +25,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -36,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.R
+import com.example.myapplication.data.backup.BackupFileNames
 import com.example.myapplication.di.AppContainer
 import com.example.myapplication.ui.catalog.ExerciseDetailEvent
 import com.example.myapplication.ui.catalog.ExerciseDetailScreen
@@ -57,6 +63,7 @@ import com.example.myapplication.ui.history.HistorySessionScreen
 import com.example.myapplication.ui.history.HistorySessionViewModel
 import com.example.myapplication.ui.history.completedWorkoutsViewModelFactory
 import com.example.myapplication.ui.history.historySessionViewModelFactory
+import com.example.myapplication.ui.more.DataEvent
 import com.example.myapplication.ui.more.DataScreen
 import com.example.myapplication.ui.more.DataViewModel
 import com.example.myapplication.ui.more.MoreScreen
@@ -84,7 +91,9 @@ import com.example.myapplication.ui.workout.WorkoutSessionEvent
 import com.example.myapplication.ui.workout.WorkoutSessionScreen
 import com.example.myapplication.ui.workout.WorkoutSessionViewModel
 import com.example.myapplication.ui.workout.workoutSessionViewModelFactory
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private enum class AppScreen {
     WORKOUTS,
@@ -596,24 +605,76 @@ private fun DataRoute(
     container: AppContainer,
     onBack: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val viewModel: DataViewModel = viewModel(
         factory = dataViewModelFactory(
             container.workoutRepository,
             container.progressionRepository,
             container.historyRepository,
+            container.backupRepository,
         ),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    var pendingExportUri by remember { mutableStateOf<Uri?>(null) }
+
+    val createDocumentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            pendingExportUri = uri
+            viewModel.exportData()
+        }
+    }
+    val openDocumentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching { container.backupFileStore.read(uri) }
+                }
+                result
+                    .onSuccess { viewModel.previewImport(it) }
+                    .onFailure { viewModel.reportImportReadError() }
+            }
+        }
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is DataEvent.ExportReady -> {
+                    val uri = pendingExportUri
+                    pendingExportUri = null
+                    if (uri == null) {
+                        viewModel.finishExport(false, "Не удалось сохранить файл")
+                    } else {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching { container.backupFileStore.write(uri, event.json) }
+                        }
+                        viewModel.finishExport(result.isSuccess, result.exceptionOrNull()?.message)
+                    }
+                }
+            }
+        }
+    }
 
     DataScreen(
         completedSessionsCount = uiState.completedSessionsCount,
         message = message,
         onMessageShown = viewModel::clearMessage,
+        onExport = { createDocumentLauncher.launch(BackupFileNames.defaultName()) },
+        onImport = { openDocumentLauncher.launch(arrayOf("application/json")) },
+        onConfirmImport = viewModel::confirmImport,
+        onCancelImport = viewModel::cancelImport,
         onClearCompletedSessions = viewModel::clearCompletedSessions,
         onClearBodyWeights = viewModel::clearBodyWeights,
         onResetProgress = viewModel::resetProgress,
         onBack = onBack,
+        isBusy = uiState.isBusy,
+        pendingImportTotal = uiState.pendingImportTotal,
     )
 }
 

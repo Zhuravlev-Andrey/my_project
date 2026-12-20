@@ -26,7 +26,7 @@ UI (Compose)  →  ViewModel  →  Repository  →  DAO / Room
 - `data/local/` — Room: `entity/`, `dao/`, `AppDatabase`, `DatabaseMigrations`.
 - `data/<feature>/` — реализации репозиториев, отдают `Flow` для чтения и `suspend` для записи;
   `SharedPreferencesRejectionStore` — отметка отклонения рекомендации (ADR-033).
-- `data/backup/` — JSON-экспорт/импорт и DTO бэкапа: план после MVP (R-44, ADR-010).
+- `data/backup/` — JSON-экспорт/импорт и DTO бэкапа (R-44, R-99, ADR-010).
 - `di/` — ручной DI: `AppContainer` в `MyApplication`.
 - `MainActivity` — единственная Activity, `setContent { AppNavHost() }`, edge-to-edge.
 
@@ -89,7 +89,7 @@ com.example.myapplication
 ```
 
 Имена `program`/`Program*` сохранены после уплощения тренировок (R-83, ADR-034) как техдолг;
-отдельный `data/backup/` появится после MVP (R-44).
+отдельный `data/backup/` реализован после MVP (R-44, R-99).
 
 ## Сценарии и потоки
 
@@ -120,7 +120,7 @@ com.example.myapplication
 - Секретов в коде и репозитории нет; ключи подписи — вне репозитория (этап 4/8).
 - Отключение системного облачного backup реализовано на этапе 4 (ADR-012, R-18):
   `allowBackup="false"`, правила исключают все домены. Перенос данных — через явный
-  экспорт/импорт после MVP (R-44).
+  экспорт/импорт JSON через SAF (R-44, R-99, ADR-010).
 - Экспортированный файл пользователь выбирает через SAF; приложение не пишет во внешние каталоги
   без его действия.
 - Для Play Data Safety: данные не собираются и не передаются.

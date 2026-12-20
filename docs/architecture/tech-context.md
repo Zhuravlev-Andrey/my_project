@@ -30,7 +30,7 @@
 - В `gradle.properties` включено `android.disallowKotlinSourceSets=false`: AGP 9 с встроенным
   Kotlin требует, чтобы KSP регистрировал сгенерированные исходники, иначе конфигурация падает.
 
-Ещё не подключено (этап 6): `navigation-compose`, `kotlinx-serialization-json`. Не добавлять: сеть
+Подключён `kotlinx-serialization-json` (change `24-json-export-import`); не подключён `navigation-compose`. Не добавлять: сеть
 (Retrofit/OkHttp), аккаунты, аналитику, crash-reporting, DI-фреймворки (Hilt/Koin) — ADR-008.
 
 Источник: `gradle/libs.versions.toml`, `app/build.gradle.kts`, `gradle.properties`.
@@ -44,7 +44,7 @@ com.example.myapplication
 ├── di/AppContainer.kt        # ручной DI
 ├── data/local/               # entity/, dao/, AppDatabase, DatabaseMigrations
 ├── data/repository/          # интерфейсы и реализации
-├── data/backup/              # после MVP: JSON-экспорт/импорт, DTO
+├── data/backup/              # JSON-экспорт/импорт через SAF, DTO
 ├── domain/                   # calc/, validation/, model/ (без Android)
 └── ui/                       # navigation/, components/, screens/<feature>/, theme/
 ```
@@ -61,8 +61,8 @@ com.example.myapplication
   задаётся KSP-аргументом `room.schemaLocation`); сохранены `1.json`…`6.json`.
 - Миграции — явные `Migration(n, n+1)` в `DatabaseMigrations`; destructive fallback запрещён
   (ADR-011). Каждый шаг v1→v6 покрывается `MigrationTestHelper` в `androidTest` (`MigrationTest`).
-- Экспорт/импорт — после MVP (R-44): JSON через SAF (ADR-010); формат и версия — в
-  `docs/architecture/data-model.md`.
+- Экспорт/импорт — JSON через SAF (ADR-010, R-44, R-99, change `24-json-export-import`); DAO
+  бэкапа `BackupDao`, формат и версия — в `docs/architecture/data-model.md`.
 - Сущности — в `data/local/entity`, enum-ы `SetKind`/`ExerciseStatus` хранятся стабильным
   текстовым кодом через `Converters`. `app/src/main/start.kts` остаётся историческим черновиком и
   не подключён к сборке (схема v1 отличается).

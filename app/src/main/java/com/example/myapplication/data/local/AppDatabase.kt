@@ -3,6 +3,7 @@ package com.example.myapplication.data.local
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.example.myapplication.data.local.dao.BackupDao
 import com.example.myapplication.data.local.dao.ExerciseDao
 import com.example.myapplication.data.local.dao.HistoryDao
 import com.example.myapplication.data.local.dao.MachineDao
@@ -24,6 +25,8 @@ import com.example.myapplication.data.local.entity.WeightOptionEntity
 import com.example.myapplication.data.local.entity.WorkoutEntity
 import com.example.myapplication.data.local.entity.WorkoutExerciseEntity
 
+const val APP_DATABASE_VERSION = 6
+
 @Database(
     entities = [
         MachineEntity::class,
@@ -40,7 +43,7 @@ import com.example.myapplication.data.local.entity.WorkoutExerciseEntity
         SessionSetEntity::class,
         BodyWeightEntity::class,
     ],
-    version = 6,
+    version = APP_DATABASE_VERSION,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -52,4 +55,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun programDao(): ProgramDao
     abstract fun workoutDao(): WorkoutDao
     abstract fun historyDao(): HistoryDao
+    abstract fun backupDao(): BackupDao
 }

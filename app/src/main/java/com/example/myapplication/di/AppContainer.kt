@@ -2,6 +2,8 @@ package com.example.myapplication.di
 
 import android.content.Context
 import androidx.room.Room
+import com.example.myapplication.data.backup.BackupFileStore
+import com.example.myapplication.data.backup.BackupRepositoryImpl
 import com.example.myapplication.data.catalog.ExerciseRepositoryImpl
 import com.example.myapplication.data.catalog.MachineRepositoryImpl
 import com.example.myapplication.data.catalog.ProgressionRuleRepositoryImpl
@@ -12,6 +14,7 @@ import com.example.myapplication.data.program.ProgramRepositoryImpl
 import com.example.myapplication.data.progression.ProgressionRepositoryImpl
 import com.example.myapplication.data.progression.SharedPreferencesRejectionStore
 import com.example.myapplication.data.workout.WorkoutRepositoryImpl
+import com.example.myapplication.domain.backup.BackupRepository
 import com.example.myapplication.domain.catalog.ExerciseRepository
 import com.example.myapplication.domain.catalog.MachineRepository
 import com.example.myapplication.domain.catalog.ProgressionRuleRepository
@@ -63,6 +66,18 @@ class AppContainer(
         HistoryRepositoryImpl(database.historyDao())
     }
 
+    val backupRepository: BackupRepository by lazy {
+        BackupRepositoryImpl(
+            database = database,
+            appVersionName = appVersionName(context),
+            rejectionStore = rejectionStore,
+        )
+    }
+
+    val backupFileStore by lazy {
+        BackupFileStore(context.applicationContext.contentResolver)
+    }
+
     private val rejectionStore by lazy {
         rejectionStoreOverride ?: SharedPreferencesRejectionStore(context)
     }
@@ -74,6 +89,12 @@ class AppContainer(
             rejectionStore = rejectionStore,
         )
     }
+
+    @Suppress("DEPRECATION")
+    private fun appVersionName(context: Context): String =
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull().orEmpty().ifEmpty { "1.0" }
 
     private companion object {
         const val DATABASE_NAME = "workout.db"

@@ -11,7 +11,7 @@
 | [ADR-007](ADR-007-single-module-mvvm-udf.md) | Один модуль, MVVM + UDF | Принято |
 | [ADR-008](ADR-008-manual-di.md) | Ручное DI | Принято |
 | [ADR-009](ADR-009-session-set-fk.md) | FK `session_set` на `session_exercise` | Принято |
-| [ADR-010](ADR-010-json-backup-saf.md) | JSON-бэкап через SAF | Принято; реализация после MVP (R-44) |
+| [ADR-010](ADR-010-json-backup-saf.md) | JSON-бэкап через SAF | Принято; реализовано (R-44, R-99) |
 | [ADR-011](ADR-011-room-versioning-migrations.md) | Версионирование Room и миграции | Принято |
 | [ADR-012](ADR-012-disable-cloud-backup.md) | Отключение облачного backup | Принято |
 | [ADR-013](ADR-013-set-kind-progression.md) | Роль подхода `SetKind` и прогрессия | Принято; заменён ADR-023 в части `EXTRA`, ADR-028 в части `WARMUP`, ADR-029 в части ролей |
