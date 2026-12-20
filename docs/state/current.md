@@ -19,6 +19,9 @@ Q-37…Q-41 — после MVP.
 
 ## Активные changes
 
+- `29-machine-photo` (R-104) — предложен 2026-12-20: proposal, дельты спек `catalog`,
+  `workout`, `app-quality`, design и tasks готовы; ADR-040 «предложено»; реализация не начата.
+
 Завершены и архивированы changes `21-refine-session-and-forms`
 (`openspec/changes/archive/2026-12-19-21-refine-session-and-forms/`),
 `22-progress-body-weight-tab` (`openspec/changes/archive/2026-12-20-22-progress-body-weight-tab/`)
@@ -34,47 +37,24 @@ Hotfix change `28-fix-session-lifecycle-and-ruleless-sets` (R-103) архиви�
 `openspec/changes/archive/2026-12-20-28-fix-session-lifecycle-and-ruleless-sets/`: исправлены
 пустая тренировка, продолжение/переключение/удаление незавершённых сессий, ручное завершение и
 сохранение подхода без правила; спеки `workout` и `program` синхронизированы; `versionCode 2`,
-`versionName "1.0.1"`.
+`versionName "1.0.1"`. Hotfix change `30-fix-machine-form-creation-and-keyboard` (R-105)
+архивирован в `openspec/changes/archive/2026-12-20-30-fix-machine-form-creation-and-keyboard/`:
+ввод ступеней и полей тренажёра виден над клавиатурой, «Создать тренажёр» всегда открывает
+чистую форму нового тренажёра; спека `catalog` синхронизирована; `versionCode 3`,
+`versionName "1.0.2"`.
 
 ## Фокус
 
-- Архивирован change `21-refine-session-and-forms` (R-95): правки формы правила, поля максимального
-  веса, карточки упражнения, сетки весов, модальных окон и вибрация окончания отдыха; спеки
-  синхронизированы, проверки пройдены.
-- Архивирован change `22-progress-body-weight-tab` (R-96): чипы-вкладки «Максимумы»/«Вес тела»,
-  общий переключатель периода (30 дней, месяц с записями, весь период), график веса тела; спеки
-  синхронизированы, проверки и инструментальные тесты на эмуляторе API 37 пройдены.
-- Архивирован change `23-delete-history-and-reset-progress` (R-97, R-98): удаление завершённой
-  тренировки через меню действий, очистка завершённых тренировок и веса тела, сброс прогресса с
-  очисткой отметок отклонений; статистика и фильтры истории не добавляются; спеки
-  синхронизированы, проверки и целевые инструментальные тесты на API 37 пройдены.
-- Архивирован change `24-json-export-import` (R-99): экспорт и импорт JSON всех 13 таблиц через SAF
-  (`CreateDocument`/`OpenDocument`), без сети и разрешений; импорт с проверкой `formatVersion`
-  (новее — отказ), таблиц, FK и `app_state`, предпросмотром и подтверждением, полной заменой в
-  одной транзакции с откатом при ошибке; после импорта отметки отклонений рекомендаций
-  очищаются (ADR-033); на экране «Данные» — ручные кнопки, индикатор и snackbar; юнит-,
-  instrumented- и E2E-тесты проходят; спеки синхронизированы, проверки пройдены.
-- Архивирован change `25-ui-strings-and-quality` (R-100): строки Compose перенесены в
-  `strings.xml`, добавлены `plurals` для подходов/повторов/упражнений/дней; расширены
-  `FontScale200Test`, `AccessibilityAuditTest`, `ThemeContrastTest`; добавлены Compose previews и
-  `scripts/check_ui_strings.py` (хук и CI); ручной TalkBack и API 24 отложены владельцу (R-100);
-  JVM- и instrumented-тесты, lint и проверки документации пройдены.
-- Архивирован change `26-hig-guidance-pass` (R-101, R-102): аудит HIGAgentSkills, чек-лист и
-  отклонения в `docs/ux/design-system.md`; точечные исправления доступности, контраста, семантики,
-  графиков, загрузки, валидации веса и пустых состояний; `DropdownMenu` у «⋯», видимое меню
-  подхода и accessibility-перестановка упражнений, «Позже» в напоминании о сессии, переходы из
-  пустых списков формы упражнения; JVM-, instrumented- и E2E-тесты, lint и проверки документации
-  пройдены.
-- Архивирован change `27-update-app-icon` (R-93): adaptive-фон и legacy-иконки переведены на
-  `#0061A4`, store-ассеты перекрашены с сохранением композиции, добавлены `AppIconAssetsTest` и
-  правило иконки в `docs/ux/design-system.md`; иконка проверена на эмуляторе API 37, JVM-,
-  instrumented-тесты, lint и проверки документации пройдены.
-- Наблюдение за MVP-релизом 1.0 (`versionCode 1`, `versionName 1.0`, 2026-12-18…2026-12-21):
+- Архивированы changes `21-refine-session-and-forms` … `28-fix-session-lifecycle-and-ruleless-sets`
+  (R-95…R-103) и `30-fix-machine-form-creation-and-keyboard` (R-105); детали, проверки и решения —
+  в `openspec/changes/archive/` и `docs/product/decisions.md`. Активный `29-machine-photo` (R-104) —
+  только предложение.
+- Наблюдение за MVP-релизом 1.0/1.0.1 (`versionCode 1…2`, окно 2026-12-18…2026-12-21):
   фиксировать замечания и инциденты в разделе мониторинга; блокирующие дефекты закрывать
   hotfix-change-ом с повышенным `versionCode`.
 - По необходимости выполнить оставшиеся ручные проверки из известных проблем (API 24, живой
-  TalkBack, замер прокрутки на реальном устройстве); при подтверждённой проблеме
-  производительности — отдельный change по baseline profile.
+  TalkBack, замер прокрутки на реальном устройстве, ввод ступеней при открытой клавиатуре); при
+  подтверждённой проблеме производительности — отдельный change по baseline profile.
 - Публикация в Google Play, Play-бета и Q-37…Q-41 — после MVP (R-90).
 
 ## Что есть в проекте
@@ -166,6 +146,16 @@ Hotfix change `28-fix-session-lifecycle-and-ruleless-sets` (R-103) архиви�
   `28-fix-session-lifecycle-and-ruleless-sets` выполнен и архивирован (R-103, C-22, `versionCode 2`,
   `versionName "1.0.1"`); JVM-, lint-, документационные проверки и 183 instrumented-теста на
   эмуляторе API 37 — без падений, детали в `docs/state/testing-report.md`.
+- 2026-12-20 — `./gradlew assembleRelease` выполнен: подписанный
+  `app/build/outputs/apk/release/app-release.apk` (`versionCode 2`, `versionName "1.0.1"`),
+  SHA-256 `5c12a175ea95a851ab44fc0716b0e5117a973ede61d546edc76b8aabfb76d745`; передан владельцу,
+  ожидается проверка на реальном устройстве.
+- 2026-12-20 — владелец сообщил о дефектах формы тренажёра: клавиатура перекрывает ввод ступеней,
+  а «Создать тренажёр» после создания открывает редактирование ранее созданного. Hotfix change
+  `30-fix-machine-form-creation-and-keyboard` (R-105) выполнен и архивирован: IME-insets и
+  прокрутка активного поля, свежий ViewModel формы на каждое открытие (`machineFormToken`),
+  регрессионный тест; JVM-, lint-, документационные проверки и 184 instrumented-теста на
+  эмуляторе API 37 — без падений; `versionCode 3`, `versionName "1.0.2"`.
 
 ## Следующие шаги
 

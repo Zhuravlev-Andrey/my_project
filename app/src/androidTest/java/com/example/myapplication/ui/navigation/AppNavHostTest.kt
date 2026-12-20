@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -194,6 +196,36 @@ class AppNavHostTest {
         composeRule.waitForText("Добавить упражнение")
         composeRule.onNodeWithText("Выбрать упражнение").assertDoesNotExist()
         assertTrue(secondExerciseId > 0L)
+    }
+
+    @Test
+    fun createMachineAfterSavedMachineOpensEmptyNewForm() {
+        setContent()
+
+        composeRule.onNodeWithTag("nav_machines").performClick()
+        composeRule.waitForText("Создать тренажёр")
+        composeRule.onNodeWithText("Создать тренажёр").performClick()
+        composeRule.waitForText("Новый тренажёр")
+        composeRule.onNodeWithText("Сохраните тренажёр, чтобы добавить ступени.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag("machine_name_field").performTextInput("Жим Смита")
+        composeRule.onNodeWithText("Сохранить").performClick()
+        composeRule.waitForText("Сетка пуста. Добавьте ступень — без неё расчёт веса недоступен.")
+
+        composeRule.onNodeWithContentDescription("Назад").performClick()
+        composeRule.waitForText("Создать тренажёр")
+        composeRule.onNodeWithText("Создать тренажёр").performClick()
+        composeRule.waitForText("Новый тренажёр")
+        composeRule.onNodeWithText("Сохраните тренажёр, чтобы добавить ступени.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Жим Смита").assertDoesNotExist()
+        composeRule.onNodeWithText("Удалить").assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription("Назад").performClick()
+        composeRule.waitForText("Жим Смита")
+        composeRule.onNodeWithText("Жим Смита").performClick()
+        composeRule.waitForText("Удалить")
+        composeRule.onNodeWithTag("machine_name_field").assertTextContains("Жим Смита")
     }
 
     @Test

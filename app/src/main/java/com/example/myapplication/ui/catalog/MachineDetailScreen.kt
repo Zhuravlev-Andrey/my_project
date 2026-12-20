@@ -3,10 +3,14 @@ package com.example.myapplication.ui.catalog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -30,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -110,7 +115,10 @@ fun MachineDetailScreen(
                 label = { Text(stringResource(R.string.label_name)) },
                 singleLine = true,
                 enabled = !form.isSaving,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("machine_name_field")
+                    .bringIntoViewOnIme(),
             )
             OutlinedTextField(
                 value = form.baseWeight,
@@ -119,14 +127,14 @@ fun MachineDetailScreen(
                 singleLine = true,
                 enabled = !form.isSaving,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().bringIntoViewOnIme(),
             )
             OutlinedTextField(
                 value = form.note,
                 onValueChange = onNoteChange,
                 label = { Text(stringResource(R.string.machine_note_label)) },
                 enabled = !form.isSaving,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().bringIntoViewOnIme(),
             )
             form.error?.let { error ->
                 Text(
@@ -172,7 +180,10 @@ fun MachineDetailScreen(
                         label = { Text(stringResource(R.string.machine_new_step_label)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.weight(1f).testTag("new_weight_option_field"),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("new_weight_option_field")
+                            .bringIntoViewOnIme(),
                     )
                     PrimaryButton(onClick = onAddWeight) { Text(stringResource(R.string.action_add)) }
                 }
@@ -199,6 +210,21 @@ fun MachineDetailScreen(
             onDismiss = { confirmDelete = false },
         )
     }
+}
+
+@Composable
+private fun Modifier.bringIntoViewOnIme(): Modifier {
+    val requester = remember { BringIntoViewRequester() }
+    val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
+    var focused by remember { mutableStateOf(false) }
+    LaunchedEffect(imeBottom, focused) {
+        if (focused && imeBottom > 0) {
+            requester.bringIntoView()
+        }
+    }
+    return this
+        .onFocusChanged { focused = it.isFocused }
+        .bringIntoViewRequester(requester)
 }
 
 @Composable
@@ -230,6 +256,7 @@ private fun WeightOptionRow(
             modifier = Modifier
                 .weight(1f)
                 .testTag("weight_option_field_$number")
+                .bringIntoViewOnIme()
                 .onFocusChanged { state ->
                     if (wasFocused && !state.isFocused && value != initial) {
                         onUpdate(value)

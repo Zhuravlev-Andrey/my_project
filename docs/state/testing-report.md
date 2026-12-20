@@ -155,6 +155,21 @@ E2E-тесты используют `AppNavHost`, реальные репози�
 - `versionCode 2`, `versionName "1.0.1"`; сборка подписанного release APK для повторной проверки
   владельцем — по отдельной команде.
 
+## Hotfix change `30-fix-machine-form-creation-and-keyboard` (2026-12-20)
+
+- `./gradlew test lintDebug compileDebugAndroidTestKotlin` — успех (JVM-тесты зелёные).
+- `./gradlew connectedDebugAndroidTest` на эмуляторе `Medium_Phone_API_37.0` (Android 17) —
+  успех: 184 теста, 0 падений; добавлен регрессионный тест
+  `createMachineAfterSavedMachineOpensEmptyNewForm` (создать тренажёр → назад → «Создать
+  тренажёр» открывает пустую форму «Новый тренажёр», открытие созданного тренажёра показывает его
+  форму редактирования).
+- `openspec validate 30-fix-machine-form-creation-and-keyboard --strict --no-interactive`,
+  `python3 scripts/check_docs.py`, `python3 scripts/check_ui_strings.py` — успех.
+- Видимость поля ступени над клавиатурой обеспечена `imePadding` контента в `AppNavHost` и
+  прокруткой активного поля в `MachineDetailScreen`; ручная проверка ввода ступеней при
+  открытой клавиатуре на реальном устройстве — за владельцем (R-100, R-105).
+- `versionCode 3`, `versionName "1.0.2"`.
+
 ## Матрица ручной проверки
 
 | Проверка | Условия | Результат |

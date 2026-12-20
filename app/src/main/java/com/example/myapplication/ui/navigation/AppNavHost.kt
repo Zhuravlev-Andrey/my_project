@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -125,6 +126,7 @@ fun AppNavHost(container: AppContainer) {
     var pendingWorkoutId by rememberSaveable { mutableStateOf(0L) }
     var showSessionExercisePicker by rememberSaveable { mutableStateOf(false) }
     var exerciseFormToken by rememberSaveable { mutableStateOf(0) }
+    var machineFormToken by rememberSaveable { mutableStateOf(0) }
     var selectedRuleId by rememberSaveable { mutableStateOf(0L) }
     var ruleFormToken by rememberSaveable { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -209,7 +211,7 @@ fun AppNavHost(container: AppContainer) {
             }
         },
     ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+        Box(modifier = Modifier.fillMaxSize().padding(innerPadding).imePadding()) {
             when (screen) {
                 AppScreen.WORKOUTS -> WorkoutListRoute(
                     container = container,
@@ -286,10 +288,12 @@ fun AppNavHost(container: AppContainer) {
                     container = container,
                     onMachineClick = { id ->
                         selectedId = id
+                        machineFormToken += 1
                         screen = AppScreen.MACHINE_DETAIL
                     },
                     onAddClick = {
                         selectedId = 0L
+                        machineFormToken += 1
                         screen = AppScreen.MACHINE_DETAIL
                     },
                 )
@@ -297,6 +301,7 @@ fun AppNavHost(container: AppContainer) {
                 AppScreen.MACHINE_DETAIL -> MachineDetailRoute(
                     container = container,
                     machineId = selectedId,
+                    formToken = machineFormToken,
                     onBack = { screen = AppScreen.MACHINES },
                 )
 
@@ -751,10 +756,11 @@ private fun MachineListRoute(
 private fun MachineDetailRoute(
     container: AppContainer,
     machineId: Long,
+    formToken: Int,
     onBack: () -> Unit,
 ) {
     val viewModel: MachineDetailViewModel = viewModel(
-        key = "machine-$machineId",
+        key = "machine-$machineId-$formToken",
         factory = machineDetailViewModelFactory(machineId, container.machineRepository),
     )
     val isNew by viewModel.isNew.collectAsStateWithLifecycle()
