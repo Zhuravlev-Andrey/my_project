@@ -156,12 +156,24 @@ R-94, R-95).
 
 | Строка | Текст |
 |---|---|
+| `progress_tab_maxima` | Максимумы |
+| `progress_tab_body_weight` | Вес тела |
+| `progress_period_label` | Период |
+| `progress_period_30_days` | Последние 30 дней |
+| `progress_period_all` | Весь период |
+| `progress_period_empty` | За выбранный период записей нет. |
 | `progress_exercise` | Упражнение |
+| `progress_exercise_hint` | Выберите упражнение |
 | `progress_current` | Текущий максимум: %1$s |
 | `progress_no_data` | Нужно хотя бы одно завершённое упражнение. |
 | `progress_history` | История максимумов |
 | `progress_body_weight` | Вес тела |
 | `progress_body_weight_last` | Последний: %1$s |
+| `progress_body_weight_empty` | Вес тела пока не записан |
+| `progress_none` | нет |
+| `progress_weight_kg` | %1$s кг |
+| `cd_progress_max_chart` | График максимума упражнения %1$s: %2$s — %3$s, текущий максимум %4$s |
+| `cd_progress_body_weight_chart` | График веса тела (%1$s): %2$s — %3$s, последний вес %4$s |
 | `rule_name` | Название правила |
 | `rule_successes` | Успехов подряд |
 | `rule_sets` | Подходы правила |

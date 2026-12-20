@@ -842,5 +842,7 @@ private fun ProgressRoute(
         uiState = uiState,
         onBack = onBack,
         onSelectExercise = viewModel::selectExercise,
+        onSelectTab = viewModel::selectTab,
+        onSelectPeriod = viewModel::selectPeriod,
     )
 }

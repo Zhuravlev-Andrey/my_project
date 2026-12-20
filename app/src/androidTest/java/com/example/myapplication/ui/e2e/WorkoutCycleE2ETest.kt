@@ -78,6 +78,8 @@ class WorkoutCycleE2ETest {
         composeRule.onNodeWithText("Прогресс").performClick()
         composeRule.waitForText("Текущий максимум: 40 кг")
         composeRule.onNodeWithText("Текущий максимум: 40 кг").assertIsDisplayed()
+        composeRule.onNodeWithText("Вес тела").performClick()
+        composeRule.waitForText("Последний: 80 кг")
         composeRule.onNodeWithText("Последний: 80 кг").assertIsDisplayed()
     }
 }

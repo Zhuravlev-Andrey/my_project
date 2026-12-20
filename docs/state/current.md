@@ -19,16 +19,20 @@ Q-37…Q-41 — после MVP.
 
 ## Активные changes
 
-Завершён и архивирован change `21-refine-session-and-forms`
-(`openspec/changes/archive/2026-12-19-21-refine-session-and-forms/`). Предложения `22`–`27`
-находятся в `openspec/changes/`. Завершённые change-и — в `openspec/changes/archive/`; решения — в
-`docs/product/decisions.md`.
+Завершены и архивированы changes `21-refine-session-and-forms`
+(`openspec/changes/archive/2026-12-19-21-refine-session-and-forms/`) и
+`22-progress-body-weight-tab` (`openspec/changes/archive/2026-12-20-22-progress-body-weight-tab/`).
+Предложения `23`–`27` находятся в `openspec/changes/`. Завершённые change-и — в
+`openspec/changes/archive/`; решения — в `docs/product/decisions.md`.
 
 ## Фокус
 
 - Архивирован change `21-refine-session-and-forms` (R-95): правки формы правила, поля максимального
   веса, карточки упражнения, сетки весов, модальных окон и вибрация окончания отдыха; спеки
   синхронизированы, проверки пройдены.
+- Архивирован change `22-progress-body-weight-tab` (R-96): чипы-вкладки «Максимумы»/«Вес тела»,
+  общий переключатель периода (30 дней, месяц с записями, весь период), график веса тела; спеки
+  синхронизированы, проверки и инструментальные тесты на эмуляторе API 37 пройдены.
 - Наблюдение за MVP-релизом 1.0 (`versionCode 1`, `versionName 1.0`, 2026-12-18…2026-12-21):
   фиксировать замечания и инциденты в разделе мониторинга; блокирующие дефекты закрывать
   hotfix-change-ом с повышенным `versionCode`.

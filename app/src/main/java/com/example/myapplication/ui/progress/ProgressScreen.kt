@@ -1,6 +1,7 @@
 package com.example.myapplication.ui.progress
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -32,14 +34,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.R
 import com.example.myapplication.domain.progression.BodyWeightEntry
 import com.example.myapplication.domain.progression.ChartPoint
 import com.example.myapplication.domain.progression.ExerciseProgress
 import com.example.myapplication.domain.progression.MaxEntry
 import com.example.myapplication.domain.progression.ProgressionExercise
+import com.example.myapplication.domain.progression.ProgressPeriod
 import com.example.myapplication.ui.components.AppTopBar
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -51,11 +57,13 @@ fun ProgressScreen(
     uiState: ProgressUiState,
     onBack: () -> Unit,
     onSelectExercise: (Long) -> Unit,
+    onSelectTab: (ProgressTab) -> Unit = {},
+    onSelectPeriod: (ProgressPeriod) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = { AppTopBar(title = "Прогресс", onBack = onBack) },
+        topBar = { AppTopBar(title = stringResource(R.string.title_progress), onBack = onBack) },
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -65,20 +73,142 @@ fun ProgressScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (uiState.exercises.isEmpty()) {
-                Text(
-                    text = "Нужно хотя бы одно завершённое упражнение.",
-                    style = MaterialTheme.typography.bodyMedium,
+            ProgressTabs(selected = uiState.selectedTab, onSelect = onSelectTab)
+            PeriodSelector(
+                period = uiState.period,
+                availableMonths = uiState.availableMonths,
+                onSelect = onSelectPeriod,
+            )
+            when (uiState.selectedTab) {
+                ProgressTab.MAXIMA -> MaximaTab(
+                    uiState = uiState,
+                    onSelectExercise = onSelectExercise,
                 )
-            } else {
-                ExerciseSelector(
-                    exercises = uiState.exercises,
-                    selectedId = uiState.selectedExerciseId,
-                    onSelect = onSelectExercise,
+                ProgressTab.BODY_WEIGHT -> BodyWeightTab(
+                    last = uiState.bodyWeight.last,
+                    history = uiState.visibleBodyWeightHistory,
+                    hasAnyHistory = uiState.bodyWeight.history.isNotEmpty(),
+                    periodLabel = periodLabel(uiState.period, uiState.availableMonths),
                 )
-                uiState.progress?.let { ProgressContent(it) }
             }
-            BodyWeightBlock(uiState.bodyWeight.last, uiState.bodyWeight.history)
+        }
+    }
+}
+
+@Composable
+private fun ProgressTabs(
+    selected: ProgressTab,
+    onSelect: (ProgressTab) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FilterChip(
+            selected = selected == ProgressTab.MAXIMA,
+            onClick = { onSelect(ProgressTab.MAXIMA) },
+            label = { Text(stringResource(R.string.progress_tab_maxima)) },
+        )
+        FilterChip(
+            selected = selected == ProgressTab.BODY_WEIGHT,
+            onClick = { onSelect(ProgressTab.BODY_WEIGHT) },
+            label = { Text(stringResource(R.string.progress_tab_body_weight)) },
+        )
+    }
+}
+
+@Composable
+private fun periodLabel(
+    period: ProgressPeriod,
+    availableMonths: List<ProgressMonthOption>,
+): String = when (period) {
+    ProgressPeriod.Last30Days -> stringResource(R.string.progress_period_30_days)
+    ProgressPeriod.AllTime -> stringResource(R.string.progress_period_all)
+    is ProgressPeriod.Month -> availableMonths.firstOrNull { it.yearMonth == period.yearMonth }?.label
+        ?: period.yearMonth
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PeriodSelector(
+    period: ProgressPeriod,
+    availableMonths: List<ProgressMonthOption>,
+    onSelect: (ProgressPeriod) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+    ) {
+        OutlinedTextField(
+            value = periodLabel(period, availableMonths),
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(stringResource(R.string.progress_period_label)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("progress_period_selector")
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.progress_period_30_days)) },
+                onClick = {
+                    onSelect(ProgressPeriod.Last30Days)
+                    expanded = false
+                },
+            )
+            availableMonths.forEach { month ->
+                DropdownMenuItem(
+                    text = { Text(month.label) },
+                    onClick = {
+                        onSelect(ProgressPeriod.Month(month.yearMonth))
+                        expanded = false
+                    },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.progress_period_all)) },
+                onClick = {
+                    onSelect(ProgressPeriod.AllTime)
+                    expanded = false
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun MaximaTab(
+    uiState: ProgressUiState,
+    onSelectExercise: (Long) -> Unit,
+) {
+    if (uiState.exercises.isEmpty()) {
+        Text(
+            text = stringResource(R.string.progress_no_data),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        ExerciseSelector(
+            exercises = uiState.exercises,
+            selectedId = uiState.selectedExerciseId,
+            onSelect = onSelectExercise,
+        )
+        uiState.progress?.let { progress ->
+            MaximaContent(
+                progress = progress,
+                chartPoints = uiState.visibleChartPoints,
+                maxHistory = uiState.visibleMaxHistory,
+            )
         }
     }
 }
@@ -97,10 +227,10 @@ private fun ExerciseSelector(
         onExpandedChange = { expanded = it },
     ) {
         OutlinedTextField(
-            value = selected?.name ?: "Выберите упражнение",
+            value = selected?.name ?: stringResource(R.string.progress_exercise_hint),
             onValueChange = {},
             readOnly = true,
-            label = { Text("Упражнение") },
+            label = { Text(stringResource(R.string.progress_exercise)) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
                 .fillMaxWidth()
@@ -124,7 +254,11 @@ private fun ExerciseSelector(
 }
 
 @Composable
-private fun ProgressContent(progress: ExerciseProgress) {
+private fun MaximaContent(
+    progress: ExerciseProgress,
+    chartPoints: List<ChartPoint>,
+    maxHistory: List<MaxEntry>,
+) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -132,44 +266,64 @@ private fun ProgressContent(progress: ExerciseProgress) {
         ) {
             Text(progress.exerciseName, style = MaterialTheme.typography.titleMedium)
             Text(
-                text = "Текущий максимум: " +
-                    (progress.currentMaxKg?.let { "${formatWeight(it)} кг" } ?: "нет"),
+                text = stringResource(
+                    R.string.progress_current,
+                    formatWeightText(progress.currentMaxKg),
+                ),
                 style = MaterialTheme.typography.bodyLarge,
             )
-            if (progress.chartPoints.isNotEmpty()) {
-                MaxChart(progress.chartPoints, progress.exerciseName, progress.currentMaxKg)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        progress.chartPoints.first().localDate,
-                        style = MaterialTheme.typography.bodySmall,
+            if (maxHistory.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.progress_period_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            } else {
+                if (chartPoints.isNotEmpty()) {
+                    val description = stringResource(
+                        R.string.cd_progress_max_chart,
+                        progress.exerciseName,
+                        chartPoints.first().localDate,
+                        chartPoints.last().localDate,
+                        formatWeightText(progress.currentMaxKg),
                     )
-                    Text(
-                        progress.chartPoints.last().localDate,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                    WeightChart(points = chartPoints, description = description)
+                    ChartDates(chartPoints = chartPoints)
                 }
+                HorizontalDivider()
+                Text(
+                    text = stringResource(R.string.progress_history),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                maxHistory.forEach { MaxHistoryRow(it) }
             }
-            HorizontalDivider()
-            Text("История максимумов", style = MaterialTheme.typography.titleSmall)
-            progress.maxHistory.forEach { MaxHistoryRow(it) }
         }
     }
 }
 
 @Composable
-private fun MaxChart(
+private fun ChartDates(chartPoints: List<ChartPoint>) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            chartPoints.first().localDate,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            chartPoints.last().localDate,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun WeightChart(
     points: List<ChartPoint>,
-    exerciseName: String,
-    currentMaxKg: Double?,
+    description: String,
 ) {
     val lineColor = MaterialTheme.colorScheme.primary
     val pointColor = MaterialTheme.colorScheme.secondary
-    val description = "График максимума упражнения $exerciseName: " +
-        "${points.firstOrNull()?.localDate.orEmpty()} — ${points.lastOrNull()?.localDate.orEmpty()}, " +
-        "текущий максимум " + (currentMaxKg?.let { "${formatWeight(it)} кг" } ?: "нет")
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
@@ -209,37 +363,82 @@ private fun MaxHistoryRow(entry: MaxEntry) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(formatDate(entry.setOn), style = MaterialTheme.typography.bodySmall)
-        Text("${formatWeight(entry.weightKg)} кг", style = MaterialTheme.typography.bodyMedium)
+        Text(
+            stringResource(R.string.progress_weight_kg, formatWeight(entry.weightKg)),
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }
 
 @Composable
-private fun BodyWeightBlock(last: BodyWeightEntry?, history: List<BodyWeightEntry>) {
+private fun BodyWeightTab(
+    last: BodyWeightEntry?,
+    history: List<BodyWeightEntry>,
+    hasAnyHistory: Boolean,
+    periodLabel: String,
+) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Вес тела", style = MaterialTheme.typography.titleMedium)
             Text(
-                text = "Последний: " + (last?.let { "${formatWeight(it.weightKg)} кг" } ?: "нет"),
+                text = stringResource(R.string.progress_body_weight),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(
+                    R.string.progress_body_weight_last,
+                    formatWeightText(last?.weightKg),
+                ),
                 style = MaterialTheme.typography.bodyLarge,
             )
-            history.forEach { entry ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(entry.localDate, style = MaterialTheme.typography.bodySmall)
-                    Text(
-                        "${formatWeight(entry.weightKg)} кг",
-                        style = MaterialTheme.typography.bodyMedium,
+            when {
+                !hasAnyHistory -> Text(
+                    text = stringResource(R.string.progress_body_weight_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                history.isEmpty() -> Text(
+                    text = stringResource(R.string.progress_period_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                else -> {
+                    val points = history.map { ChartPoint(localDate = it.localDate, weightKg = it.weightKg) }
+                    val description = stringResource(
+                        R.string.cd_progress_body_weight_chart,
+                        periodLabel,
+                        points.first().localDate,
+                        points.last().localDate,
+                        formatWeightText(last?.weightKg),
                     )
+                    WeightChart(points = points, description = description)
+                    ChartDates(chartPoints = points)
+                    HorizontalDivider()
+                    history.forEach { BodyWeightRow(it) }
                 }
             }
         }
     }
 }
+
+@Composable
+private fun BodyWeightRow(entry: BodyWeightEntry) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(entry.localDate, style = MaterialTheme.typography.bodySmall)
+        Text(
+            stringResource(R.string.progress_weight_kg, formatWeight(entry.weightKg)),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+@Composable
+private fun formatWeightText(value: Double?): String =
+    value?.let { stringResource(R.string.progress_weight_kg, formatWeight(it)) }
+        ?: stringResource(R.string.progress_none)
 
 private fun formatDate(timestamp: Long): String =
     SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(timestamp))

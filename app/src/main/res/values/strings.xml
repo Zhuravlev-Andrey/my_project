@@ -36,4 +36,23 @@
     <string name="cd_add_exercise">Добавить упражнение «%1$s»</string>
     <string name="rule_reps_hint">Число повторов</string>
     <string name="cd_delete_weight_step">Удалить ступень %1$d</string>
+
+    <string name="progress_tab_maxima">Максимумы</string>
+    <string name="progress_tab_body_weight">Вес тела</string>
+    <string name="progress_period_label">Период</string>
+    <string name="progress_period_30_days">Последние 30 дней</string>
+    <string name="progress_period_all">Весь период</string>
+    <string name="progress_period_empty">За выбранный период записей нет.</string>
+    <string name="progress_no_data">Нужно хотя бы одно завершённое упражнение.</string>
+    <string name="progress_exercise">Упражнение</string>
+    <string name="progress_exercise_hint">Выберите упражнение</string>
+    <string name="progress_current">Текущий максимум: %1$s</string>
+    <string name="progress_history">История максимумов</string>
+    <string name="progress_body_weight">Вес тела</string>
+    <string name="progress_body_weight_last">Последний: %1$s</string>
+    <string name="progress_body_weight_empty">Вес тела пока не записан</string>
+    <string name="progress_none">нет</string>
+    <string name="progress_weight_kg">%1$s кг</string>
+    <string name="cd_progress_max_chart">График максимума упражнения %1$s: %2$s — %3$s, текущий максимум %4$s</string>
+    <string name="cd_progress_body_weight_chart">График веса тела (%1$s): %2$s — %3$s, последний вес %4$s</string>
 </resources>
