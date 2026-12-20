@@ -28,7 +28,7 @@ Q-37…Q-41 — после MVP.
 Архивированы changes `25-ui-strings-and-quality`
 (`openspec/changes/archive/2026-12-20-25-ui-strings-and-quality/`) и `26-hig-guidance-pass`
 (`openspec/changes/archive/2026-12-20-26-hig-guidance-pass/`). Change `27-update-app-icon`
-реализован в `openspec/changes/27-update-app-icon/` и ожидает ревью и архивации; завершённые
+архивирован в `openspec/changes/archive/2026-12-20-27-update-app-icon/`; завершённые
 change-и — в `openspec/changes/archive/`; решения — в `docs/product/decisions.md`.
 
 ## Фокус
@@ -60,10 +60,10 @@ change-и — в `openspec/changes/archive/`; решения — в `docs/produc
   подхода и accessibility-перестановка упражнений, «Позже» в напоминании о сессии, переходы из
   пустых списков формы упражнения; JVM-, instrumented- и E2E-тесты, lint и проверки документации
   пройдены.
-- Реализован change `27-update-app-icon` (R-93): adaptive-фон и legacy-иконки переведены на
+- Архивирован change `27-update-app-icon` (R-93): adaptive-фон и legacy-иконки переведены на
   `#0061A4`, store-ассеты перекрашены с сохранением композиции, добавлены `AppIconAssetsTest` и
   правило иконки в `docs/ux/design-system.md`; иконка проверена на эмуляторе API 37, JVM-,
-  instrumented-тесты, lint и проверки документации пройдены; ожидается архивация после ревью.
+  instrumented-тесты, lint и проверки документации пройдены.
 - Наблюдение за MVP-релизом 1.0 (`versionCode 1`, `versionName 1.0`, 2026-12-18…2026-12-21):
   фиксировать замечания и инциденты в разделе мониторинга; блокирующие дефекты закрывать
   hotfix-change-ом с повышенным `versionCode`.
