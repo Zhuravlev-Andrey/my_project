@@ -5,15 +5,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -62,7 +59,7 @@ import com.example.myapplication.ui.components.TextAction
 import com.example.myapplication.ui.components.rememberMachinePhotoBitmap
 import com.example.myapplication.ui.theme.MyApplicationTheme
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MachineDetailScreen(
     isNew: Boolean,
@@ -120,6 +117,7 @@ fun MachineDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .imeNestedScroll()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -133,8 +131,7 @@ fun MachineDetailScreen(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag("machine_name_field")
-                    .bringIntoViewOnIme(),
+                    .testTag("machine_name_field"),
             )
             OutlinedTextField(
                 value = form.baseWeight,
@@ -143,7 +140,7 @@ fun MachineDetailScreen(
                 singleLine = true,
                 enabled = !form.isSaving,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.fillMaxWidth().bringIntoViewOnIme(),
+                modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
                 value = form.note,
@@ -151,7 +148,7 @@ fun MachineDetailScreen(
                 label = { Text(stringResource(R.string.machine_note_label)) },
                 enabled = !form.isSaving,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth().bringIntoViewOnIme(),
+                modifier = Modifier.fillMaxWidth(),
             )
             MachinePhotoBlock(
                 machineName = form.name,
@@ -206,8 +203,7 @@ fun MachineDetailScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier
                             .weight(1f)
-                            .testTag("new_weight_option_field")
-                            .bringIntoViewOnIme(),
+                            .testTag("new_weight_option_field"),
                     )
                     PrimaryButton(onClick = onAddWeight) { Text(stringResource(R.string.action_add)) }
                 }
@@ -364,21 +360,6 @@ private fun MachinePhotoBlock(
 }
 
 @Composable
-private fun Modifier.bringIntoViewOnIme(): Modifier {
-    val requester = remember { BringIntoViewRequester() }
-    val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
-    var focused by remember { mutableStateOf(false) }
-    LaunchedEffect(imeBottom, focused) {
-        if (focused && imeBottom > 0) {
-            requester.bringIntoView()
-        }
-    }
-    return this
-        .onFocusChanged { focused = it.isFocused }
-        .bringIntoViewRequester(requester)
-}
-
-@Composable
 private fun WeightOptionRow(
     option: WeightOption,
     number: Int,
@@ -407,7 +388,6 @@ private fun WeightOptionRow(
             modifier = Modifier
                 .weight(1f)
                 .testTag("weight_option_field_$number")
-                .bringIntoViewOnIme()
                 .onFocusChanged { state ->
                     if (wasFocused && !state.isFocused && value != initial) {
                         onUpdate(value)

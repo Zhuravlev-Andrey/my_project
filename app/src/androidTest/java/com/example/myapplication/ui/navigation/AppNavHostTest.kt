@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -16,12 +17,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.example.myapplication.support.TestAppContainer
 import com.example.myapplication.support.seedWorkoutWithExercise
 import com.example.myapplication.support.waitForNoText
+import com.example.myapplication.support.waitForTag
 import com.example.myapplication.support.waitForText
 import com.example.myapplication.ui.theme.MyApplicationTheme
 import kotlinx.coroutines.runBlocking
@@ -229,6 +232,132 @@ class AppNavHostTest {
         composeRule.onNodeWithText("Жим Смита").performClick()
         composeRule.waitForText("Удалить")
         composeRule.onNodeWithTag("machine_name_field").assertTextContains("Жим Смита")
+    }
+
+    @Test
+    fun newMachineStaysOnFormAndRepeatSaveReturnsToList() {
+        setContent()
+
+        composeRule.onNodeWithTag("nav_machines").performClick()
+        composeRule.waitForText("Создать тренажёр")
+        composeRule.onNodeWithText("Создать тренажёр").performClick()
+        composeRule.waitForText("Новый тренажёр")
+        composeRule.onNodeWithTag("machine_name_field").performTextInput("Жим Смита")
+        composeRule.onNodeWithText("Сохранить").performScrollTo().performClick()
+        composeRule.waitForText("Сетка пуста. Добавьте ступень — без неё расчёт веса недоступен.")
+        composeRule.waitForNoText("Тренажёр создан", timeoutMillis = 7_000)
+        composeRule.onNodeWithText("Удалить").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("new_weight_option_field")
+            .performScrollTo()
+            .performTextInput("20")
+        composeRule.onNodeWithTag("new_weight_option_field").assertTextContains("20")
+        composeRule.onNodeWithText("Добавить").performClick()
+        composeRule.waitForTag("weight_option_field_1")
+
+        composeRule.onNodeWithText("Сохранить").performScrollTo().performClick()
+        composeRule.waitForText("Создать тренажёр")
+        composeRule.waitForText("Жим Смита")
+        composeRule.onNodeWithText("Сетка весов").assertDoesNotExist()
+    }
+
+    @Test
+    fun editingExistingMachineReturnsToMachineList() {
+        runBlocking {
+            testContainer.container.machineRepository
+                .addMachine("Жим Смита", 7.0, null)
+                .getOrThrow()
+        }
+        setContent()
+
+        composeRule.onNodeWithTag("nav_machines").performClick()
+        composeRule.waitForText("Жим Смита")
+        composeRule.onNodeWithText("Жим Смита").performClick()
+        composeRule.waitForText("Удалить")
+        composeRule.onNodeWithTag("machine_name_field")
+            .performTextReplacement("Жим Смита 2")
+        composeRule.onNodeWithText("Сохранить").performScrollTo().performClick()
+
+        composeRule.waitForText("Создать тренажёр")
+        composeRule.waitForText("Жим Смита 2")
+        composeRule.onNodeWithText("Удалить").assertDoesNotExist()
+    }
+
+    @Test
+    fun exerciseCreationAndEditFromExercisesReturnToList() {
+        runBlocking {
+            testContainer.container.machineRepository
+                .addMachine("Жим Смита", 0.0, null)
+                .getOrThrow()
+        }
+        setContent()
+
+        composeRule.onNodeWithTag("nav_exercises").performClick()
+        composeRule.waitForText("Создать упражнение")
+        composeRule.onNodeWithText("Создать упражнение").performClick()
+        composeRule.waitForText("Новое упражнение")
+        composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("Жим лёжа")
+        composeRule.onNodeWithTag("exercise_machine_selector").performClick()
+        composeRule.onNodeWithText("Жим Смита").performClick()
+        composeRule.onNodeWithText("Сохранить").performScrollTo().performClick()
+
+        composeRule.waitForText("Создать упражнение")
+        composeRule.waitForText("Жим лёжа")
+        composeRule.onNodeWithText("Новое упражнение").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Жим лёжа").performClick()
+        composeRule.waitForText("Удалить")
+        composeRule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Тяга")
+        composeRule.onNodeWithText("Сохранить").performScrollTo().performClick()
+
+        composeRule.waitForText("Создать упражнение")
+        composeRule.waitForText("Тяга")
+        composeRule.onNodeWithText("Удалить").assertDoesNotExist()
+    }
+
+    @Test
+    fun editingExerciseFromWorkoutReturnsToWorkouts() {
+        runBlocking {
+            testContainer.container.seedWorkoutWithExercise()
+        }
+        setContent()
+
+        composeRule.waitForText("1. Жим лёжа")
+        composeRule.onNodeWithContentDescription("Меню упражнения Жим лёжа").performClick()
+        composeRule.waitForText("Редактировать")
+        composeRule.onNodeWithText("Редактировать").performClick()
+        composeRule.waitForText("Упражнение")
+        composeRule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Тяга")
+        composeRule.onNodeWithText("Сохранить").performScrollTo().performClick()
+
+        composeRule.waitForText("1. Тяга")
+        composeRule.waitForText("Начать тренировку")
+        composeRule.onNodeWithText("Упражнение").assertDoesNotExist()
+    }
+
+    @Test
+    fun ruleCreateAndEditReturnToRuleList() {
+        setContent()
+
+        composeRule.onNodeWithTag("nav_rules").performClick()
+        composeRule.waitForText("Создать правило")
+        composeRule.onNodeWithText("Создать правило").performClick()
+        composeRule.waitForText("Новое правило")
+        composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("Базовое")
+        composeRule.onNodeWithText("Сохранить").performScrollTo().performClick()
+
+        composeRule.waitForText("Создать правило")
+        composeRule.waitForText("Базовое")
+        composeRule.onNodeWithText("Новое правило").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Базовое").performClick()
+        composeRule.waitForText("Удалить")
+        composeRule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Базовое 2")
+        composeRule.onNodeWithText("Сохранить").performScrollTo().performClick()
+
+        composeRule.waitForText("Создать правило")
+        composeRule.waitForText("Базовое 2")
+        composeRule.onNodeWithText("Удалить").assertDoesNotExist()
     }
 
     @Test

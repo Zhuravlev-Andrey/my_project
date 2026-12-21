@@ -414,10 +414,7 @@ fun AppNavHost(container: AppContainer) {
                                 container.programRepository.addExercise(workoutId, exerciseId)
                                 screen = AppScreen.WORKOUTS
                             }
-                        } else if (
-                            exerciseDetailReturn == AppScreen.EXERCISE_PICKER ||
-                            exerciseDetailReturn == AppScreen.WORKOUT_SESSION
-                        ) {
+                        } else {
                             screen = exerciseDetailReturn
                         }
                     },
@@ -857,7 +854,10 @@ private fun MachineDetailRoute(
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
-            if (event is MachineDetailEvent.Deleted) onBack()
+            when (event) {
+                MachineDetailEvent.Deleted -> onBack()
+                MachineDetailEvent.Saved -> onBack()
+            }
         }
     }
 

@@ -5,12 +5,14 @@ import com.example.myapplication.domain.catalog.Machine
 import com.example.myapplication.domain.catalog.MachinePhotoProcessor
 import com.example.myapplication.domain.catalog.MachineRepository
 import com.example.myapplication.domain.catalog.WeightOption
+import com.example.myapplication.ui.catalog.MachineDetailEvent
 import com.example.myapplication.ui.catalog.MachineDetailViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -50,6 +52,46 @@ class MachineDetailViewModelTest {
         assertEquals("Жим", repository.lastAddedName)
         assertEquals(0.0, repository.lastAddedBaseWeight ?: -1.0, 0.0)
         assertNull(viewModel.form.value.error)
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun newMachineSaveStaysOnFormAndRepeatSaveEmitsSaved() = runTest(dispatcher.scheduler) {
+        val repository = RecordingMachineRepository()
+        val viewModel = MachineDetailViewModel(0L, repository, FakePhotoProcessor())
+        val events = mutableListOf<MachineDetailEvent>()
+        val job = launch(dispatcher) { viewModel.events.collect { events += it } }
+
+        viewModel.onNameChange("Жим")
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertTrue(events.isEmpty())
+        assertFalse(viewModel.isNew.value)
+
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf(MachineDetailEvent.Saved), events)
+        job.cancel()
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun existingMachineSaveEmitsSaved() = runTest(dispatcher.scheduler) {
+        val repository = RecordingMachineRepository().apply {
+            machine = Machine(id = 5, name = "Жим", baseWeightKg = 7.0, note = null)
+        }
+        val viewModel = MachineDetailViewModel(5L, repository, FakePhotoProcessor())
+        advanceUntilIdle()
+        val events = mutableListOf<MachineDetailEvent>()
+        val job = launch(dispatcher) { viewModel.events.collect { events += it } }
+
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf(MachineDetailEvent.Saved), events)
+        job.cancel()
         viewModel.viewModelScope.cancel()
     }
 

@@ -278,6 +278,26 @@ E2E-тесты используют `AppNavHost`, реальные репози�
   (`versionCode 7`, `versionName "1.1.3"`), SHA-256
   `f5a61fdf4c6fdecacbc15df837398ce0df66c80eb2dabbc5a5f23de2fcbb665c`.
 
+## Hotfix change `35-fix-machine-keyboard-and-save-navigation` (2026-12-21)
+
+- `./gradlew test lintDebug compileDebugAndroidTestKotlin` — успех; JVM-тестов 205, 0 падений:
+  добавлены `MachineDetailViewModelTest.newMachineSaveStaysOnFormAndRepeatSaveEmitsSaved` и
+  `existingMachineSaveEmitsSaved`.
+- `./gradlew connectedDebugAndroidTest` на эмуляторе `Medium_Phone_API_37.0` (Android 17) —
+  успех: 213 тестов, 0 падений; в `AppNavHostTest` добавлены сценарии
+  `newMachineStaysOnFormAndRepeatSaveReturnsToList`, `editingExistingMachineReturnsToMachineList`,
+  `exerciseCreationAndEditFromExercisesReturnToList`, `editingExerciseFromWorkoutReturnsToWorkouts`,
+  `ruleCreateAndEditReturnToRuleList`.
+- Клавиатура: кастомный `bringIntoViewOnIme()` удалён; форма тренажёра использует
+  `Modifier.imePadding()` корня `AppNavHost` и `Modifier.imeNestedScroll()` + `verticalScroll`.
+  Тестовый harness Compose/Espresso не предоставляет API для эмуляции IME-insets в
+  `WindowInsetsHolder`, поэтому автоматическая проверка видимости активного поля при поднятой
+  клавиатуре невозможна; обязательная ручная проверка на реальном устройстве (активное поле
+  ступени и кнопка удаления/добавления видны над клавиатурой) закреплена за владельцем
+  (R-100, R-110; C-28).
+- `python3 scripts/check_docs.py`, `python3 scripts/check_ui_strings.py`,
+  `openspec validate 35-fix-machine-keyboard-and-save-navigation --strict --no-interactive` — успех.
+
 ## Матрица ручной проверки
 
 | Проверка | Условия | Результат |

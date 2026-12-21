@@ -24,14 +24,14 @@ Q-37…Q-41 — после MVP.
 Завершённые changes архивированы в `openspec/changes/archive/`; последние —
 `28-fix-session-lifecycle-and-ruleless-sets` (R-103), `29-machine-photo` (R-104),
 `30-fix-machine-form-creation-and-keyboard` (R-105), `31-finish-workout-confirmation` (R-106),
-`32-post-release-fixes` (R-107), `33-fix-release-r8-startup` (R-108) и
-`34-fix-series-after-recommendation` (R-109). Детали, проверки и решения — в архиве и
-`docs/product/decisions.md`.
+`32-post-release-fixes` (R-107), `33-fix-release-r8-startup` (R-108),
+`34-fix-series-after-recommendation` (R-109) и `35-fix-machine-keyboard-and-save-navigation`
+(R-110). Детали, проверки и решения — в архиве и `docs/product/decisions.md`.
 
 ## Фокус
 
-- Архивированы changes `21-refine-session-and-forms` … `34-fix-series-after-recommendation`
-  (R-95…R-109); детали, проверки и решения — в `openspec/changes/archive/` и
+- Архивированы changes `21-refine-session-and-forms` … `35-fix-machine-keyboard-and-save-navigation`
+  (R-95…R-110); детали, проверки и решения — в `openspec/changes/archive/` и
   `docs/product/decisions.md`.
 - Наблюдение за MVP-релизом 1.0/1.1.0 (`versionCode 1…4`, окно 2026-12-18…2026-12-21):
   фиксировать замечания и инциденты в разделе мониторинга; блокирующие дефекты закрывать
@@ -88,8 +88,7 @@ Q-37…Q-41 — после MVP.
   тренировке (2026-12-09).
 - `app/src/main/start.kts` не компилируется и не подключён к сборке; схема v1 перенесена в
   `data/local/entity`, файл оставлен как исторический черновик.
-- В `gradle.properties` включено `android.disallowKotlinSourceSets=false` (совместимость AGP 9 с
-  KSP); при обновлении AGP/KSP перепроверить.
+- В `gradle.properties` включено `android.disallowKotlinSourceSets=false` (AGP 9 + KSP); перепроверить при обновлении.
 - Правила прогрессии создаются и редактируются на вкладке «Правила» (`05-add-progression`); в форме
   упражнения доступен выбор существующего правила.
 - `05-add-progression`: отметка отклонения рекомендации хранится в `SharedPreferences`, а не в Room
@@ -114,12 +113,8 @@ Q-37…Q-41 — после MVP.
   на реальном устройстве; baseline profile отложен (требует отдельного benchmark-модуля и
   пересмотра ADR-007, подтверждённой проблемы холодного старта нет).
 - Известные проблемы и матрица ручной проверки подробно — `docs/state/testing-report.md`.
-- Этап 8: MVP-релиз — подписанный release APK, проверенный владельцем на
-  M2007J3SG (Android 12), расчёт веса исправлен (`18-fix-weight-calculation`). Публикация в
-  Google Play и закрытая бета вынесены после MVP (R-90); вопросы Q-37…Q-41 (applicationId,
-  контакты/оператор, URL политики, Play Console, бета) не блокируют MVP-релиз;
-  `docs/release/beta-report.md` не заполнен. Ручные проверки API 24, живого TalkBack и замера
-  прокрутки на реальном устройстве остаются в известных проблемах этапа 7.
+- Этап 8: MVP-релиз проверен владельцем на M2007J3SG (Android 12), расчёт веса исправлен
+  (`18-fix-weight-calculation`); публикация в Google Play и Q-37…Q-41 — после MVP (R-90).
 
 ## Запуск и мониторинг (этап 9)
 
@@ -186,6 +181,11 @@ Q-37…Q-41 — после MVP.
   `app/build/outputs/apk/release/app-release.apk` (`versionCode 7`, `versionName "1.1.3"`),
   SHA-256 `f5a61fdf4c6fdecacbc15df837398ce0df66c80eb2dabbc5a5f23de2fcbb665c`; готов для установки
   владельцем.
+- 2026-12-21 — владелец сообщил о дефектах после 1.1.3 (клавиатура перекрывает поле ступени,
+  формы по-разному ведут себя после «Сохранить»). Change `35-fix-machine-keyboard-and-save-navigation`
+  (R-110, C-28) выполнен: `imePadding` + `imeNestedScroll` без ручного requester, сохранение
+  возвращает на экран открытия (кроме первого сохранения тренажёра); JVM 205, instrumented 213
+  (API 37) — 0 падений; ручная проверка клавиатуры на устройстве — за владельцем.
 
 ## Следующие шаги
 

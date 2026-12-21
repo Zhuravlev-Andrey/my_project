@@ -37,6 +37,7 @@ data class MachineDetailFormState(
 
 sealed interface MachineDetailEvent {
     data object Deleted : MachineDetailEvent
+    data object Saved : MachineDetailEvent
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -145,7 +146,7 @@ class MachineDetailViewModel(
                 repository.updateMachine(currentId.value, current.name, weight, current.note)
                     .onSuccess {
                         _form.update { it.copy(isSaving = false) }
-                        _message.value = "Изменения сохранены"
+                        _events.tryEmit(MachineDetailEvent.Saved)
                     }
                     .onFailure { error ->
                         _form.update {
