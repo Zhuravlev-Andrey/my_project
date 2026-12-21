@@ -136,6 +136,18 @@ class ProgressionCalculatorTest {
     }
 
     @Test
+    fun sessionAtSeriesFloorIsCountedAndOlderSessionsAreExcluded() {
+        val floor = now - day
+        val history = listOf(
+            fullSession(floor),
+            fullSession(floor - day),
+        )
+
+        val series = ProgressionCalculator.consecutiveSuccesses(rule, history, floor, now)
+        assertEquals(1, series)
+    }
+
+    @Test
     fun rejectionFloorResetsSeries() {
         val history = listOf(
             fullSession(now - day),

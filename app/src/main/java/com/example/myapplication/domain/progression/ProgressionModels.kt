@@ -119,7 +119,7 @@ object ProgressionCalculator {
     ): Int {
         if (rule == null) return 0
         val sessions = history
-            .filter { it.startedAt > seriesFloorMillis }
+            .filter { it.startedAt >= seriesFloorMillis }
             .sortedByDescending { it.startedAt }
         if (sessions.isEmpty()) return 0
         if (isLongBreak(nowMillis - sessions.first().startedAt)) return 0

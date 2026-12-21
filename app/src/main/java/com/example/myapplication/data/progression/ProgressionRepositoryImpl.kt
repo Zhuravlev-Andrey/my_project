@@ -85,7 +85,10 @@ class ProgressionRepositoryImpl(
         )
     }
 
-    override suspend fun applyRecommendation(exerciseId: Long): Result<Unit> = runCatching {
+    override suspend fun applyRecommendation(
+        exerciseId: Long,
+        sessionStartedAt: Long,
+    ): Result<Unit> = runCatching {
         val context = loadContext(exerciseId)
             ?: throw IllegalStateException("Для упражнения нет правила прогрессии или максимума")
         val history = loadHistory(exerciseId)
@@ -105,13 +108,16 @@ class ProgressionRepositoryImpl(
                 exerciseId = exerciseId,
                 weightKg = target.weightKg,
                 gridPosition = target.gridPosition,
-                setOn = clock(),
+                setOn = sessionStartedAt,
             ),
         )
     }
 
-    override suspend fun rejectRecommendation(exerciseId: Long): Result<Unit> = runCatching {
-        rejectionStore.markRejected(exerciseId, clock())
+    override suspend fun rejectRecommendation(
+        exerciseId: Long,
+        sessionStartedAt: Long,
+    ): Result<Unit> = runCatching {
+        rejectionStore.markRejected(exerciseId, sessionStartedAt)
     }
 
     override suspend fun deleteAllBodyWeights(): Result<Unit> = runCatching {

@@ -252,6 +252,32 @@ E2E-тесты используют `AppNavHost`, реальные репози�
   SHA-256 `58603e6f427e24de83bfeeacf3a60f20c5433c6e90ec8bea29582ae323a7f941`.
 - Проверка запуска на реальном телефоне владельца остаётся за владельцем.
 
+## Hotfix change `34-fix-series-after-recommendation` (2026-12-21)
+
+- Симптом: рекомендация применена в начале тренировки №15, тренировки №15 и №16 выполнены на
+  новом максимуме со статусом `ABOVE`, но перед №17 серия учитывала только №16 (1 успех), и
+  рекомендация не показывалась. Причина: `exercise_max.set_on` и отметка отклонения писались
+  `clock()` внутри сессии, а `consecutiveSuccesses` отбирал сессии по `startedAt > seriesFloor`;
+  сессия применения исключалась, хотя её `startedAt` меньше `set_on`.
+- Исправление: интерфейс `ProgressionRepository.applyRecommendation/rejectRecommendation`
+  принимает `sessionStartedAt`; `ProgressionRepositoryImpl` записывает его в `set_on` и отметку
+  отклонения; `ProgressionCalculator.consecutiveSuccesses` включает сессии с
+  `startedAt >= seriesFloorMillis`; `WorkoutSessionViewModel` передаёт `session.startedAt`
+  активной сессии. Прошлые записи не переписываются, схема Room и JSON не меняются.
+- Добавлены регрессионные JVM-тесты: `ProgressionCalculatorTest.sessionAtSeriesFloorIsCountedAndOlderSessionsAreExcluded`,
+  `ProgressionRepositoryImplTest.appliedRaiseSessionCountsAsFirstSuccessOfNewSeries`,
+  `appliedLowerSessionCountsAsFirstSuccessOfNewSeries`,
+  `sessionAfterRejectionCountsAsFirstSuccessOfNewSeries`,
+  `WorkoutSessionViewModelTest.applyRecommendationPassesSessionStart`,
+  `rejectRecommendationPassesSessionStart`,
+  `applyRecommendationWithoutSessionDoesNotWrite`.
+- `./gradlew test lintDebug compileDebugAndroidTestKotlin` — успех; JVM-тестов 203, 0 падений;
+  `python3 scripts/check_docs.py`, `python3 scripts/check_ui_strings.py`,
+  `openspec validate 34-fix-series-after-recommendation --strict --no-interactive` — успех.
+- `./gradlew assembleRelease` — успех: подписанный `app/build/outputs/apk/release/app-release.apk`
+  (`versionCode 7`, `versionName "1.1.3"`), SHA-256
+  `f5a61fdf4c6fdecacbc15df837398ce0df66c80eb2dabbc5a5f23de2fcbb665c`.
+
 ## Матрица ручной проверки
 
 | Проверка | Условия | Результат |

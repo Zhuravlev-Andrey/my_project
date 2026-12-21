@@ -1,6 +1,6 @@
 # Текущее состояние
 
-Обновлено: 2026-12-20.
+Обновлено: 2026-12-21.
 
 > Срез текущего этапа, фокуса, известных проблем и мониторинга. Карта методологии —
 > `docs/methodology.md`; реестр расхождений — `docs/state/conflicts.md`; история этапов и
@@ -24,18 +24,19 @@ Q-37…Q-41 — после MVP.
 Завершённые changes архивированы в `openspec/changes/archive/`; последние —
 `28-fix-session-lifecycle-and-ruleless-sets` (R-103), `29-machine-photo` (R-104),
 `30-fix-machine-form-creation-and-keyboard` (R-105), `31-finish-workout-confirmation` (R-106),
-`32-post-release-fixes` (R-107) и `33-fix-release-r8-startup` (R-108). Детали, проверки и решения — в архиве и
+`32-post-release-fixes` (R-107), `33-fix-release-r8-startup` (R-108) и
+`34-fix-series-after-recommendation` (R-109). Детали, проверки и решения — в архиве и
 `docs/product/decisions.md`.
 
 ## Фокус
 
-- Архивированы changes `21-refine-session-and-forms` … `33-fix-release-r8-startup`
-  (R-95…R-108); детали, проверки и решения — в `openspec/changes/archive/` и
+- Архивированы changes `21-refine-session-and-forms` … `34-fix-series-after-recommendation`
+  (R-95…R-109); детали, проверки и решения — в `openspec/changes/archive/` и
   `docs/product/decisions.md`.
 - Наблюдение за MVP-релизом 1.0/1.1.0 (`versionCode 1…4`, окно 2026-12-18…2026-12-21):
   фиксировать замечания и инциденты в разделе мониторинга; блокирующие дефекты закрывать
-  hotfix-change-ом с повышенным `versionCode`; текущая сборка — `versionCode 6`, `versionName
-  "1.1.2"` (hotfix `33`).
+  hotfix-change-ом с повышенным `versionCode`; текущая сборка — `versionCode 7`, `versionName
+  "1.1.3"` (hotfix `34`).
 - По необходимости выполнить оставшиеся ручные проверки из известных проблем (API 24, живой
   TalkBack, замер прокрутки на реальном устройстве, ввод ступеней при открытой клавиатуре); при
   подтверждённой проблеме производительности — отдельный change по baseline profile.
@@ -45,7 +46,7 @@ Q-37…Q-41 — после MVP.
 
 - MVP реализован; этапы 0–8 закрыты (статусы — `docs/state/roadmap.md`). Релиз 1.0 выпущен
   2026-12-18; этап 9 «Запуск» в работе.
-- Решения владельца R-01…R-108 — в `docs/product/decisions.md`; открытых вопросов уровня MVP нет,
+- Решения владельца R-01…R-109 — в `docs/product/decisions.md`; открытых вопросов уровня MVP нет,
   Q-37…Q-41 перенесены после MVP (`docs/state/open-questions.md`). Открытых расхождений,
   блокирующих этап, нет; реестр — `docs/state/conflicts.md`.
 - 23 user stories (`docs/product/user-stories.md`), 7 областей спек OpenSpec (`catalog`,
@@ -176,6 +177,15 @@ Q-37…Q-41 — после MVP.
   `app/build/outputs/apk/release/app-release.apk` (`versionCode 6`, `versionName "1.1.2"`),
   SHA-256 `58603e6f427e24de83bfeeacf3a60f20c5433c6e90ec8bea29582ae323a7f941`; проверен холодным
   запуском на эмуляторе API 37, готов для установки владельцем.
+
+- 2026-12-21 — владелец обнаружил, что тренировка применения рекомендации не входит в новую серию
+  успехов (№15 → №16 → №17). Hotfix change `34-fix-series-after-recommendation` (R-109, C-27) выполнен и архивирован:
+  граница серии — `session.startedAt` включительно; JVM 203, 0 падений, lint и документационные
+  проверки — успех.
+- 2026-12-21 — `./gradlew assembleRelease` выполнен: подписанный
+  `app/build/outputs/apk/release/app-release.apk` (`versionCode 7`, `versionName "1.1.3"`),
+  SHA-256 `f5a61fdf4c6fdecacbc15df837398ce0df66c80eb2dabbc5a5f23de2fcbb665c`; готов для установки
+  владельцем.
 
 ## Следующие шаги
 

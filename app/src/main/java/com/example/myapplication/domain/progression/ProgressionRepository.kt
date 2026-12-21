@@ -18,9 +18,9 @@ interface ProgressionRepository {
         excludeSessionId: Long,
     ): ExerciseStatus
 
-    suspend fun applyRecommendation(exerciseId: Long): Result<Unit>
+    suspend fun applyRecommendation(exerciseId: Long, sessionStartedAt: Long): Result<Unit>
 
-    suspend fun rejectRecommendation(exerciseId: Long): Result<Unit>
+    suspend fun rejectRecommendation(exerciseId: Long, sessionStartedAt: Long): Result<Unit>
 
     suspend fun deleteAllBodyWeights(): Result<Unit>
 

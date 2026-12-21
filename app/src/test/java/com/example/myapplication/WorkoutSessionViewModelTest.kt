@@ -161,6 +161,52 @@ class WorkoutSessionViewModelTest {
     }
 
     @Test
+    fun applyRecommendationPassesSessionStart() = runTest {
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
+        )
+        advanceUntilIdle()
+
+        viewModel.applyRecommendation(5)
+        advanceUntilIdle()
+
+        assertEquals(listOf(5L), progressionRepository.appliedExercises)
+        assertEquals(listOf(1000L), progressionRepository.appliedSessionStarts)
+    }
+
+    @Test
+    fun rejectRecommendationPassesSessionStart() = runTest {
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
+        )
+        advanceUntilIdle()
+
+        viewModel.rejectRecommendation(5, 10)
+        advanceUntilIdle()
+
+        assertEquals(listOf(5L), progressionRepository.rejectedExercises)
+        assertEquals(listOf(1000L), progressionRepository.rejectedSessionStarts)
+    }
+
+    @Test
+    fun applyRecommendationWithoutSessionDoesNotWrite() = runTest {
+        repository.session = null
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
+        )
+        advanceUntilIdle()
+
+        viewModel.applyRecommendation(5)
+        advanceUntilIdle()
+
+        assertEquals(emptyList<Long>(), progressionRepository.appliedExercises)
+        assertEquals("Не удалось применить рекомендацию", viewModel.message.value)
+    }
+
+    @Test
     fun completeMovesFocusToNextIncompleteExercise() = runTest {
         repository.session = WorkoutSession(
             id = 1,

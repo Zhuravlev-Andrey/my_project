@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -60,7 +61,10 @@ class ProgressionRepositoryImplTest {
         )
     }
 
-    private fun successEntry(startedAt: Long) = ExerciseHistoryEntry(
+    private fun successEntry(
+        startedAt: Long,
+        weightKg: Double = 100.0,
+    ) = ExerciseHistoryEntry(
         sessionId = startedAt,
         localDate = "2026-12-01",
         startedAt = startedAt,
@@ -71,9 +75,27 @@ class ProgressionRepositoryImplTest {
                 kind = SetKind.CALCULATED,
                 targetReps = 8,
                 plannedPercent = 100.0,
+                plannedWeightKg = weightKg,
+                weightKg = weightKg,
+                reps = 10,
+            ),
+        ),
+    )
+
+    private fun failureEntry(startedAt: Long) = ExerciseHistoryEntry(
+        sessionId = startedAt,
+        localDate = "2026-12-01",
+        startedAt = startedAt,
+        status = ExerciseStatus.BELOW,
+        sets = listOf(
+            HistorySet(
+                setNumber = 1,
+                kind = SetKind.REQUIRED,
+                targetReps = 10,
+                plannedPercent = 100.0,
                 plannedWeightKg = 100.0,
                 weightKg = 100.0,
-                reps = 10,
+                reps = 9,
             ),
         ),
     )
@@ -94,19 +116,125 @@ class ProgressionRepositoryImplTest {
         seed()
         history.entries = listOf(successEntry(now - day), successEntry(now - 2 * day))
 
-        repository.applyRecommendation(1).getOrThrow()
+        val sessionStartedAt = now - day
+        repository.applyRecommendation(1, sessionStartedAt).getOrThrow()
 
         assertEquals(102.5, dao.maxes.last().weightKg, 0.001)
         assertEquals(2, dao.maxes.last().gridPosition)
+        assertEquals(sessionStartedAt, dao.maxes.last().setOn)
     }
 
     @Test
     fun rejectStoresTimestamp() = runTest {
         seed()
 
-        repository.rejectRecommendation(1).getOrThrow()
+        val sessionStartedAt = now - day
+        repository.rejectRecommendation(1, sessionStartedAt).getOrThrow()
 
-        assertEquals(now, store.rejected[1])
+        assertEquals(sessionStartedAt, store.rejected[1])
+    }
+
+    @Test
+    fun appliedRaiseSessionCountsAsFirstSuccessOfNewSeries() = runTest {
+        seed()
+        val applySessionStart = now - 4 * day
+        history.entries = listOf(
+            successEntry(now - 5 * day),
+            successEntry(now - 6 * day),
+        )
+
+        repository.applyRecommendation(1, applySessionStart).getOrThrow()
+        assertEquals(applySessionStart, dao.maxes.last().setOn)
+
+        history.entries = listOf(
+            successEntry(applySessionStart, weightKg = 102.5),
+            successEntry(now - 5 * day),
+            successEntry(now - 6 * day),
+        )
+        assertNull(repository.recommendationFor(1))
+
+        history.entries = listOf(
+            successEntry(now - 3 * day, weightKg = 102.5),
+            successEntry(applySessionStart, weightKg = 102.5),
+            successEntry(now - 5 * day),
+            successEntry(now - 6 * day),
+        )
+        val recommendation = repository.recommendationFor(1)
+        assertTrue(recommendation is WeightRecommendation.Raise)
+        assertEquals(
+            105.0,
+            (recommendation as WeightRecommendation.Raise).recommendedMaxKg,
+            0.001,
+        )
+    }
+
+    @Test
+    fun appliedLowerSessionCountsAsFirstSuccessOfNewSeries() = runTest {
+        seed()
+        dao.maxes.clear()
+        dao.maxes += ExerciseMaxEntity(
+            id = 2,
+            exerciseId = 1,
+            weightKg = 102.5,
+            gridPosition = 2,
+            setOn = 0,
+        )
+        val applySessionStart = now - 2 * day
+        history.entries = listOf(failureEntry(now - 3 * day))
+        assertTrue(repository.recommendationFor(1) is WeightRecommendation.Lower)
+
+        repository.applyRecommendation(1, applySessionStart).getOrThrow()
+        assertEquals(100.0, dao.maxes.last().weightKg, 0.001)
+        assertEquals(applySessionStart, dao.maxes.last().setOn)
+
+        history.entries = listOf(
+            successEntry(applySessionStart, weightKg = 100.0),
+            successEntry(now - 5 * day, weightKg = 100.0),
+            failureEntry(now - 3 * day),
+        )
+        assertNull(repository.recommendationFor(1))
+
+        history.entries = listOf(
+            successEntry(now - day, weightKg = 100.0),
+            successEntry(applySessionStart, weightKg = 100.0),
+            failureEntry(now - 3 * day),
+        )
+        val recommendation = repository.recommendationFor(1)
+        assertTrue(recommendation is WeightRecommendation.Raise)
+        assertEquals(
+            102.5,
+            (recommendation as WeightRecommendation.Raise).recommendedMaxKg,
+            0.001,
+        )
+    }
+
+    @Test
+    fun sessionAfterRejectionCountsAsFirstSuccessOfNewSeries() = runTest {
+        seed()
+        val rejectSessionStart = now - 2 * day
+        repository.rejectRecommendation(1, rejectSessionStart).getOrThrow()
+        assertEquals(rejectSessionStart, store.rejected[1])
+
+        history.entries = listOf(
+            successEntry(rejectSessionStart),
+            successEntry(now - 4 * day),
+            successEntry(now - 5 * day),
+        )
+        assertNull(repository.recommendationFor(1))
+
+        history.entries = listOf(
+            successEntry(now - day),
+            successEntry(rejectSessionStart),
+            successEntry(now - 4 * day),
+            successEntry(now - 5 * day),
+        )
+        val recommendation = repository.recommendationFor(1)
+        assertTrue(recommendation is WeightRecommendation.Raise)
+        assertEquals(
+            102.5,
+            (recommendation as WeightRecommendation.Raise).recommendedMaxKg,
+            0.001,
+        )
     }
 
     @Test

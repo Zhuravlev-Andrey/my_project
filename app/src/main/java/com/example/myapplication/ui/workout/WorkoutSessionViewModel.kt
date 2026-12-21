@@ -299,8 +299,13 @@ class WorkoutSessionViewModel(
     }
 
     fun applyRecommendation(exerciseId: Long) {
+        val sessionStartedAt = _uiState.value.session?.startedAt
+        if (sessionStartedAt == null) {
+            _message.value = "Не удалось применить рекомендацию"
+            return
+        }
         viewModelScope.launch {
-            progressionRepository.applyRecommendation(exerciseId)
+            progressionRepository.applyRecommendation(exerciseId, sessionStartedAt)
                 .onSuccess {
                     _message.value = "Рекомендация применена"
                     refresh()
@@ -310,8 +315,13 @@ class WorkoutSessionViewModel(
     }
 
     fun rejectRecommendation(exerciseId: Long, sessionExerciseId: Long) {
+        val sessionStartedAt = _uiState.value.session?.startedAt
+        if (sessionStartedAt == null) {
+            _message.value = "Не удалось отклонить рекомендацию"
+            return
+        }
         viewModelScope.launch {
-            progressionRepository.rejectRecommendation(exerciseId)
+            progressionRepository.rejectRecommendation(exerciseId, sessionStartedAt)
                 .onSuccess {
                     _recommendations.value = _recommendations.value - sessionExerciseId
                     refresh()

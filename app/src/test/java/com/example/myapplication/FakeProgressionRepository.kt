@@ -15,6 +15,8 @@ class FakeProgressionRepository : ProgressionRepository {
     var status: ExerciseStatus = ExerciseStatus.NORMAL
     var appliedExercises = mutableListOf<Long>()
     var rejectedExercises = mutableListOf<Long>()
+    var appliedSessionStarts = mutableListOf<Long>()
+    var rejectedSessionStarts = mutableListOf<Long>()
     var deleteAllBodyWeightsCalls = 0
     var deleteAllExerciseMaxCalls = 0
     var progress: ExerciseProgress? = null
@@ -34,13 +36,15 @@ class FakeProgressionRepository : ProgressionRepository {
         excludeSessionId: Long,
     ): ExerciseStatus = status
 
-    override suspend fun applyRecommendation(exerciseId: Long): Result<Unit> {
+    override suspend fun applyRecommendation(exerciseId: Long, sessionStartedAt: Long): Result<Unit> {
         appliedExercises += exerciseId
+        appliedSessionStarts += sessionStartedAt
         return Result.success(Unit)
     }
 
-    override suspend fun rejectRecommendation(exerciseId: Long): Result<Unit> {
+    override suspend fun rejectRecommendation(exerciseId: Long, sessionStartedAt: Long): Result<Unit> {
         rejectedExercises += exerciseId
+        rejectedSessionStarts += sessionStartedAt
         return Result.success(Unit)
     }
 
