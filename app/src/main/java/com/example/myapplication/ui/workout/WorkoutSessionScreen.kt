@@ -35,7 +35,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import com.example.myapplication.ui.components.AppOutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -668,7 +668,7 @@ private fun ExerciseCard(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        OutlinedTextField(
+                        AppOutlinedTextField(
                             value = maxInput,
                             onValueChange = {
                                 maxInput = it
@@ -817,7 +817,7 @@ private fun ExerciseCard(
                     }
                 }
             }
-            OutlinedTextField(
+            AppOutlinedTextField(
                 value = description,
                 onValueChange = { description = it },
                 label = { Text(stringResource(R.string.session_description_label)) },
@@ -1113,7 +1113,7 @@ private fun SetRowEditor(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedTextField(
+            AppOutlinedTextField(
                 value = weight,
                 onValueChange = { weight = it },
                 label = { Text(stringResource(R.string.label_weight_kg)) },
@@ -1122,7 +1122,7 @@ private fun SetRowEditor(
                 enabled = fieldsEnabled,
                 modifier = Modifier.weight(1f).testTag("set_weight_${row.ruleRow.setNumber}"),
             )
-            OutlinedTextField(
+            AppOutlinedTextField(
                 value = reps,
                 onValueChange = { reps = it },
                 label = { Text(stringResource(R.string.label_reps)) },
@@ -1209,7 +1209,7 @@ private fun BodyWeightDialog(
         text = {
             Column {
                 Text(stringResource(R.string.session_body_weight_question))
-                OutlinedTextField(
+                AppOutlinedTextField(
                     value = value,
                     onValueChange = { value = it },
                     label = { Text(stringResource(R.string.label_weight_kg)) },

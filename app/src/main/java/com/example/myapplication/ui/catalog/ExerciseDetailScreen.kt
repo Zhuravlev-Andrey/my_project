@@ -16,7 +16,7 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.example.myapplication.ui.components.AppOutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -111,7 +111,7 @@ fun ExerciseDetailScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            OutlinedTextField(
+            AppOutlinedTextField(
                 value = form.name,
                 onValueChange = onNameChange,
                 label = { Text(stringResource(R.string.label_name)) },
@@ -120,7 +120,7 @@ fun ExerciseDetailScreen(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
+            AppOutlinedTextField(
                 value = form.technique,
                 onValueChange = onTechniqueChange,
                 label = { Text(stringResource(R.string.exercise_technique_label)) },
@@ -128,7 +128,7 @@ fun ExerciseDetailScreen(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
+            AppOutlinedTextField(
                 value = form.restSeconds,
                 onValueChange = onRestSecondsChange,
                 label = { Text(stringResource(R.string.exercise_rest_label)) },
@@ -218,7 +218,7 @@ private fun MachineSelector(
         expanded = expanded,
         onExpandedChange = { if (enabled) expanded = it },
     ) {
-        OutlinedTextField(
+        AppOutlinedTextField(
             value = selected?.name ?: stringResource(R.string.exercise_pick_machine_hint),
             onValueChange = {},
             readOnly = true,
@@ -271,7 +271,7 @@ private fun RuleSelector(
         expanded = expanded,
         onExpandedChange = { if (enabled) expanded = it },
     ) {
-        OutlinedTextField(
+        AppOutlinedTextField(
             value = selected?.name ?: stringResource(R.string.exercise_no_rule_option),
             onValueChange = {},
             readOnly = true,

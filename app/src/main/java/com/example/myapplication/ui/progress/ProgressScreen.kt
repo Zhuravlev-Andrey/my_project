@@ -22,7 +22,7 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.example.myapplication.ui.components.AppOutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -164,7 +164,7 @@ private fun PeriodSelector(
         expanded = expanded,
         onExpandedChange = { expanded = it },
     ) {
-        OutlinedTextField(
+        AppOutlinedTextField(
             value = periodLabel(period, availableMonths),
             onValueChange = {},
             readOnly = true,
@@ -247,7 +247,7 @@ private fun ExerciseSelector(
         expanded = expanded,
         onExpandedChange = { expanded = it },
     ) {
-        OutlinedTextField(
+        AppOutlinedTextField(
             value = selected?.name ?: stringResource(R.string.progress_exercise_hint),
             onValueChange = {},
             readOnly = true,

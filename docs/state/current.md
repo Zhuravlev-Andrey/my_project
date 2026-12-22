@@ -19,15 +19,15 @@ Q-37…Q-41 — после MVP.
 
 ## Активные changes
 
-- `37-rounded-text-fields` — в работе (0/5 задач).
+Активных changes нет.
 
 Завершённые changes архивированы в `openspec/changes/archive/`; последние —
 `28-fix-session-lifecycle-and-ruleless-sets` (R-103), `29-machine-photo` (R-104),
 `30-fix-machine-form-creation-and-keyboard` (R-105), `31-finish-workout-confirmation` (R-106),
 `32-post-release-fixes` (R-107), `33-fix-release-r8-startup` (R-108),
 `34-fix-series-after-recommendation` (R-109), `35-fix-machine-keyboard-and-save-navigation`
-(R-110) и `36-workout-screen-polish` (R-111…R-113). Детали, проверки и решения — в архиве и
-`docs/product/decisions.md`.
+(R-110), `36-workout-screen-polish` (R-111…R-113) и `37-rounded-text-fields` (R-114).
+Детали, проверки и решения — в архиве и `docs/product/decisions.md`.
 
 ## Фокус
 
@@ -133,6 +133,11 @@ Q-37…Q-41 — после MVP.
   максимума, сообщение о статусе после автоперехода, `Тренажёр: <название>` в карточке
   упражнения; JVM 208, lint, документационные проверки и 224 instrumented-теста на API 37 —
   0 падений; ручная проверка перетаскивания на устройстве — за владельцем.
+- 2026-12-22 — change `37-rounded-text-fields` (R-114) выполнен и архивирован
+  (`openspec/changes/archive/2026-12-22-37-rounded-text-fields/`): общий компонент
+  `AppOutlinedTextField` со скруглением 12 dp, все 23 использования `OutlinedTextField` в 7 экранах
+  переведены на него; 7 целевых классов instrumented-тестов, lint, проверки документации и
+  визуальная проверка форм/селекторов/диалога на эмуляторе API 37 (100/200 %) — без падений.
 
 ## Следующие шаги
 

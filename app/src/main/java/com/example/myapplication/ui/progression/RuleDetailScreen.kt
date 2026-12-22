@@ -13,7 +13,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.example.myapplication.ui.components.AppOutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -91,7 +91,7 @@ fun RuleDetailScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            OutlinedTextField(
+            AppOutlinedTextField(
                 value = form.name,
                 onValueChange = onNameChange,
                 label = { Text(stringResource(R.string.rule_name_label)) },
@@ -100,7 +100,7 @@ fun RuleDetailScreen(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
+            AppOutlinedTextField(
                 value = form.successes,
                 onValueChange = onSuccessesChange,
                 label = { Text(stringResource(R.string.rule_successes_label)) },
@@ -184,7 +184,7 @@ private fun RuleRowEditor(
                 TextAction(onClick = onRemove, enabled = enabled) { Text(stringResource(R.string.action_remove)) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+                AppOutlinedTextField(
                     value = row.percent,
                     onValueChange = { onChange(row.copy(percent = it)) },
                     label = { Text(stringResource(R.string.rule_percent_label)) },
@@ -196,7 +196,7 @@ private fun RuleRowEditor(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.weight(1f),
                 )
-                OutlinedTextField(
+                AppOutlinedTextField(
                     value = row.reps,
                     onValueChange = { onChange(row.copy(reps = it)) },
                     label = { Text(stringResource(R.string.label_reps)) },

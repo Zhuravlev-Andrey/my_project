@@ -23,7 +23,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.example.myapplication.ui.components.AppOutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -122,7 +122,7 @@ fun MachineDetailScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            OutlinedTextField(
+            AppOutlinedTextField(
                 value = form.name,
                 onValueChange = onNameChange,
                 label = { Text(stringResource(R.string.label_name)) },
@@ -133,7 +133,7 @@ fun MachineDetailScreen(
                     .fillMaxWidth()
                     .testTag("machine_name_field"),
             )
-            OutlinedTextField(
+            AppOutlinedTextField(
                 value = form.baseWeight,
                 onValueChange = onBaseWeightChange,
                 label = { Text(stringResource(R.string.machine_base_weight_label)) },
@@ -142,7 +142,7 @@ fun MachineDetailScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
+            AppOutlinedTextField(
                 value = form.note,
                 onValueChange = onNoteChange,
                 label = { Text(stringResource(R.string.machine_note_label)) },
@@ -195,7 +195,7 @@ fun MachineDetailScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    OutlinedTextField(
+                    AppOutlinedTextField(
                         value = newWeight,
                         onValueChange = onNewWeightChange,
                         label = { Text(stringResource(R.string.machine_new_step_label)) },
@@ -375,7 +375,7 @@ private fun WeightOptionRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        OutlinedTextField(
+        AppOutlinedTextField(
             value = value,
             onValueChange = { value = it },
             label = { Text(stringResource(R.string.machine_step_label, number)) },
