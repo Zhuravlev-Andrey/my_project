@@ -87,7 +87,7 @@ class WorkoutCycleE2ETest {
 
         composeRule.onNodeWithTag("exercise_max_input").performTextReplacement("40")
         composeRule.onNodeWithTag("exercise_max_save").performClick()
-        composeRule.waitForText("Изменить максимальный вес")
+        composeRule.waitForText("Максимальный вес: 40 кг")
 
         composeRule.onNodeWithTag("set_weight_1").performTextReplacement("40")
         composeRule.onNodeWithTag("set_reps_1").performTextReplacement("8")

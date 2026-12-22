@@ -77,6 +77,7 @@ class WorkoutSessionScreenTest {
                 id = 10,
                 exerciseId = 5,
                 name = "Жим лёжа",
+                machineName = "Тренажёр",
                 position = 1,
                 description = "",
                 status = null,
@@ -126,6 +127,8 @@ class WorkoutSessionScreenTest {
         onRejectRecommendation: (Long, Long) -> Unit = { _, _ -> },
         fontScale: Float = 1f,
         machinePhotos: Map<Long, ByteArray> = emptyMap(),
+        statusMessage: SessionStatusMessage? = null,
+        onStatusMessageShown: () -> Unit = {},
     ) {
         setContentWithCallbacks(
             onSave = onSave,
@@ -151,6 +154,8 @@ class WorkoutSessionScreenTest {
             onRejectRecommendation = onRejectRecommendation,
             fontScale = fontScale,
             machinePhotos = machinePhotos,
+            statusMessage = statusMessage,
+            onStatusMessageShown = onStatusMessageShown,
         )
     }
 
@@ -178,6 +183,8 @@ class WorkoutSessionScreenTest {
         onRejectRecommendation: (Long, Long) -> Unit,
         fontScale: Float,
         machinePhotos: Map<Long, ByteArray>,
+        statusMessage: SessionStatusMessage?,
+        onStatusMessageShown: () -> Unit,
     ) {
         composeRule.setContent {
             val density = LocalDensity.current
@@ -199,6 +206,8 @@ class WorkoutSessionScreenTest {
                         pendingBodyWeight = pendingBodyWeight,
                         exerciseHistory = exerciseHistory,
                         recommendations = recommendations,
+                        statusMessage = statusMessage,
+                        onStatusMessageShown = onStatusMessageShown,
                         onMessageShown = {},
                         onSaveSet = onSave,
                         onSaveMax = onSaveMax,
@@ -306,6 +315,22 @@ class WorkoutSessionScreenTest {
     }
 
     @Test
+    fun showsMachineNameWithPhoto() {
+        setContent(machinePhotos = mapOf(1L to createJpeg()))
+
+        composeRule.onNodeWithText("Тренажёр: Тренажёр").assertIsDisplayed()
+        composeRule.onNodeWithTag("machine_photo_thumbnail").assertIsDisplayed()
+    }
+
+    @Test
+    fun showsMachineNameWithoutPhoto() {
+        setContent()
+
+        composeRule.onNodeWithText("Тренажёр: Тренажёр").assertIsDisplayed()
+        composeRule.onNodeWithTag("machine_photo_thumbnail").assertDoesNotExist()
+    }
+
+    @Test
     fun showsRecommendationInModalDialogWithDesignActions() {
         var appliedExerciseId = 0L
         var rejected: Pair<Long, Long>? = null
@@ -396,6 +421,32 @@ class WorkoutSessionScreenTest {
 
         composeRule.onNodeWithText("Пропустить упражнение").assertIsDisplayed()
         composeRule.onNodeWithText("Заменить").assertDoesNotExist()
+    }
+
+    @Test
+    fun showsStatusMessageAfterCompletion() {
+        setContent(
+            statusMessage = SessionStatusMessage("Жим лёжа", SessionStatusKind.ABOVE),
+        )
+
+        composeRule.waitUntil(3_000) {
+            composeRule.onAllNodesWithText("Жим лёжа: статус — выше")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Жим лёжа: статус — выше").assertIsDisplayed()
+    }
+
+    @Test
+    fun showsStatusMessageAfterSkip() {
+        setContent(
+            statusMessage = SessionStatusMessage("Тяга", SessionStatusKind.SKIPPED),
+        )
+
+        composeRule.waitUntil(3_000) {
+            composeRule.onAllNodesWithText("Тяга: статус — пропущено")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Тяга: статус — пропущено").assertIsDisplayed()
     }
 
     @Test
@@ -516,23 +567,27 @@ class WorkoutSessionScreenTest {
     fun showsMaxWeightAndEditAction() {
         setContent()
 
-        composeRule.onNodeWithText("Изменить максимальный вес").assertIsDisplayed()
+        composeRule.onNodeWithText("Максимальный вес: 40 кг").assertIsDisplayed()
+        composeRule.onNodeWithText("Изменить").assertIsDisplayed()
+        composeRule.onNodeWithText("Изменить максимальный вес").assertDoesNotExist()
+        composeRule.onNodeWithTag("exercise_max_input").assertDoesNotExist()
     }
 
     @Test
-    fun maxWeightFieldAndSaveShareRowAtNormalScale() {
+    fun maxWeightFieldAndSaveAreStacked() {
         setContent(sessionOverride = sessionWithoutMax())
 
+        composeRule.onNodeWithText("Макс. вес, кг").assertIsDisplayed()
         val input = composeRule.onNodeWithTag("exercise_max_input")
             .fetchSemanticsNode().boundsInRoot
         val save = composeRule.onNodeWithTag("exercise_max_save")
             .fetchSemanticsNode().boundsInRoot
-        assertTrue(save.left >= input.right)
-        assertTrue(save.top < input.bottom && save.bottom > input.top)
+        assertTrue(save.top >= input.bottom)
+        assertTrue(save.left > input.left)
     }
 
     @Test
-    fun maxWeightButtonsWrapUnderFieldAt200Percent() {
+    fun maxWeightButtonsStayUnderFieldAt200Percent() {
         setContent(sessionOverride = sessionWithoutMax(), fontScale = 2f)
 
         val input = composeRule.onNodeWithTag("exercise_max_input")
@@ -565,20 +620,21 @@ class WorkoutSessionScreenTest {
     }
 
     @Test
-    fun editMaxWeightShowsCancelAndSaveInOneRow() {
+    fun editMaxWeightShowsCancelAndSaveUnderField() {
         setContent()
 
-        composeRule.onNodeWithText("Изменить максимальный вес").performClick()
+        composeRule.onNodeWithText("Изменить").performClick()
 
+        composeRule.onNodeWithText("Макс. вес, кг").assertIsDisplayed()
         val input = composeRule.onNodeWithTag("exercise_max_input")
             .fetchSemanticsNode().boundsInRoot
         val cancel = composeRule.onNodeWithText("Отмена")
             .fetchSemanticsNode().boundsInRoot
         val save = composeRule.onNodeWithTag("exercise_max_save")
             .fetchSemanticsNode().boundsInRoot
-        assertTrue(cancel.left >= input.right)
+        assertTrue(cancel.top >= input.bottom)
+        assertTrue(save.top >= input.bottom)
         assertTrue(save.left >= cancel.right)
-        assertTrue(save.top < input.bottom && save.bottom > input.top)
     }
 
     @Test

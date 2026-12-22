@@ -152,6 +152,7 @@ class WorkoutRepositoryImpl(
             id = sessionExercise.id,
             exerciseId = exerciseId ?: 0L,
             name = sessionExercise.exerciseName,
+            machineName = machine?.name,
             position = sessionExercise.position,
             description = sessionExercise.description.orEmpty(),
             status = sessionExercise.status,

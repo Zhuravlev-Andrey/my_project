@@ -68,6 +68,7 @@ class WorkoutRepositoryImplTest {
         assertEquals("A", session!!.workoutName)
         assertEquals(1, session.exercises.size)
         assertEquals("Жим лёжа", session.exercises.first().name)
+        assertEquals("Жим", session.exercises.first().machineName)
         assertEquals(60, session.exercises.first().restSeconds)
     }
 

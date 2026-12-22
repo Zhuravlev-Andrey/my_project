@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,6 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.example.myapplication.R
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.program.WorkoutDetail
@@ -61,6 +63,7 @@ import com.example.myapplication.ui.components.AppTopBar
 import com.example.myapplication.ui.components.ConfirmDialog
 import com.example.myapplication.ui.components.IconAction
 import com.example.myapplication.ui.components.PrimaryButton
+import com.example.myapplication.ui.components.StartButton
 import com.example.myapplication.ui.components.TextAction
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -107,7 +110,8 @@ fun WorkoutListScreen(
         topBar = { AppTopBar(title = stringResource(R.string.nav_today)) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            val selected = uiState.selectedWorkout
+            val selectedId = uiState.selectedWorkoutId
+            val hasSelected = uiState.workouts.any { it.id == selectedId }
             when {
                 uiState.workouts.isEmpty() -> PrimaryButton(
                     onClick = { showCreateWorkout = true },
@@ -116,12 +120,32 @@ fun WorkoutListScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) { Text(stringResource(R.string.workout_create)) }
 
-                selected != null -> PrimaryButton(
-                    onClick = { onAddExercise(selected.id) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                ) { Text(stringResource(R.string.workout_add_exercise)) }
+                hasSelected -> {
+                    val openSessionForSelected =
+                        openSession?.takeIf { it.workoutId == selectedId }
+                    StartButton(
+                        onClick = if (openSessionForSelected != null) {
+                            onContinueSession
+                        } else {
+                            onStartWorkout
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .testTag("workout_start_button"),
+                    ) {
+                        Text(
+                            if (openSessionForSelected != null) {
+                                stringResource(
+                                    R.string.workout_continue_named,
+                                    openSessionForSelected.workoutName,
+                                )
+                            } else {
+                                stringResource(R.string.workout_start)
+                            },
+                        )
+                    }
+                }
             }
         },
     ) { innerPadding ->
@@ -154,27 +178,94 @@ fun WorkoutListScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        uiState.workouts.forEach { workout ->
-                            FilterChip(
-                                selected = workout.id == uiState.selectedWorkoutId,
-                                onClick = { onSelectWorkout(workout.id) },
-                                label = { Text(workout.name) },
-                                leadingIcon = if (workout.isCurrent) {
-                                    {
-                                        Icon(
-                                            painter = painterResource(
-                                                R.drawable.ic_fiber_manual_record,
-                                            ),
-                                            contentDescription = stringResource(
-                                                R.string.cd_current_workout,
-                                            ),
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                    }
-                                } else {
-                                    null
-                                },
-                            )
+                        uiState.workouts.forEachIndexed { index, workout ->
+                            key(workout.id) {
+                                val selected = workout.id == uiState.selectedWorkoutId
+                                val thresholdPx = with(LocalDensity.current) { 72.dp.toPx() }
+                                var dragOffset by remember(workout.id) { mutableStateOf(0f) }
+                                val moveLeftLabel = stringResource(
+                                    R.string.cd_move_workout_left,
+                                    workout.name,
+                                )
+                                val moveRightLabel = stringResource(
+                                    R.string.cd_move_workout_right,
+                                    workout.name,
+                                )
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { onSelectWorkout(workout.id) },
+                                    label = { Text(workout.name) },
+                                    leadingIcon = if (workout.isCurrent) {
+                                        {
+                                            Icon(
+                                                painter = painterResource(
+                                                    R.drawable.ic_fiber_manual_record,
+                                                ),
+                                                contentDescription = stringResource(
+                                                    R.string.cd_current_workout,
+                                                ),
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    trailingIcon = if (selected) {
+                                        {
+                                            Icon(
+                                                painter = painterResource(
+                                                    R.drawable.ic_drag_indicator,
+                                                ),
+                                                contentDescription = null,
+                                                modifier = Modifier
+                                                    .size(18.dp)
+                                                    .testTag("workout_drag_handle"),
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    modifier = Modifier
+                                        .graphicsLayer { translationX = dragOffset }
+                                        .semantics {
+                                            customActions = buildList {
+                                                if (index > 0) {
+                                                    add(
+                                                        CustomAccessibilityAction(moveLeftLabel) {
+                                                            onMoveWorkout(workout.id, -1)
+                                                            true
+                                                        },
+                                                    )
+                                                }
+                                                if (index < uiState.workouts.lastIndex) {
+                                                    add(
+                                                        CustomAccessibilityAction(moveRightLabel) {
+                                                            onMoveWorkout(workout.id, 1)
+                                                            true
+                                                        },
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        .pointerInput(workout.id) {
+                                            detectDragGesturesAfterLongPress(
+                                                onDrag = { change, dragAmount ->
+                                                    change.consume()
+                                                    dragOffset += dragAmount.x
+                                                    if (dragOffset > thresholdPx) {
+                                                        onMoveWorkout(workout.id, 1)
+                                                        dragOffset -= thresholdPx
+                                                    } else if (dragOffset < -thresholdPx) {
+                                                        onMoveWorkout(workout.id, -1)
+                                                        dragOffset += thresholdPx
+                                                    }
+                                                },
+                                                onDragEnd = { dragOffset = 0f },
+                                                onDragCancel = { dragOffset = 0f },
+                                            )
+                                        },
+                                )
+                            }
                         }
                         AddFab(
                             onClick = { showCreateWorkout = true },
@@ -229,30 +320,15 @@ fun WorkoutListScreen(
                             }
                         }
 
-                    val openSessionForSelected =
-                        openSession?.takeIf { it.workoutId == uiState.selectedWorkoutId }
-                    if (openSessionForSelected != null) {
-                        PrimaryButton(
-                            onClick = onContinueSession,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                stringResource(
-                                    R.string.workout_continue_named,
-                                    openSessionForSelected.workoutName,
-                                ),
-                            )
-                        }
-                    } else if (uiState.selectedWorkout != null) {
-                        PrimaryButton(
-                            onClick = onStartWorkout,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(stringResource(R.string.workout_start))
-                        }
-                    }
-
                     uiState.selectedWorkout?.let { detail ->
+                        PrimaryButton(
+                            onClick = { onAddExercise(detail.id) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("workout_add_exercise_button"),
+                        ) {
+                            Text(stringResource(R.string.workout_add_exercise))
+                        }
                         WorkoutExercises(
                             workout = detail,
                             onEditExercise = { exerciseId -> onEditExercise(detail.id, exerciseId) },
@@ -374,12 +450,15 @@ private fun WorkoutExercises(
             key(item.id) {
                 val thresholdPx = with(LocalDensity.current) { 72.dp.toPx() }
                 var dragOffset by remember(item.id) { mutableStateOf(0f) }
+                val dragging = dragOffset != 0f
                 val moveUpLabel = stringResource(R.string.cd_move_exercise_up, item.name)
                 val moveDownLabel = stringResource(R.string.cd_move_exercise_down, item.name)
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .zIndex(if (dragging) 1f else 0f)
                         .graphicsLayer { translationY = dragOffset }
+                        .testTag("exercise_card_${item.id}")
                         .semantics {
                             customActions = buildList {
                                 if (index > 0) {
@@ -424,6 +503,9 @@ private fun WorkoutExercises(
                                 item.id
                             }
                         },
+                    elevation = CardDefaults.cardElevation(
+                        defaultElevation = if (dragging) 8.dp else 0.dp,
+                    ),
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -434,10 +516,19 @@ private fun WorkoutExercises(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_drag_indicator),
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .testTag("exercise_drag_handle_${item.id}"),
+                            )
                             Text(
                                 text = "${index + 1}. ${item.name}",
                                 style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(start = 4.dp),
                             )
                             Box {
                                 IconAction(

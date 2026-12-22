@@ -1,6 +1,6 @@
 # Текущее состояние
 
-Обновлено: 2026-12-21.
+Обновлено: 2026-12-22.
 
 > Срез текущего этапа, фокуса, известных проблем и мониторинга. Карта методологии —
 > `docs/methodology.md`; реестр расхождений — `docs/state/conflicts.md`; история этапов и
@@ -19,20 +19,20 @@ Q-37…Q-41 — после MVP.
 
 ## Активные changes
 
-Активных changes нет.
+- `37-rounded-text-fields` — в работе (0/5 задач).
 
 Завершённые changes архивированы в `openspec/changes/archive/`; последние —
 `28-fix-session-lifecycle-and-ruleless-sets` (R-103), `29-machine-photo` (R-104),
 `30-fix-machine-form-creation-and-keyboard` (R-105), `31-finish-workout-confirmation` (R-106),
 `32-post-release-fixes` (R-107), `33-fix-release-r8-startup` (R-108),
-`34-fix-series-after-recommendation` (R-109) и `35-fix-machine-keyboard-and-save-navigation`
-(R-110). Детали, проверки и решения — в архиве и `docs/product/decisions.md`.
+`34-fix-series-after-recommendation` (R-109), `35-fix-machine-keyboard-and-save-navigation`
+(R-110) и `36-workout-screen-polish` (R-111…R-113). Детали, проверки и решения — в архиве и
+`docs/product/decisions.md`.
 
 ## Фокус
 
-- Архивированы changes `21-refine-session-and-forms` … `35-fix-machine-keyboard-and-save-navigation`
-  (R-95…R-110); детали, проверки и решения — в `openspec/changes/archive/` и
-  `docs/product/decisions.md`.
+- Changes `21-refine-session-and-forms` … `36-workout-screen-polish` (R-95…R-113)
+  архивированы; детали — в `openspec/changes/archive/` и `docs/product/decisions.md`.
 - Наблюдение за MVP-релизом 1.0/1.1.0 (`versionCode 1…4`, окно 2026-12-18…2026-12-21):
   фиксировать замечания и инциденты в разделе мониторинга; блокирующие дефекты закрывать
   hotfix-change-ом с повышенным `versionCode`; текущая сборка — `versionCode 7`, `versionName
@@ -118,74 +118,21 @@ Q-37…Q-41 — после MVP.
 
 ## Запуск и мониторинг (этап 9)
 
-- 2026-12-18 — MVP-релиз 1.0 выпущен: `app/build/outputs/apk/release/app-release.apk`
-  (`versionCode 1`, `versionName 1.0`), SHA-256
-  `3879f87631f86ee92d5d61b5b175fd0d9ccedc60f4dd399eaa509732ec3e2008`; проверен владельцем на
-  M2007J3SG (Android 12). Ответственный — владелец приложения.
-- 2026-12-18…2026-12-21 — окно наблюдения 24–72 часа. Замечания, инциденты и hotfix-change-и
-  записываются в этот раздел. На 2026-12-18 владелец подтвердил: замечаний нет.
-- 2026-12-20 — владелец сообщил о дефектах: пустая тренировка создаёт тупиковую сессию, её нельзя
-  завершить вручную, переключение на другую тренировку показывает «Продолжить» предыдущую,
-  удаление тренировки оставляет «Продолжить», подход без правила не сохраняется. Hotfix change
-  `28-fix-session-lifecycle-and-ruleless-sets` выполнен и архивирован (R-103, C-22, `versionCode 2`,
-  `versionName "1.0.1"`); JVM-, lint-, документационные проверки и 183 instrumented-теста на
-  эмуляторе API 37 — без падений, детали в `docs/state/testing-report.md`.
-- 2026-12-20 — `./gradlew assembleRelease` выполнен: подписанный
-  `app/build/outputs/apk/release/app-release.apk` (`versionCode 2`, `versionName "1.0.1"`),
-  SHA-256 `5c12a175ea95a851ab44fc0716b0e5117a973ede61d546edc76b8aabfb76d745`; передан владельцу,
-  ожидается проверка на реальном устройстве.
-- 2026-12-20 — владелец сообщил о дефектах формы тренажёра: клавиатура перекрывает ввод ступеней,
-  а «Создать тренажёр» после создания открывает редактирование ранее созданного. Hotfix change
-  `30-fix-machine-form-creation-and-keyboard` (R-105) выполнен и архивирован: IME-insets и
-  прокрутка активного поля, свежий ViewModel формы на каждое открытие (`machineFormToken`),
-  регрессионный тест; JVM-, lint-, документационные проверки и 184 instrumented-теста на
-  эмуляторе API 37 — без падений; `versionCode 3`, `versionName "1.0.2"`.
-- 2026-12-20 — change `29-machine-photo` (R-104) реализован, проверен и архивирован: JVM 191,
-  instrumented 203 на API 37 — 0 падений; ручная проверка камеры/галереи на реальном устройстве —
-  за владельцем.
-- 2026-12-20 — change `31-finish-workout-confirmation` (R-106) выполнен и архивирован: верхняя
-  кнопка «Завершить тренировку» без дублирования нижней, диалог подтверждения для всех кнопок
-  завершения сессии; JVM 191, instrumented 204 на API 37 — 0 падений.
-- 2026-12-20 — `./gradlew assembleRelease` выполнен: обновлённый подписанный
-  `app/build/outputs/apk/release/app-release.apk` (`versionCode 4`, `versionName "1.1.0"`),
-  SHA-256 `5ab8ad4643aaef276ae1d0168ef4301954ff5c4aa7a20e14e479796ed0dcb1a7`, включает changes
-  `29-machine-photo` и `31-finish-workout-confirmation`; готов для установки владельцем.
-- 2026-12-20 — владелец сообщил о 8 замечаниях после 1.1.0: автозаглавные буквы в полях ввода,
-  белые полосы над клавиатурой и нижним меню, кнопки создания и «Добавить упражнение» поверх
-  списков, выбор предыдущей тренировки после завершения сессии, лишние «Прошлые веса» в сессии,
-  отсутствие фото в списке тренажёров, плашка рекомендации вместо модального окна, обратный
-  порядок графика веса тела. Change `32-post-release-fixes` (R-107, ADR-041) выполнен и
-  архивирован: JVM 196, lint, документационные проверки и 208 instrumented-тестов на эмуляторе
-  API 37 — без падений; `versionCode 5`, `versionName "1.1.1"`, детали — в
-  `docs/state/testing-report.md` и `openspec/changes/archive/2026-12-20-32-post-release-fixes/`.
-- 2026-12-20 — `./gradlew assembleRelease` выполнен: обновлённый подписанный
-  `app/build/outputs/apk/release/app-release.apk` (`versionCode 5`, `versionName "1.1.1"`),
-  SHA-256 `14d1782b5eb0904587264d03e680a6fc62e2dd8b22d10022e003037473054f4e`; при проверке
-  владельцем не запустился (дефект ниже).
-- 2026-12-20 — release APK 1.1.1 не открывался на телефоне: на эмуляторе API 37 воспроизведено
-  падение `InitializationProvider` с `IllegalAccessError` из-за частичной R8
-  `packageScope`-оптимизации Kotlin collections. Hotfix change `33-fix-release-r8-startup` (R-108,
-  C-26) выполнен и архивирован: `packageScope` убран, release использует полную оптимизацию R8;
-  `versionCode 6`, `versionName "1.1.2"`; холодный запуск на эмуляторе API 37 — стартовый экран
-  открывается, `FATAL EXCEPTION` нет; JVM 196, 0 падений, документационные проверки — успех.
-- 2026-12-20 — `./gradlew assembleRelease` выполнен: подписанный
-  `app/build/outputs/apk/release/app-release.apk` (`versionCode 6`, `versionName "1.1.2"`),
-  SHA-256 `58603e6f427e24de83bfeeacf3a60f20c5433c6e90ec8bea29582ae323a7f941`; проверен холодным
-  запуском на эмуляторе API 37, готов для установки владельцем.
-
-- 2026-12-21 — владелец обнаружил, что тренировка применения рекомендации не входит в новую серию
-  успехов (№15 → №16 → №17). Hotfix change `34-fix-series-after-recommendation` (R-109, C-27) выполнен и архивирован:
-  граница серии — `session.startedAt` включительно; JVM 203, 0 падений, lint и документационные
-  проверки — успех.
-- 2026-12-21 — `./gradlew assembleRelease` выполнен: подписанный
-  `app/build/outputs/apk/release/app-release.apk` (`versionCode 7`, `versionName "1.1.3"`),
-  SHA-256 `f5a61fdf4c6fdecacbc15df837398ce0df66c80eb2dabbc5a5f23de2fcbb665c`; готов для установки
-  владельцем.
-- 2026-12-21 — владелец сообщил о дефектах после 1.1.3 (клавиатура перекрывает поле ступени,
-  формы по-разному ведут себя после «Сохранить»). Change `35-fix-machine-keyboard-and-save-navigation`
-  (R-110, C-28) выполнен: `imePadding` + `imeNestedScroll` без ручного requester, сохранение
-  возвращает на экран открытия (кроме первого сохранения тренажёра); JVM 205, instrumented 213
-  (API 37) — 0 падений; ручная проверка клавиатуры на устройстве — за владельцем.
+- 2026-12-18…2026-12-21 — MVP-релиз 1.0 проверен владельцем на M2007J3SG (Android 12), окно
+  наблюдения 24–72 часа; замечания и hotfix-change-и `28`…`35` (R-103…R-110,
+  `versionCode 2…7`, `versionName 1.0.1…1.1.3`) выполнены и архивированы; SHA-256 APK,
+  проверки и детали — в `openspec/changes/archive/` и `docs/product/decisions.md`.
+- 2026-12-21 — последняя собранная release-сборка: `versionCode 7`, `versionName "1.1.3"`,
+  SHA-256 `f5a61fdf4c6fdecacbc15df837398ce0df66c80eb2dabbc5a5f23de2fcbb665c`; change `35`
+  (R-110) выполнен: JVM 205, instrumented 213 на API 37 — 0 падений; ручная проверка
+  клавиатуры на устройстве — за владельцем.
+- 2026-12-21 — change `36-workout-screen-polish` (R-111…R-113) выполнен и архивирован
+  (`openspec/changes/archive/2026-12-22-36-workout-screen-polish/`): кнопка старта
+  `StartButton` 56 dp внизу «Тренировок» primary-стиля и primary-кнопка «Добавить упражнение» над списком, ручки
+  `drag_indicator` и перестановка карточек/чипов с TalkBack-действиями, компактный блок
+  максимума, сообщение о статусе после автоперехода, `Тренажёр: <название>` в карточке
+  упражнения; JVM 208, lint, документационные проверки и 224 instrumented-теста на API 37 —
+  0 падений; ручная проверка перетаскивания на устройстве — за владельцем.
 
 ## Следующие шаги
 
@@ -193,6 +140,7 @@ Q-37…Q-41 — после MVP.
    `app/build/outputs/apk/release/app-release.apk`) используется владельцем; 24–72 часа
    наблюдения — фиксировать замечания и инциденты в `docs/state/current.md`, критичные дефекты
    закрывать hotfix-change-ами с повышенным `versionCode`; после стабилизации закрыть этап.
+   При необходимости проверить на устройстве перетаскивание (change `36`).
    Публикация в Google Play, бета и Q-37…Q-41 — после MVP (R-90).
 2. При необходимости выполнить оставшиеся ручные проверки из известных проблем: API 24, живой
    TalkBack, замер прокрутки на реальном устройстве; при подтверждённой проблеме

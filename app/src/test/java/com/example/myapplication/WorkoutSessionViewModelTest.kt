@@ -19,11 +19,16 @@ import com.example.myapplication.domain.workout.SessionSetView
 import com.example.myapplication.domain.workout.SessionExerciseView
 import com.example.myapplication.domain.workout.WorkoutRepository
 import com.example.myapplication.domain.workout.WorkoutSession
+import com.example.myapplication.ui.workout.SessionStatusKind
+import com.example.myapplication.ui.workout.SessionStatusMessage
+import com.example.myapplication.ui.workout.WorkoutSessionEvent
 import com.example.myapplication.ui.workout.WorkoutSessionViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -242,6 +247,50 @@ class WorkoutSessionViewModelTest {
     }
 
     @Test
+    fun completeEmitsStatusMessageWhenMovingToNextExercise() = runTest {
+        repository.session = WorkoutSession(
+            id = 1,
+            workoutName = "A",
+            startedAt = 1000,
+            finishedAt = null,
+            localDate = "2026-12-11",
+            exercises = listOf(
+                exercise(id = 10, position = 1),
+                exercise(id = 11, position = 2, exerciseId = 6, name = "Тяга"),
+            ),
+        )
+        repository.onComplete = { exerciseId ->
+            repository.session = repository.session?.let { session ->
+                session.copy(
+                    exercises = session.exercises.map {
+                        if (it.id == exerciseId) {
+                            it.copy(status = ExerciseStatus.ABOVE)
+                        } else {
+                            it
+                        }
+                    },
+                )
+            }
+        }
+        val events = mutableListOf<WorkoutSessionEvent>()
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.events.collect { events += it }
+        }
+        advanceUntilIdle()
+
+        viewModel.completeExercise(10, "Описание")
+        advanceUntilIdle()
+
+        assertEquals(11L, viewModel.uiState.value.focusedExerciseId)
+        val message = events.filterIsInstance<WorkoutSessionEvent.StatusMessage>().single()
+        assertEquals(SessionStatusMessage("Жим лёжа", SessionStatusKind.ABOVE), message.message)
+    }
+
+    @Test
     fun skipMovesFocusToNextIncompleteExercise() = runTest {
         repository.session = WorkoutSession(
             id = 1,
@@ -273,6 +322,46 @@ class WorkoutSessionViewModelTest {
         advanceUntilIdle()
 
         assertEquals(11L, viewModel.uiState.value.focusedExerciseId)
+    }
+
+    @Test
+    fun skipEmitsStatusMessageWhenMovingToNextExercise() = runTest {
+        repository.session = WorkoutSession(
+            id = 1,
+            workoutName = "A",
+            startedAt = 1000,
+            finishedAt = null,
+            localDate = "2026-12-11",
+            exercises = listOf(
+                exercise(id = 10, position = 1),
+                exercise(id = 11, position = 2, exerciseId = 6, name = "Тяга"),
+            ),
+        )
+        repository.onSkip = { exerciseId ->
+            repository.session = repository.session?.let { session ->
+                session.copy(
+                    exercises = session.exercises.map {
+                        if (it.id == exerciseId) it.copy(skipped = true) else it
+                    },
+                )
+            }
+        }
+        val events = mutableListOf<WorkoutSessionEvent>()
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.events.collect { events += it }
+        }
+        advanceUntilIdle()
+
+        viewModel.skipExercise(10)
+        advanceUntilIdle()
+
+        assertEquals(11L, viewModel.uiState.value.focusedExerciseId)
+        val message = events.filterIsInstance<WorkoutSessionEvent.StatusMessage>().single()
+        assertEquals(SessionStatusMessage("Жим лёжа", SessionStatusKind.SKIPPED), message.message)
     }
 
     @Test
@@ -347,6 +436,40 @@ class WorkoutSessionViewModelTest {
         assertEquals(0, repository.finishCount)
         assertEquals(false, viewModel.pendingBodyWeight.value)
         assertEquals(10L, viewModel.uiState.value.focusedExerciseId)
+    }
+
+    @Test
+    fun completingLastExerciseDoesNotEmitTransitionMessage() = runTest {
+        repository.onComplete = { exerciseId ->
+            repository.session = repository.session?.let { session ->
+                session.copy(
+                    exercises = session.exercises.map {
+                        if (it.id == exerciseId) {
+                            it.copy(status = ExerciseStatus.NORMAL)
+                        } else {
+                            it
+                        }
+                    },
+                )
+            }
+        }
+        val events = mutableListOf<WorkoutSessionEvent>()
+        val viewModel = WorkoutSessionViewModel(
+            1, repository, exerciseRepository, historyRepository, progressionRepository,
+            machineRepository,
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.events.collect { events += it }
+        }
+        advanceUntilIdle()
+
+        viewModel.completeExercise(10, "Последнее")
+        advanceUntilIdle()
+
+        assertEquals(
+            emptyList<WorkoutSessionEvent.StatusMessage>(),
+            events.filterIsInstance<WorkoutSessionEvent.StatusMessage>(),
+        )
     }
 
     @Test
@@ -500,6 +623,7 @@ class WorkoutSessionViewModelTest {
         id = id,
         exerciseId = exerciseId,
         name = name,
+        machineName = "Тренажёр",
         position = position,
         description = "",
         status = null,

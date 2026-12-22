@@ -1,7 +1,7 @@
 # Тексты интерфейса
 
 Состояние: этап 3, утверждено владельцем 2026-12-07 (R-61), уточнено 2026-12-20 (R-72…R-81,
-R-94, R-95, R-97, R-98, R-100, R-101, R-102). Фактические ключи и формулировки перенесены в
+R-94, R-95, R-97, R-98, R-100, R-101, R-102) и 2026-12-21 (R-111). Фактические ключи и формулировки перенесены в
 `app/src/main/res/values/strings.xml`; здесь — правила и справочник строк.
 
 ## Общие правила
@@ -42,6 +42,8 @@ R-94, R-95, R-97, R-98, R-100, R-101, R-102). Фактические ключи 
 | `cd_exercise_menu` | Меню упражнения %1$s |
 | `cd_move_exercise_up` | Переместить «%1$s» выше |
 | `cd_move_exercise_down` | Переместить «%1$s» ниже |
+| `cd_move_workout_left` | Переместить «%1$s» левее |
+| `cd_move_workout_right` | Переместить «%1$s» правее |
 | `cd_set_menu` | Меню подхода %1$d |
 | `cd_current_workout` | Текущая тренировка |
 | `cd_status` | Статус: %1$s |
@@ -119,7 +121,7 @@ R-94, R-95, R-97, R-98, R-100, R-101, R-102). Фактические ключи 
 | `action_skip` | Пропустить |
 | `action_later` | Позже |
 | `action_rename` | Переименовать |
-| `action_change_max_weight` | Изменить максимальный вес |
+| `action_change` | Изменить |
 | `action_edit_or_update` | Изменить/Обновить |
 | `action_delete_workout` | Удалить тренировку |
 | `label_name` | Название |
@@ -249,7 +251,9 @@ R-94, R-95, R-97, R-98, R-100, R-101, R-102). Фактические ключи 
 |---|---|
 | `session_exercise_counter` | Упражнение %1$d из %2$d |
 | `session_base_weight_hint` | У тренажёра базовый вес %1$s кг; в расчёте веса не участвует |
-| `session_max_weight_label` | Максимальный вес, кг |
+| `session_max_weight_label` | Макс. вес, кг |
+| `session_max_weight_value` | Максимальный вес: %1$s кг |
+| `session_status_message` | %1$s: статус — %2$s |
 | `session_rest_banner` | Отдых: %1$d с |
 | `session_rest_title` | Отдых |
 | `session_rest_seconds` | %1$d с |

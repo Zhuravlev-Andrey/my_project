@@ -131,7 +131,13 @@ class FontScale200Test {
         composeRule.onNodeWithText("Начать тренировку").assertIsDisplayed().performClick()
         composeRule.waitForText("Упражнение 1 из 1")
         composeRule.onNodeWithText("Жим лёжа").assertIsDisplayed()
+        composeRule.onNodeWithText("Макс. вес, кг").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("exercise_max_input").performScrollTo().assertIsDisplayed()
+        val input = composeRule.onNodeWithTag("exercise_max_input")
+            .fetchSemanticsNode().boundsInRoot
+        val save = composeRule.onNodeWithTag("exercise_max_save")
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(save.top >= input.bottom)
         composeRule.onNodeWithText("Пропустить упражнение").performScrollTo().assertIsDisplayed()
     }
 

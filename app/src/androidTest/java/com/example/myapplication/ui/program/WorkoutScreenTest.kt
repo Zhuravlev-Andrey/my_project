@@ -1,17 +1,23 @@
 package com.example.myapplication.ui.program
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.history.HistorySet
@@ -27,6 +33,7 @@ import org.junit.Rule
 import org.junit.Test
 import kotlin.math.abs
 
+@OptIn(ExperimentalTestApi::class)
 class WorkoutListScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -37,6 +44,8 @@ class WorkoutListScreenTest {
         onEditExercise: (Long, Long) -> Unit = { _, _ -> },
         onRemoveExercise: (Long) -> Unit = {},
         onDeleteWorkout: (Long) -> Unit = {},
+        onMoveWorkout: (Long, Int) -> Unit = { _, _ -> },
+        onMoveExercise: (Long, Int) -> Unit = { _, _ -> },
     ) {
         composeRule.setContent {
             MyApplicationTheme {
@@ -52,17 +61,44 @@ class WorkoutListScreenTest {
                     onCreateWorkout = {},
                     onRenameWorkout = { _, _ -> },
                     onDeleteWorkout = onDeleteWorkout,
-                    onMoveWorkout = { _, _ -> },
+                    onMoveWorkout = onMoveWorkout,
                     onSetCurrentWorkout = {},
                     onAddExercise = {},
                     onEditExercise = onEditExercise,
                     onRemoveExercise = onRemoveExercise,
-                    onMoveExercise = { _, _ -> },
+                    onMoveExercise = onMoveExercise,
                     exerciseHistory = uiState.exerciseHistory,
                 )
             }
         }
     }
+
+    private fun twoWorkoutsState() = WorkoutListUiState(
+        workouts = listOf(
+            WorkoutSummary(
+                id = 10,
+                name = "A",
+                position = 1,
+                exerciseCount = 1,
+                isCurrent = true,
+            ),
+            WorkoutSummary(
+                id = 20,
+                name = "B",
+                position = 2,
+                exerciseCount = 1,
+                isCurrent = false,
+            ),
+        ),
+        selectedWorkoutId = 10,
+        selectedWorkout = WorkoutDetail(
+            id = 10,
+            name = "A",
+            position = 1,
+            isCurrent = true,
+            exercises = emptyList(),
+        ),
+    )
 
     @Test
     fun emptyStateShowsRewrittenHintCentered() {
@@ -222,6 +258,98 @@ class WorkoutListScreenTest {
 
         composeRule.onNodeWithText("Продолжить «A»").assertIsDisplayed()
         composeRule.onNodeWithText("Начать тренировку").assertDoesNotExist()
+    }
+
+    @Test
+    fun selectedWorkoutShowsStartButtonInBottomAndAddAboveExercises() {
+        setContent(
+            uiState = WorkoutListUiState(
+                workouts = listOf(
+                    WorkoutSummary(
+                        id = 10,
+                        name = "A",
+                        position = 1,
+                        exerciseCount = 1,
+                        isCurrent = true,
+                    ),
+                ),
+                selectedWorkoutId = 10,
+                selectedWorkout = WorkoutDetail(
+                    id = 10,
+                    name = "A",
+                    position = 1,
+                    isCurrent = true,
+                    exercises = listOf(
+                        WorkoutExerciseItem(
+                            id = 5,
+                            exerciseId = 2,
+                            name = "Жим лёжа",
+                            position = 1,
+                            progressionRuleName = "Базовое",
+                            machineName = "Жим Смита",
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        val start = composeRule.onNodeWithTag("workout_start_button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(56.dp)
+            .fetchSemanticsNode().boundsInRoot
+        val add = composeRule.onNodeWithTag("workout_add_exercise_button")
+            .assertIsDisplayed()
+            .fetchSemanticsNode().boundsInRoot
+        val exercise = composeRule.onNodeWithText("1. Жим лёжа")
+            .assertIsDisplayed()
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(add.bottom <= exercise.top)
+        assertTrue(exercise.bottom <= start.top)
+    }
+
+    @Test
+    fun selectedChipShowsDragHandle() {
+        setContent(twoWorkoutsState())
+
+        composeRule.onNodeWithTag("workout_drag_handle", useUnmergedTree = true)
+            .assertIsDisplayed()
+        composeRule.onAllNodesWithTag("workout_drag_handle", useUnmergedTree = true)
+            .assertCountEquals(1)
+    }
+
+    @Test
+    fun chipsTalkBackActionsMoveWorkout() {
+        val moves = mutableListOf<Pair<Long, Int>>()
+        setContent(
+            uiState = twoWorkoutsState(),
+            onMoveWorkout = { id, offset -> moves += id to offset },
+        )
+
+        composeRule.onNode(hasText("B") and hasClickAction())
+            .performCustomAccessibilityActionWithLabel("Переместить «B» левее")
+        composeRule.onNode(hasText("A") and hasClickAction())
+            .performCustomAccessibilityActionWithLabel("Переместить «A» правее")
+
+        assertEquals(listOf(20L to -1, 10L to 1), moves)
+    }
+
+    @Test
+    fun longPressDragMovesChipHorizontally() {
+        val moves = mutableListOf<Pair<Long, Int>>()
+        setContent(
+            uiState = twoWorkoutsState(),
+            onMoveWorkout = { id, offset -> moves += id to offset },
+        )
+
+        composeRule.onNode(hasText("B") and hasClickAction()).performTouchInput {
+            down(center)
+            advanceEventTime(1_000)
+            moveBy(Offset(-20f, 0f))
+            moveBy(Offset(-(72.dp.toPx() + 20f), 0f))
+            up()
+        }
+
+        assertEquals(listOf(20L to -1), moves)
     }
 
     @Test
@@ -472,6 +600,151 @@ class WorkoutListScreenTest {
         composeRule.onNodeWithText("Правило прогрессии: Базовое").assertDoesNotExist()
         composeRule.onNodeWithText("Тренажёр: Жим Смита").assertDoesNotExist()
         composeRule.onNodeWithText("Добавить упражнение").assertIsDisplayed()
+    }
+
+    @Test
+    fun exerciseCardsShowDragHandleAndNoHint() {
+        setContent(
+            uiState = WorkoutListUiState(
+                workouts = listOf(
+                    WorkoutSummary(
+                        id = 10,
+                        name = "A",
+                        position = 1,
+                        exerciseCount = 2,
+                        isCurrent = true,
+                    ),
+                ),
+                selectedWorkoutId = 10,
+                selectedWorkout = WorkoutDetail(
+                    id = 10,
+                    name = "A",
+                    position = 1,
+                    isCurrent = true,
+                    exercises = listOf(
+                        WorkoutExerciseItem(
+                            id = 5,
+                            exerciseId = 2,
+                            name = "Жим лёжа",
+                            position = 1,
+                            progressionRuleName = null,
+                        ),
+                        WorkoutExerciseItem(
+                            id = 6,
+                            exerciseId = 3,
+                            name = "Тяга",
+                            position = 2,
+                            progressionRuleName = null,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        composeRule.onNodeWithTag("exercise_drag_handle_5", useUnmergedTree = true)
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag("exercise_drag_handle_6", useUnmergedTree = true)
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Удерживайте", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun exerciseTalkBackActionsMoveExercise() {
+        val moves = mutableListOf<Pair<Long, Int>>()
+        setContent(
+            uiState = WorkoutListUiState(
+                workouts = listOf(
+                    WorkoutSummary(
+                        id = 10,
+                        name = "A",
+                        position = 1,
+                        exerciseCount = 2,
+                        isCurrent = true,
+                    ),
+                ),
+                selectedWorkoutId = 10,
+                selectedWorkout = WorkoutDetail(
+                    id = 10,
+                    name = "A",
+                    position = 1,
+                    isCurrent = true,
+                    exercises = listOf(
+                        WorkoutExerciseItem(
+                            id = 5,
+                            exerciseId = 2,
+                            name = "Жим лёжа",
+                            position = 1,
+                            progressionRuleName = null,
+                        ),
+                        WorkoutExerciseItem(
+                            id = 6,
+                            exerciseId = 3,
+                            name = "Тяга",
+                            position = 2,
+                            progressionRuleName = null,
+                        ),
+                    ),
+                ),
+            ),
+            onMoveExercise = { id, offset -> moves += id to offset },
+        )
+
+        composeRule.onNodeWithTag("exercise_card_6")
+            .performCustomAccessibilityActionWithLabel("Переместить «Тяга» выше")
+
+        assertEquals(listOf(6L to -1), moves)
+    }
+
+    @Test
+    fun longPressDragMovesExerciseCard() {
+        val moves = mutableListOf<Pair<Long, Int>>()
+        setContent(
+            uiState = WorkoutListUiState(
+                workouts = listOf(
+                    WorkoutSummary(
+                        id = 10,
+                        name = "A",
+                        position = 1,
+                        exerciseCount = 2,
+                        isCurrent = true,
+                    ),
+                ),
+                selectedWorkoutId = 10,
+                selectedWorkout = WorkoutDetail(
+                    id = 10,
+                    name = "A",
+                    position = 1,
+                    isCurrent = true,
+                    exercises = listOf(
+                        WorkoutExerciseItem(
+                            id = 5,
+                            exerciseId = 2,
+                            name = "Жим лёжа",
+                            position = 1,
+                            progressionRuleName = null,
+                        ),
+                        WorkoutExerciseItem(
+                            id = 6,
+                            exerciseId = 3,
+                            name = "Тяга",
+                            position = 2,
+                            progressionRuleName = null,
+                        ),
+                    ),
+                ),
+            ),
+            onMoveExercise = { id, offset -> moves += id to offset },
+        )
+
+        composeRule.onNodeWithTag("exercise_card_6").performTouchInput {
+            down(center)
+            advanceEventTime(1_000)
+            moveBy(Offset(0f, -20f))
+            moveBy(Offset(0f, -(72.dp.toPx() + 20f)))
+            up()
+        }
+
+        assertEquals(listOf(6L to -1), moves)
     }
 }
 

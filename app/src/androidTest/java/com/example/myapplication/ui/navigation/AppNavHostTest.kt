@@ -379,21 +379,24 @@ class AppNavHostTest {
         composeRule.waitForText("Начать тренировку")
         composeRule.onNodeWithText("Начать тренировку").performClick()
         composeRule.waitForText("Упражнение 1 из 1")
-        composeRule.onNodeWithText("Добавить упражнение").performClick()
-        composeRule.waitForText("Тренажёр: Тренажёр")
+        composeRule.onNodeWithText("Добавить упражнение").performScrollTo().performClick()
+        composeRule.waitForTag("session_exercise_picker_sheet")
+        composeRule.waitForTag("exercise_picker_row_${seeded.exerciseId}")
 
         composeRule.onNodeWithTag("exercise_picker_row_${seeded.exerciseId}").performClick()
         composeRule.waitForText("Упражнение")
         composeRule.onNodeWithContentDescription("Назад").performClick()
-        composeRule.waitForText("Тренажёр: Тренажёр")
+        composeRule.waitForTag("session_exercise_picker_sheet")
+        composeRule.waitForTag("exercise_picker_row_${seeded.exerciseId}")
 
         composeRule.onNodeWithTag("exercise_picker_row_${seeded.exerciseId}").performClick()
         composeRule.waitForText("Жим лёжа")
         composeRule.onNodeWithText("Сохранить").performClick()
-        composeRule.waitForText("Тренажёр: Тренажёр")
+        composeRule.waitForTag("session_exercise_picker_sheet")
+        composeRule.waitForTag("exercise_picker_row_${seeded.exerciseId}")
 
         composeRule.onNodeWithContentDescription("Добавить упражнение «Тяга»").performClick()
-        composeRule.waitForNoText("Тренажёр: Тренажёр")
         composeRule.waitForText("Упражнение 2 из 2")
+        composeRule.onNodeWithTag("session_exercise_picker_sheet").assertDoesNotExist()
     }
 }

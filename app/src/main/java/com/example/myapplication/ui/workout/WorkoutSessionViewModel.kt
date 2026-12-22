@@ -9,6 +9,7 @@ import com.example.myapplication.domain.catalog.ExerciseRepository
 import com.example.myapplication.domain.catalog.MachineRepository
 import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.history.HistoryRepository
+import com.example.myapplication.domain.model.ExerciseStatus
 import com.example.myapplication.domain.progression.ProgressionRepository
 import com.example.myapplication.domain.progression.WeightRecommendation
 import com.example.myapplication.domain.workout.RuleRowView
@@ -30,8 +31,22 @@ data class WorkoutSessionUiState(
     val machinePhotos: Map<Long, ByteArray> = emptyMap(),
 )
 
+enum class SessionStatusKind {
+    BELOW,
+    NORMAL,
+    ABOVE,
+    SKIPPED,
+    COMPLETED,
+}
+
+data class SessionStatusMessage(
+    val exerciseName: String,
+    val kind: SessionStatusKind,
+)
+
 sealed interface WorkoutSessionEvent {
     data object Finished : WorkoutSessionEvent
+    data class StatusMessage(val message: SessionStatusMessage) : WorkoutSessionEvent
 }
 
 class WorkoutSessionViewModel(
@@ -260,11 +275,30 @@ class WorkoutSessionViewModel(
 
     private suspend fun reloadAfterExerciseAction(exerciseId: Long) {
         val session = workoutRepository.loadSession(sessionId)
+        val actionExercise = session?.exercises?.firstOrNull { it.id == exerciseId }
+        val hasNext = session != null &&
+            session.exercises.any { it.id != exerciseId && !it.isCompleted }
         if (session != null && session.exercises.all { it.isCompleted }) {
             reload(focusOnId = exerciseId)
         } else {
             reload(focusAfterId = exerciseId)
         }
+        if (hasNext && actionExercise != null) {
+            _events.send(WorkoutSessionEvent.StatusMessage(actionExercise.toStatusMessage()))
+        }
+    }
+
+    private fun com.example.myapplication.domain.workout.SessionExerciseView.toStatusMessage():
+        SessionStatusMessage {
+        val effectiveStatus = status ?: computedStatus
+        val kind = when {
+            skipped -> SessionStatusKind.SKIPPED
+            effectiveStatus == ExerciseStatus.BELOW -> SessionStatusKind.BELOW
+            effectiveStatus == ExerciseStatus.NORMAL -> SessionStatusKind.NORMAL
+            effectiveStatus == ExerciseStatus.ABOVE -> SessionStatusKind.ABOVE
+            else -> SessionStatusKind.COMPLETED
+        }
+        return SessionStatusMessage(exerciseName = name, kind = kind)
     }
 
     fun finishSession() {

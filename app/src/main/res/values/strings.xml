@@ -21,6 +21,8 @@
     <string name="cd_exercise_menu">Меню упражнения %1$s</string>
     <string name="cd_move_exercise_up">Переместить «%1$s» выше</string>
     <string name="cd_move_exercise_down">Переместить «%1$s» ниже</string>
+    <string name="cd_move_workout_left">Переместить «%1$s» левее</string>
+    <string name="cd_move_workout_right">Переместить «%1$s» правее</string>
     <string name="cd_set_menu">Меню подхода %1$d</string>
     <string name="cd_current_workout">Текущая тренировка</string>
     <string name="cd_status">Статус: %1$s</string>
@@ -96,7 +98,7 @@
     <string name="action_skip">Пропустить</string>
     <string name="action_later">Позже</string>
     <string name="action_rename">Переименовать</string>
-    <string name="action_change_max_weight">Изменить максимальный вес</string>
+    <string name="action_change">Изменить</string>
     <string name="action_edit_or_update">Изменить/Обновить</string>
     <string name="action_delete_workout">Удалить тренировку</string>
     <string name="label_name">Название</string>
@@ -208,7 +210,9 @@
     <!-- Тренировка (сессия) -->
     <string name="session_exercise_counter">Упражнение %1$d из %2$d</string>
     <string name="session_base_weight_hint">У тренажёра базовый вес %1$s кг; в расчёте веса не участвует</string>
-    <string name="session_max_weight_label">Максимальный вес, кг</string>
+    <string name="session_max_weight_label">Макс. вес, кг</string>
+    <string name="session_max_weight_value">Максимальный вес: %1$s кг</string>
+    <string name="session_status_message">%1$s: статус — %2$s</string>
     <string name="session_rest_banner">Отдых: %1$d с</string>
     <string name="session_rest_title">Отдых</string>
     <string name="session_rest_seconds">%1$d с</string>

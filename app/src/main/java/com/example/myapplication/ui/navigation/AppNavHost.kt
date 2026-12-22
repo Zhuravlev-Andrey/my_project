@@ -97,6 +97,7 @@ import com.example.myapplication.ui.program.WorkoutListScreen
 import com.example.myapplication.ui.program.WorkoutListViewModel
 import com.example.myapplication.ui.program.exercisePickerViewModelFactory
 import com.example.myapplication.ui.program.workoutListViewModelFactory
+import com.example.myapplication.ui.workout.SessionStatusMessage
 import com.example.myapplication.ui.workout.WorkoutSessionEvent
 import com.example.myapplication.ui.workout.WorkoutSessionScreen
 import com.example.myapplication.ui.workout.WorkoutSessionViewModel
@@ -553,10 +554,14 @@ private fun WorkoutSessionRoute(
     val pendingBodyWeight by viewModel.pendingBodyWeight.collectAsStateWithLifecycle()
     val exerciseHistory by viewModel.exerciseHistory.collectAsStateWithLifecycle()
     val recommendations by viewModel.recommendations.collectAsStateWithLifecycle()
+    var statusMessage by remember { mutableStateOf<SessionStatusMessage?>(null) }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
-            if (event is WorkoutSessionEvent.Finished) onFinished()
+            when (event) {
+                WorkoutSessionEvent.Finished -> onFinished()
+                is WorkoutSessionEvent.StatusMessage -> statusMessage = event.message
+            }
         }
     }
 
@@ -569,6 +574,8 @@ private fun WorkoutSessionRoute(
         pendingBodyWeight = pendingBodyWeight,
         exerciseHistory = exerciseHistory,
         recommendations = recommendations,
+        statusMessage = statusMessage,
+        onStatusMessageShown = { statusMessage = null },
         onMessageShown = viewModel::clearMessage,
         onSaveSet = viewModel::saveSet,
         onSaveMax = { exercise, maxWeightKg ->

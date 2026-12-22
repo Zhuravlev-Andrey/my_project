@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -57,7 +58,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.layout.ContentScale
@@ -108,6 +108,8 @@ fun WorkoutSessionScreen(
     pendingBodyWeight: Boolean,
     exerciseHistory: Map<Long, List<ExerciseHistoryEntry>> = emptyMap(),
     recommendations: Map<Long, WeightRecommendation> = emptyMap(),
+    statusMessage: SessionStatusMessage? = null,
+    onStatusMessageShown: () -> Unit = {},
     onMessageShown: () -> Unit,
     onSaveSet: (SessionExerciseView, RuleRowView, Double, Int, Long?) -> Unit,
     onSaveMax: (SessionExerciseView, Double) -> Unit,
@@ -137,6 +139,26 @@ fun WorkoutSessionScreen(
         if (message != null) {
             snackbarHostState.showSnackbar(message)
             onMessageShown()
+        }
+    }
+
+    val statusMessageText = statusMessage?.let { current ->
+        val statusLabel = when (current.kind) {
+            SessionStatusKind.BELOW -> stringResource(R.string.status_below)
+            SessionStatusKind.NORMAL -> stringResource(R.string.status_normal)
+            SessionStatusKind.ABOVE -> stringResource(R.string.status_above)
+            SessionStatusKind.SKIPPED -> stringResource(R.string.status_skipped)
+            SessionStatusKind.COMPLETED -> stringResource(R.string.status_completed)
+        }
+        stringResource(R.string.session_status_message, current.exerciseName, statusLabel)
+    }
+    LaunchedEffect(statusMessage) {
+        if (statusMessageText != null) {
+            snackbarHostState.showSnackbar(
+                message = statusMessageText,
+                duration = SnackbarDuration.Short,
+            )
+            onStatusMessageShown()
         }
     }
 
@@ -403,7 +425,10 @@ private fun MaxWeightActions(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (hasMax) {
-            TextAction(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) }
+            TextAction(
+                onClick = onCancel,
+                modifier = Modifier.testTag("exercise_max_cancel"),
+            ) { Text(stringResource(R.string.action_cancel)) }
         }
         PrimaryButton(
             onClick = onSave,
@@ -551,11 +576,22 @@ private fun ExerciseCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    exercise.name,
-                    style = MaterialTheme.typography.titleMedium,
+                Column(
                     modifier = Modifier.weight(1f),
-                )
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        exercise.name,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    exercise.machineName?.takeIf { it.isNotBlank() }?.let { machineName ->
+                        Text(
+                            stringResource(R.string.exercise_machine_label, machineName),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("exercise_machine_name"),
+                        )
+                    }
+                }
                 if (machinePhoto != null) {
                     val thumbnail = rememberMachinePhotoBitmap(machinePhoto, 144)
                     val thumbnailDescription = stringResource(
@@ -605,14 +641,12 @@ private fun ExerciseCard(
                 )
             }
             if (!locked) {
-                val hasMax = exercise.maxWeightKg != null
-                if (!hasMax || editingMax) {
-                    val fontScale = LocalDensity.current.fontScale
-                    val wrapButtons = fontScale >= 1.5f
+                val maxWeight = exercise.maxWeightKg
+                if (maxWeight == null || editingMax) {
                     val onCancelMax = {
                         editingMax = false
                         maxError = null
-                        maxInput = exercise.maxWeightKg?.let { formatWeight(it) } ?: ""
+                        maxInput = maxWeight?.let { formatWeight(it) } ?: ""
                     }
                     val onSaveMaxClick = {
                         val value = parseDecimalInput(maxInput)
@@ -634,61 +668,32 @@ private fun ExerciseCard(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        if (wrapButtons) {
-                            OutlinedTextField(
-                                value = maxInput,
-                                onValueChange = {
-                                    maxInput = it
-                                    maxError = null
-                                },
-                                label = { Text(stringResource(R.string.session_max_weight_label)) },
-                                keyboardOptions = KeyboardOptions(
-                                    keyboardType = KeyboardType.Decimal,
-                                ),
-                                singleLine = true,
-                                enabled = !locked,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("exercise_max_input"),
+                        OutlinedTextField(
+                            value = maxInput,
+                            onValueChange = {
+                                maxInput = it
+                                maxError = null
+                            },
+                            label = { Text(stringResource(R.string.session_max_weight_label)) },
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Decimal,
+                            ),
+                            singleLine = true,
+                            enabled = !locked,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("exercise_max_input"),
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            MaxWeightActions(
+                                hasMax = maxWeight != null,
+                                onCancel = onCancelMax,
+                                onSave = onSaveMaxClick,
                             )
-                            Box(
-                                modifier = Modifier.fillMaxWidth(),
-                                contentAlignment = Alignment.CenterEnd,
-                            ) {
-                                MaxWeightActions(
-                                    hasMax = hasMax,
-                                    onCancel = onCancelMax,
-                                    onSave = onSaveMaxClick,
-                                )
-                            }
-                        } else {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                OutlinedTextField(
-                                    value = maxInput,
-                                    onValueChange = {
-                                        maxInput = it
-                                        maxError = null
-                                    },
-                                    label = { Text(stringResource(R.string.session_max_weight_label)) },
-                                    keyboardOptions = KeyboardOptions(
-                                        keyboardType = KeyboardType.Decimal,
-                                    ),
-                                    singleLine = true,
-                                    enabled = !locked,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("exercise_max_input"),
-                                )
-                                MaxWeightActions(
-                                    hasMax = hasMax,
-                                    onCancel = onCancelMax,
-                                    onSave = onSaveMaxClick,
-                                )
-                            }
                         }
                         maxError?.let { error ->
                             Text(
@@ -699,13 +704,32 @@ private fun ExerciseCard(
                         }
                     }
                 } else {
-                    SecondaryButton(
-                        onClick = {
-                            maxInput = exercise.maxWeightKg?.let { formatWeight(it) } ?: ""
-                            maxError = null
-                            editingMax = true
-                        },
-                    ) { Text(stringResource(R.string.action_change_max_weight)) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.session_max_weight_value,
+                                formatWeight(maxWeight),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFeatureSettings = "tnum",
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("exercise_max_value"),
+                        )
+                        TextAction(
+                            onClick = {
+                                maxInput = formatWeight(maxWeight)
+                                maxError = null
+                                editingMax = true
+                            },
+                            modifier = Modifier.testTag("exercise_max_change"),
+                        ) { Text(stringResource(R.string.action_change)) }
+                    }
                 }
             }
             rows.forEach { row ->
@@ -1242,6 +1266,7 @@ private fun ExerciseCardPreview() {
                     id = 1,
                     exerciseId = 1,
                     name = "Exercise",
+                    machineName = "Smith Press",
                     position = 1,
                     description = "",
                     status = null,

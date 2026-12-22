@@ -42,6 +42,22 @@ fun PrimaryButton(
 }
 
 @Composable
+fun StartButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 56.dp),
+        enabled = enabled,
+        shape = MaterialTheme.shapes.medium,
+        content = content,
+    )
+}
+
+@Composable
 fun SecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -149,6 +165,7 @@ private fun ButtonsPreview() {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             PrimaryButton(onClick = {}) { Text(stringResource(R.string.workout_start)) }
+            StartButton(onClick = {}) { Text(stringResource(R.string.workout_start)) }
             SecondaryButton(onClick = {}) { Text(stringResource(R.string.workout_add_exercise)) }
             TextAction(onClick = {}) { Text(stringResource(R.string.action_cancel)) }
             DestructiveButton(onClick = {}) { Text(stringResource(R.string.action_delete)) }

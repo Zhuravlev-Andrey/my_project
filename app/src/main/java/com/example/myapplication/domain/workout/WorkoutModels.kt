@@ -34,6 +34,7 @@ data class SessionExerciseView(
     val id: Long,
     val exerciseId: Long,
     val name: String,
+    val machineName: String? = null,
     val position: Int,
     val description: String,
     val status: ExerciseStatus?,
