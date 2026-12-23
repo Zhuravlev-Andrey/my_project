@@ -52,6 +52,11 @@ Android-приложение «Треня» — офлайн-конструкт�
 - Пользовательские строки Compose — только в `strings.xml`/`plurals` через `stringResource`/`pluralStringResource`; проверка — `python3 scripts/check_ui_strings.py`.
 - Не коммитить `local.properties`, `.gradle/`, `build/`, ключи; коммит — только по отдельной
   команде.
+- После каждого изменения кода или ресурсов обновлять сборки (`./gradlew assembleDebug
+  assembleRelease`, при подключённом устройстве/эмуляторе — `./gradlew installDebug`), чтобы
+  владелец сразу проверял изменение вручную; в ответе сообщать, что сборки обновлены, и пути к
+  APK (`app/build/outputs/apk/debug/app-debug.apk` и
+  `app/build/outputs/apk/release/app-release.apk`).
 
 ## Порядок чтения
 

@@ -25,8 +25,10 @@ Q-37…Q-41 — после MVP.
 `28-fix-session-lifecycle-and-ruleless-sets` (R-103), `29-machine-photo` (R-104),
 `30-fix-machine-form-creation-and-keyboard` (R-105), `31-finish-workout-confirmation` (R-106),
 `32-post-release-fixes` (R-107), `33-fix-release-r8-startup` (R-108),
-`34-fix-series-after-recommendation` (R-109), `35-fix-machine-keyboard-and-save-navigation`
-(R-110), `36-workout-screen-polish` (R-111…R-113) и `37-rounded-text-fields` (R-114).
+`34-fix-series-after-recommendation` (R-109), `35-fix-machine-keyboard-and-save-navigation` (R-110), `36-workout-screen-polish` (R-111…R-113),
+`37-rounded-text-fields` (R-114), `38-unified-keyboard-visibility` (R-115),
+`39-fix-ime-padding-consumption` (R-116), `40-ime-clearance-and-release` (R-117) и
+`41-ime-compact-clearance` (R-118).
 Детали, проверки и решения — в архиве и `docs/product/decisions.md`.
 
 ## Фокус
@@ -35,11 +37,11 @@ Q-37…Q-41 — после MVP.
   архивированы; детали — в `openspec/changes/archive/` и `docs/product/decisions.md`.
 - Наблюдение за MVP-релизом 1.0/1.1.0 (`versionCode 1…4`, окно 2026-12-18…2026-12-21):
   фиксировать замечания и инциденты в разделе мониторинга; блокирующие дефекты закрывать
-  hotfix-change-ом с повышенным `versionCode`; текущая сборка — `versionCode 7`, `versionName
-  "1.1.3"` (hotfix `34`).
+  hotfix-change-ом с повышенным `versionCode`; текущая сборка — `versionCode 9`, `versionName
+  "1.1.5"` (hotfix `41`).
 - По необходимости выполнить оставшиеся ручные проверки из известных проблем (API 24, живой
-  TalkBack, замер прокрутки на реальном устройстве, ввод ступеней при открытой клавиатуре); при
-  подтверждённой проблеме производительности — отдельный change по baseline profile.
+  TalkBack, замер прокрутки на реальном устройстве, ввод в формах при открытой клавиатуре);
+  при подтверждённой проблеме производительности — отдельный change по baseline profile.
 - Публикация в Google Play, Play-бета и Q-37…Q-41 — после MVP (R-90).
 
 ## Что есть в проекте
@@ -113,6 +115,10 @@ Q-37…Q-41 — после MVP.
   на реальном устройстве; baseline profile отложен (требует отдельного benchmark-модуля и
   пересмотра ADR-007, подтверждённой проблемы холодного старта нет).
 - Известные проблемы и матрица ручной проверки подробно — `docs/state/testing-report.md`.
+- `38-unified-keyboard-visibility` … `41-ime-compact-clearance`: реальные IME-insets в
+  Compose-harness не эмулируются; `ImeFieldGroupTest` проверяет прокрутку группы поля, на
+  эмуляторе API 37 с Gboard поле «Новая ступень, кг» видно с зазором 42 px (~16 dp) над IME;
+  ручная проверка на устройстве владельца — за владельцем (R-115…R-118, C-32…C-35).
 - Этап 8: MVP-релиз проверен владельцем на M2007J3SG (Android 12), расчёт веса исправлен
   (`18-fix-weight-calculation`); публикация в Google Play и Q-37…Q-41 — после MVP (R-90).
 
@@ -122,7 +128,7 @@ Q-37…Q-41 — после MVP.
   наблюдения 24–72 часа; замечания и hotfix-change-и `28`…`35` (R-103…R-110,
   `versionCode 2…7`, `versionName 1.0.1…1.1.3`) выполнены и архивированы; SHA-256 APK,
   проверки и детали — в `openspec/changes/archive/` и `docs/product/decisions.md`.
-- 2026-12-21 — последняя собранная release-сборка: `versionCode 7`, `versionName "1.1.3"`,
+- 2026-12-21 — release-сборка: `versionCode 7`, `versionName "1.1.3"`,
   SHA-256 `f5a61fdf4c6fdecacbc15df837398ce0df66c80eb2dabbc5a5f23de2fcbb665c`; change `35`
   (R-110) выполнен: JVM 205, instrumented 213 на API 37 — 0 падений; ручная проверка
   клавиатуры на устройстве — за владельцем.
@@ -139,13 +145,49 @@ Q-37…Q-41 — после MVP.
   переведены на него; 7 целевых классов instrumented-тестов, lint, проверки документации и
   визуальная проверка форм/селекторов/диалога на эмуляторе API 37 (100/200 %) — без падений.
 
+- 2026-12-22 — change `38-unified-keyboard-visibility` (R-115) выполнен и архивирован
+  (`openspec/changes/archive/2026-12-22-38-unified-keyboard-visibility/`): убран неверный
+  `imeNestedScroll()` в форме тренажёра, введены общий `ImeAwareFieldGroup` и единая передача
+  высоты IME из `AppNavHost`; стандарт применён к формам тренажёра (включая сетку весов),
+  упражнения, правила, тренировки, сессии и диалогам ввода; `ImeFieldGroupTest` (2 теста) в
+  полном прогоне; JVM 208, instrumented 226 на API 37 — 0 падений; debug-сборка обновлена
+  (`app/build/outputs/apk/debug/app-debug.apk`); ручная проверка клавиатуры на устройстве — за
+  владельцем (R-115, C-32).
+- 2026-12-22 — change `39-fix-ime-padding-consumption` (R-116) выполнен и архивирован: в
+  `AppNavHost` `imePadding()` перенесён до `padding(innerPadding)` и
+  `consumeWindowInsets(innerPadding/navigationBars)` — раньше Compose вычитал высоту навигационной
+  панели из IME-padding, и поле «Новая ступень, кг» частично уходило под клавиатуру; добавлен
+  JVM-тест `ImePaddingOrderTest`; профильные instrumented-тесты (включая `ImeFieldGroupTest`,
+  `MachineDetailScreenTest`, `AppNavHostTest`) — 0 падений; debug-сборка обновлена
+  (`app/build/outputs/apk/debug/app-debug.apk`); ручная проверка на устройстве — за владельцем
+  (R-116, C-33).
+- 2026-12-22 — change `40-ime-clearance-and-release` (R-117) выполнен и архивирован: в
+  `ImeAwareFieldGroup` добавлен запас 64 dp при прокрутке к группе поля, в прокручиваемые формы —
+  `ImeScrollBottomSpacer()` (80 dp при открытой клавиатуре); версия повышена до `versionCode 8` /
+  `versionName "1.1.4"`; обновлены debug- и release-сборки, release APK SHA-256
+  `65d1c097c1e77c9d2e9feefb3f4fecc6a19f92e6303ce386336ee57b88c8c152` установлен и запущен на
+  эмуляторе API 37; на эмуляторе с реальной Gboard поле «Новая ступень, кг» видно с зазором
+  273 px (~104 dp) над окном IME; JVM 209, профильные UI-тесты — успех; в объединённом прогоне
+  105 тестов зафиксирован единичный таймаут `AppNavHostTest` при нагрузке хоста (повторный
+  одиночный прогон — успех); ручная проверка на реальном устройстве — за владельцем (R-117,
+  C-34).
+- 2026-12-22 — change `41-ime-compact-clearance` (R-118) выполнен и архивирован: убраны запас
+  64 dp и `ImeScrollBottomSpacer()` из change `40` (слишком большое пустое пространство над
+  клавиатурой), `ImeAwareFieldGroup` использует штатный `bringIntoView()`; версия `versionCode 9`
+  / `1.1.5`, release APK SHA-256
+  `8dd9f7483029ad4c8a830a3a727c00634f4b8d030032ff0c7ff9b425e91e58b1`; на эмуляторе с Gboard
+  поле «Новая ступень, кг» видно с зазором 42 px (~16 dp) над IME; JVM 209, профильные
+  instrumented 91 — 0 падений; ручная проверка на устройстве — за владельцем (R-118, C-35).
+
 ## Следующие шаги
 
 1. Этап 9 «Запуск»: MVP-релиз 1.0 (подписанный
    `app/build/outputs/apk/release/app-release.apk`) используется владельцем; 24–72 часа
    наблюдения — фиксировать замечания и инциденты в `docs/state/current.md`, критичные дефекты
    закрывать hotfix-change-ами с повышенным `versionCode`; после стабилизации закрыть этап.
-   При необходимости проверить на устройстве перетаскивание (change `36`).
+   При необходимости проверить на устройстве перетаскивание (change `36`) и единый стандарт
+   клавиатуры (changes `38`–`41`, R-115…R-118), установив
+   `app/build/outputs/apk/release/app-release.apk` (`versionCode 9`, `1.1.5`).
    Публикация в Google Play, бета и Q-37…Q-41 — после MVP (R-90).
 2. При необходимости выполнить оставшиеся ручные проверки из известных проблем: API 24, живой
    TalkBack, замер прокрутки на реальном устройстве; при подтверждённой проблеме

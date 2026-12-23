@@ -37,6 +37,7 @@ import com.example.myapplication.domain.program.WorkoutExerciseItem
 import com.example.myapplication.ui.components.AppTopBar
 import com.example.myapplication.ui.components.ConfirmDialog
 import com.example.myapplication.ui.components.IconAction
+import com.example.myapplication.ui.components.ImeAwareFieldGroup
 import com.example.myapplication.ui.components.TextAction
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -88,15 +89,17 @@ fun WorkoutDetailScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AppOutlinedTextField(
-                value = form.name,
-                onValueChange = onNameChange,
-                label = { Text(stringResource(R.string.label_name)) },
-                singleLine = true,
-                enabled = !form.isSaving,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            ImeAwareFieldGroup(modifier = Modifier.fillMaxWidth()) {
+                AppOutlinedTextField(
+                    value = form.name,
+                    onValueChange = onNameChange,
+                    label = { Text(stringResource(R.string.label_name)) },
+                    singleLine = true,
+                    enabled = !form.isSaving,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             form.error?.let { error ->
                 Text(
                     text = error,

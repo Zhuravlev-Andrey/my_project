@@ -62,6 +62,7 @@ import com.example.myapplication.ui.components.AddFab
 import com.example.myapplication.ui.components.AppTopBar
 import com.example.myapplication.ui.components.ConfirmDialog
 import com.example.myapplication.ui.components.IconAction
+import com.example.myapplication.ui.components.ImeAwareFieldGroup
 import com.example.myapplication.ui.components.PrimaryButton
 import com.example.myapplication.ui.components.StartButton
 import com.example.myapplication.ui.components.TextAction
@@ -603,13 +604,15 @@ private fun NameDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            AppOutlinedTextField(
-                value = value,
-                onValueChange = { value = it },
-                label = { Text(stringResource(R.string.label_name)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
+            ImeAwareFieldGroup(modifier = Modifier.fillMaxWidth()) {
+                AppOutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    label = { Text(stringResource(R.string.label_name)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                )
+            }
         },
         confirmButton = {
             PrimaryButton(

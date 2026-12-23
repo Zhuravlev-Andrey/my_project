@@ -44,6 +44,7 @@ import com.example.myapplication.domain.history.ExerciseHistoryEntry
 import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.ui.components.AppTopBar
 import com.example.myapplication.ui.components.ConfirmDialog
+import com.example.myapplication.ui.components.ImeAwareFieldGroup
 import com.example.myapplication.ui.components.PrimaryButton
 import com.example.myapplication.ui.components.TextAction
 import com.example.myapplication.ui.history.ExerciseHistorySection
@@ -111,32 +112,38 @@ fun ExerciseDetailScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AppOutlinedTextField(
-                value = form.name,
-                onValueChange = onNameChange,
-                label = { Text(stringResource(R.string.label_name)) },
-                singleLine = true,
-                enabled = !form.isSaving,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            AppOutlinedTextField(
-                value = form.technique,
-                onValueChange = onTechniqueChange,
-                label = { Text(stringResource(R.string.exercise_technique_label)) },
-                enabled = !form.isSaving,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            AppOutlinedTextField(
-                value = form.restSeconds,
-                onValueChange = onRestSecondsChange,
-                label = { Text(stringResource(R.string.exercise_rest_label)) },
-                singleLine = true,
-                enabled = !form.isSaving,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            ImeAwareFieldGroup(modifier = Modifier.fillMaxWidth()) {
+                AppOutlinedTextField(
+                    value = form.name,
+                    onValueChange = onNameChange,
+                    label = { Text(stringResource(R.string.label_name)) },
+                    singleLine = true,
+                    enabled = !form.isSaving,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            ImeAwareFieldGroup(modifier = Modifier.fillMaxWidth()) {
+                AppOutlinedTextField(
+                    value = form.technique,
+                    onValueChange = onTechniqueChange,
+                    label = { Text(stringResource(R.string.exercise_technique_label)) },
+                    enabled = !form.isSaving,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            ImeAwareFieldGroup(modifier = Modifier.fillMaxWidth()) {
+                AppOutlinedTextField(
+                    value = form.restSeconds,
+                    onValueChange = onRestSecondsChange,
+                    label = { Text(stringResource(R.string.exercise_rest_label)) },
+                    singleLine = true,
+                    enabled = !form.isSaving,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
 
             MachineSelector(
                 machines = machines,

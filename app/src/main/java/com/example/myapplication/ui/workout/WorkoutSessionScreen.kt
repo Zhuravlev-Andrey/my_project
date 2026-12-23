@@ -86,6 +86,7 @@ import com.example.myapplication.ui.components.AppTopBar
 import com.example.myapplication.ui.components.ConfirmDialog
 import com.example.myapplication.ui.components.ExercisePickerRow
 import com.example.myapplication.ui.components.IconAction
+import com.example.myapplication.ui.components.ImeAwareFieldGroup
 import com.example.myapplication.ui.components.PrimaryButton
 import com.example.myapplication.ui.components.SecondaryButton
 import com.example.myapplication.ui.components.StatusBadge
@@ -664,43 +665,45 @@ private fun ExerciseCard(
                             onSaveMax(exercise, value)
                         }
                     }
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        AppOutlinedTextField(
-                            value = maxInput,
-                            onValueChange = {
-                                maxInput = it
-                                maxError = null
-                            },
-                            label = { Text(stringResource(R.string.session_max_weight_label)) },
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Decimal,
-                            ),
-                            singleLine = true,
-                            enabled = !locked,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("exercise_max_input"),
-                        )
-                        Row(
+                    ImeAwareFieldGroup(modifier = Modifier.fillMaxWidth()) {
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            MaxWeightActions(
-                                hasMax = maxWeight != null,
-                                onCancel = onCancelMax,
-                                onSave = onSaveMaxClick,
+                            AppOutlinedTextField(
+                                value = maxInput,
+                                onValueChange = {
+                                    maxInput = it
+                                    maxError = null
+                                },
+                                label = { Text(stringResource(R.string.session_max_weight_label)) },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Decimal,
+                                ),
+                                singleLine = true,
+                                enabled = !locked,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("exercise_max_input"),
                             )
-                        }
-                        maxError?.let { error ->
-                            Text(
-                                text = error,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall,
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                MaxWeightActions(
+                                    hasMax = maxWeight != null,
+                                    onCancel = onCancelMax,
+                                    onSave = onSaveMaxClick,
+                                )
+                            }
+                            maxError?.let { error ->
+                                Text(
+                                    text = error,
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
                         }
                     }
                 } else {
@@ -817,31 +820,33 @@ private fun ExerciseCard(
                     }
                 }
             }
-            AppOutlinedTextField(
-                value = description,
-                onValueChange = { description = it },
-                label = { Text(stringResource(R.string.session_description_label)) },
-                enabled = !sessionFinished,
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences,
-                    imeAction = ImeAction.Done,
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = {
-                        saveDescription()
-                        focusManager.clearFocus()
-                    },
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("exercise_description")
-                    .onFocusChanged { state ->
-                        if (hadDescriptionFocus && !state.isFocused) {
+            ImeAwareFieldGroup(modifier = Modifier.fillMaxWidth()) {
+                AppOutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    label = { Text(stringResource(R.string.session_description_label)) },
+                    enabled = !sessionFinished,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = {
                             saveDescription()
-                        }
-                        hadDescriptionFocus = state.isFocused
-                    },
-            )
+                            focusManager.clearFocus()
+                        },
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("exercise_description")
+                        .onFocusChanged { state ->
+                            if (hadDescriptionFocus && !state.isFocused) {
+                                saveDescription()
+                            }
+                            hadDescriptionFocus = state.isFocused
+                        },
+                )
+            }
             if (history.isNotEmpty()) {
                 ExerciseHistorySection(entries = history)
             }
@@ -1109,39 +1114,42 @@ private fun SetRowEditor(
                 }
             }
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AppOutlinedTextField(
-                value = weight,
-                onValueChange = { weight = it },
-                label = { Text(stringResource(R.string.label_weight_kg)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                enabled = fieldsEnabled,
-                modifier = Modifier.weight(1f).testTag("set_weight_${row.ruleRow.setNumber}"),
-            )
-            AppOutlinedTextField(
-                value = reps,
-                onValueChange = { reps = it },
-                label = { Text(stringResource(R.string.label_reps)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                enabled = fieldsEnabled,
-                modifier = Modifier.weight(1f).testTag("set_reps_${row.ruleRow.setNumber}"),
-            )
-            if (!locked && editing) {
-                SecondaryButton(
-                    onClick = {
-                        val w = weight.toDoubleOrNull()
-                        val r = reps.toIntOrNull()
-                        if (w != null && r != null && r > 0 && w >= 0.0) {
-                            onSave(w, r)
-                        }
-                    },
-                    modifier = Modifier.testTag("set_save_${row.ruleRow.setNumber}"),
-                ) { Text(stringResource(R.string.action_save)) }
+        ImeAwareFieldGroup(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppOutlinedTextField(
+                    value = weight,
+                    onValueChange = { weight = it },
+                    label = { Text(stringResource(R.string.label_weight_kg)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    enabled = fieldsEnabled,
+                    modifier = Modifier.weight(1f).testTag("set_weight_${row.ruleRow.setNumber}"),
+                )
+                AppOutlinedTextField(
+                    value = reps,
+                    onValueChange = { reps = it },
+                    label = { Text(stringResource(R.string.label_reps)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    enabled = fieldsEnabled,
+                    modifier = Modifier.weight(1f).testTag("set_reps_${row.ruleRow.setNumber}"),
+                )
+                if (!locked && editing) {
+                    SecondaryButton(
+                        onClick = {
+                            val w = weight.toDoubleOrNull()
+                            val r = reps.toIntOrNull()
+                            if (w != null && r != null && r > 0 && w >= 0.0) {
+                                onSave(w, r)
+                            }
+                        },
+                        modifier = Modifier.testTag("set_save_${row.ruleRow.setNumber}"),
+                    ) { Text(stringResource(R.string.action_save)) }
+                }
             }
         }
     }
@@ -1209,24 +1217,26 @@ private fun BodyWeightDialog(
         text = {
             Column {
                 Text(stringResource(R.string.session_body_weight_question))
-                AppOutlinedTextField(
-                    value = value,
-                    onValueChange = { value = it },
-                    label = { Text(stringResource(R.string.label_weight_kg)) },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
-                        imeAction = ImeAction.Done,
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { parsed?.let(onSave) }),
-                    singleLine = true,
-                    isError = showError,
-                    supportingText = if (showError) {
-                        { Text(errorText) }
-                    } else {
-                        null
-                    },
-                    modifier = Modifier.testTag("body_weight_input"),
-                )
+                ImeAwareFieldGroup(modifier = Modifier.fillMaxWidth()) {
+                    AppOutlinedTextField(
+                        value = value,
+                        onValueChange = { value = it },
+                        label = { Text(stringResource(R.string.label_weight_kg)) },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Decimal,
+                            imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { parsed?.let(onSave) }),
+                        singleLine = true,
+                        isError = showError,
+                        supportingText = if (showError) {
+                            { Text(errorText) }
+                        } else {
+                            null
+                        },
+                        modifier = Modifier.testTag("body_weight_input"),
+                    )
+                }
             }
         },
         confirmButton = {

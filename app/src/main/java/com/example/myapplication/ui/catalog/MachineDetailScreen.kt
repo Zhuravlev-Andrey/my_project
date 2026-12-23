@@ -5,11 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -53,13 +51,14 @@ import com.example.myapplication.domain.catalog.WeightOption
 import com.example.myapplication.ui.components.AppTopBar
 import com.example.myapplication.ui.components.ConfirmDialog
 import com.example.myapplication.ui.components.IconAction
+import com.example.myapplication.ui.components.ImeAwareFieldGroup
 import com.example.myapplication.ui.components.PrimaryButton
 import com.example.myapplication.ui.components.SecondaryButton
 import com.example.myapplication.ui.components.TextAction
 import com.example.myapplication.ui.components.rememberMachinePhotoBitmap
 import com.example.myapplication.ui.theme.MyApplicationTheme
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MachineDetailScreen(
     isNew: Boolean,
@@ -117,39 +116,44 @@ fun MachineDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .imeNestedScroll()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AppOutlinedTextField(
-                value = form.name,
-                onValueChange = onNameChange,
-                label = { Text(stringResource(R.string.label_name)) },
-                singleLine = true,
-                enabled = !form.isSaving,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("machine_name_field"),
-            )
-            AppOutlinedTextField(
-                value = form.baseWeight,
-                onValueChange = onBaseWeightChange,
-                label = { Text(stringResource(R.string.machine_base_weight_label)) },
-                singleLine = true,
-                enabled = !form.isSaving,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            AppOutlinedTextField(
-                value = form.note,
-                onValueChange = onNoteChange,
-                label = { Text(stringResource(R.string.machine_note_label)) },
-                enabled = !form.isSaving,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            ImeAwareFieldGroup(modifier = Modifier.fillMaxWidth()) {
+                AppOutlinedTextField(
+                    value = form.name,
+                    onValueChange = onNameChange,
+                    label = { Text(stringResource(R.string.label_name)) },
+                    singleLine = true,
+                    enabled = !form.isSaving,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("machine_name_field"),
+                )
+            }
+            ImeAwareFieldGroup(modifier = Modifier.fillMaxWidth()) {
+                AppOutlinedTextField(
+                    value = form.baseWeight,
+                    onValueChange = onBaseWeightChange,
+                    label = { Text(stringResource(R.string.machine_base_weight_label)) },
+                    singleLine = true,
+                    enabled = !form.isSaving,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            ImeAwareFieldGroup(modifier = Modifier.fillMaxWidth()) {
+                AppOutlinedTextField(
+                    value = form.note,
+                    onValueChange = onNoteChange,
+                    label = { Text(stringResource(R.string.machine_note_label)) },
+                    enabled = !form.isSaving,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             MachinePhotoBlock(
                 machineName = form.name,
                 photoJpeg = form.photoJpeg,
@@ -191,21 +195,23 @@ fun MachineDetailScreen(
                         onDelete = { onDeleteWeight(option.id) },
                     )
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    AppOutlinedTextField(
-                        value = newWeight,
-                        onValueChange = onNewWeightChange,
-                        label = { Text(stringResource(R.string.machine_new_step_label)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("new_weight_option_field"),
-                    )
-                    PrimaryButton(onClick = onAddWeight) { Text(stringResource(R.string.action_add)) }
+                ImeAwareFieldGroup(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        AppOutlinedTextField(
+                            value = newWeight,
+                            onValueChange = onNewWeightChange,
+                            label = { Text(stringResource(R.string.machine_new_step_label)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("new_weight_option_field"),
+                        )
+                        PrimaryButton(onClick = onAddWeight) { Text(stringResource(R.string.action_add)) }
+                    }
                 }
                 weightError?.let { error ->
                     Text(
@@ -370,42 +376,44 @@ private fun WeightOptionRow(
     var value by remember(option.id, option.valueKg) { mutableStateOf(initial) }
     var wasFocused by remember(option.id) { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AppOutlinedTextField(
-            value = value,
-            onValueChange = { value = it },
-            label = { Text(stringResource(R.string.machine_step_label, number)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Decimal,
-                imeAction = ImeAction.Done,
-            ),
-            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-            modifier = Modifier
-                .weight(1f)
-                .testTag("weight_option_field_$number")
-                .onFocusChanged { state ->
-                    if (wasFocused && !state.isFocused && value != initial) {
-                        onUpdate(value)
-                    }
-                    wasFocused = state.isFocused
-                },
-        )
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier.size(48.dp),
+    ImeAwareFieldGroup(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconAction(
-                onClick = onDelete,
-                iconRes = R.drawable.ic_delete,
-                contentDescription = stringResource(R.string.cd_delete_weight_step, number),
-                modifier = Modifier.testTag("weight_option_delete_$number"),
+            AppOutlinedTextField(
+                value = value,
+                onValueChange = { value = it },
+                label = { Text(stringResource(R.string.machine_step_label, number)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Decimal,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("weight_option_field_$number")
+                    .onFocusChanged { state ->
+                        if (wasFocused && !state.isFocused && value != initial) {
+                            onUpdate(value)
+                        }
+                        wasFocused = state.isFocused
+                    },
             )
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.size(48.dp),
+            ) {
+                IconAction(
+                    onClick = onDelete,
+                    iconRes = R.drawable.ic_delete,
+                    contentDescription = stringResource(R.string.cd_delete_weight_step, number),
+                    modifier = Modifier.testTag("weight_option_delete_$number"),
+                )
+            }
         }
     }
 }

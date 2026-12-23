@@ -29,6 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +54,7 @@ import com.example.myapplication.R
 import com.example.myapplication.data.backup.BackupFileNames
 import com.example.myapplication.di.AppContainer
 import com.example.myapplication.ui.theme.MyApplicationTheme
+import com.example.myapplication.ui.components.LocalImeHeight
 import com.example.myapplication.ui.catalog.ExerciseDetailEvent
 import com.example.myapplication.ui.catalog.ExerciseDetailScreen
 import com.example.myapplication.ui.catalog.ExerciseDetailViewModel
@@ -171,255 +173,258 @@ fun AppNavHost(container: AppContainer) {
         screen = AppScreen.MORE
     }
 
-    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            if (!imeVisible) {
-                AppBottomBar {
-                AppNavItem(
-                    selected = screen == AppScreen.WORKOUTS ||
-                        screen == AppScreen.WORKOUT_SESSION ||
-                        screen == AppScreen.EXERCISE_PICKER,
-                    onClick = { screen = AppScreen.WORKOUTS },
-                    iconRes = R.drawable.ic_exercise,
-                    label = stringResource(R.string.nav_today),
-                    testTag = "nav_today",
-                )
-                AppNavItem(
-                    selected = screen == AppScreen.EXERCISES ||
-                        screen == AppScreen.EXERCISE_DETAIL,
-                    onClick = { screen = AppScreen.EXERCISES },
-                    iconRes = R.drawable.ic_self_improvement,
-                    label = stringResource(R.string.nav_exercises),
-                    testTag = "nav_exercises",
-                )
-                AppNavItem(
-                    selected = screen == AppScreen.MACHINES ||
-                        screen == AppScreen.MACHINE_DETAIL,
-                    onClick = { screen = AppScreen.MACHINES },
-                    iconRes = R.drawable.ic_construction,
-                    label = stringResource(R.string.nav_machines),
-                    testTag = "nav_machines",
-                )
-                AppNavItem(
-                    selected = screen == AppScreen.RULES ||
-                        screen == AppScreen.RULE_DETAIL,
-                    onClick = { screen = AppScreen.RULES },
-                    iconRes = R.drawable.ic_calculate,
-                    label = stringResource(R.string.nav_rules),
-                    testTag = "nav_rules",
-                )
-                AppNavItem(
-                    selected = screen == AppScreen.MORE ||
-                        screen == AppScreen.PROGRESS ||
-                        screen == AppScreen.DATA ||
-                        screen == AppScreen.COMPLETED_WORKOUTS ||
-                        screen == AppScreen.HISTORY_SESSION,
-                    onClick = { screen = AppScreen.MORE },
-                    iconRes = R.drawable.ic_more_horiz,
-                    label = stringResource(R.string.menu_more),
-                    testTag = "nav_more",
-                )
+    val imeHeight = with(LocalDensity.current) { WindowInsets.ime.getBottom(this).toDp() }
+    val imeVisible = imeHeight > 0.dp
+    CompositionLocalProvider(LocalImeHeight provides imeHeight) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            bottomBar = {
+                if (!imeVisible) {
+                    AppBottomBar {
+                    AppNavItem(
+                        selected = screen == AppScreen.WORKOUTS ||
+                            screen == AppScreen.WORKOUT_SESSION ||
+                            screen == AppScreen.EXERCISE_PICKER,
+                        onClick = { screen = AppScreen.WORKOUTS },
+                        iconRes = R.drawable.ic_exercise,
+                        label = stringResource(R.string.nav_today),
+                        testTag = "nav_today",
+                    )
+                    AppNavItem(
+                        selected = screen == AppScreen.EXERCISES ||
+                            screen == AppScreen.EXERCISE_DETAIL,
+                        onClick = { screen = AppScreen.EXERCISES },
+                        iconRes = R.drawable.ic_self_improvement,
+                        label = stringResource(R.string.nav_exercises),
+                        testTag = "nav_exercises",
+                    )
+                    AppNavItem(
+                        selected = screen == AppScreen.MACHINES ||
+                            screen == AppScreen.MACHINE_DETAIL,
+                        onClick = { screen = AppScreen.MACHINES },
+                        iconRes = R.drawable.ic_construction,
+                        label = stringResource(R.string.nav_machines),
+                        testTag = "nav_machines",
+                    )
+                    AppNavItem(
+                        selected = screen == AppScreen.RULES ||
+                            screen == AppScreen.RULE_DETAIL,
+                        onClick = { screen = AppScreen.RULES },
+                        iconRes = R.drawable.ic_calculate,
+                        label = stringResource(R.string.nav_rules),
+                        testTag = "nav_rules",
+                    )
+                    AppNavItem(
+                        selected = screen == AppScreen.MORE ||
+                            screen == AppScreen.PROGRESS ||
+                            screen == AppScreen.DATA ||
+                            screen == AppScreen.COMPLETED_WORKOUTS ||
+                            screen == AppScreen.HISTORY_SESSION,
+                        onClick = { screen = AppScreen.MORE },
+                        iconRes = R.drawable.ic_more_horiz,
+                        label = stringResource(R.string.menu_more),
+                        testTag = "nav_more",
+                    )
+                    }
                 }
-            }
-        },
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-                .consumeWindowInsets(WindowInsets.navigationBars)
-                .imePadding(),
-        ) {
-            when (screen) {
-                AppScreen.WORKOUTS -> WorkoutListRoute(
-                    container = container,
-                    onSessionOpened = { id ->
-                        selectedSessionId = id
-                        showSessionExercisePicker = false
-                        screen = AppScreen.WORKOUT_SESSION
-                    },
-                    onAddExercise = { workoutId ->
-                        selectedWorkoutId = workoutId
-                        screen = AppScreen.EXERCISE_PICKER
-                    },
-                    onEditExercise = { workoutId, exerciseId ->
-                        selectedWorkoutId = workoutId
-                        selectedId = exerciseId
-                        exerciseDetailReturn = AppScreen.WORKOUTS
-                        pendingWorkoutId = 0L
-                        exerciseFormToken += 1
-                        screen = AppScreen.EXERCISE_DETAIL
-                    },
-                )
-
-                AppScreen.HISTORY_SESSION -> HistorySessionRoute(
-                    container = container,
-                    sessionId = selectedHistorySessionId,
-                    onBack = { screen = AppScreen.COMPLETED_WORKOUTS },
-                )
-
-                AppScreen.WORKOUT_SESSION -> WorkoutSessionRoute(
-                    container = container,
-                    sessionId = selectedSessionId,
-                    showExercisePicker = showSessionExercisePicker,
-                    onExercisePickerVisibleChange = { showSessionExercisePicker = it },
-                    onExerciseClick = { exerciseId ->
-                        selectedId = exerciseId
-                        exerciseDetailReturn = AppScreen.WORKOUT_SESSION
-                        pendingWorkoutId = 0L
-                        exerciseFormToken += 1
-                        showSessionExercisePicker = true
-                        screen = AppScreen.EXERCISE_DETAIL
-                    },
-                    onFinished = {
-                        showSessionExercisePicker = false
-                        screen = AppScreen.WORKOUTS
-                    },
-                    onBack = {
-                        showSessionExercisePicker = false
-                        screen = AppScreen.WORKOUTS
-                    },
-                )
-
-                AppScreen.EXERCISE_PICKER -> ExercisePickerRoute(
-                    container = container,
-                    workoutId = selectedWorkoutId,
-                    onBack = { screen = AppScreen.WORKOUTS },
-                    onCreateNew = {
-                        selectedId = 0L
-                        exerciseDetailReturn = AppScreen.EXERCISE_PICKER
-                        pendingWorkoutId = selectedWorkoutId
-                        exerciseFormToken += 1
-                        screen = AppScreen.EXERCISE_DETAIL
-                    },
-                    onExerciseClick = { exerciseId ->
-                        selectedId = exerciseId
-                        exerciseDetailReturn = AppScreen.EXERCISE_PICKER
-                        pendingWorkoutId = 0L
-                        exerciseFormToken += 1
-                        screen = AppScreen.EXERCISE_DETAIL
-                    },
-                    onAdded = { screen = AppScreen.WORKOUTS },
-                )
-
-                AppScreen.MACHINES -> MachineListRoute(
-                    container = container,
-                    onMachineClick = { id ->
-                        selectedId = id
-                        machineFormToken += 1
-                        screen = AppScreen.MACHINE_DETAIL
-                    },
-                    onAddClick = {
-                        selectedId = 0L
-                        machineFormToken += 1
-                        screen = AppScreen.MACHINE_DETAIL
-                    },
-                )
-
-                AppScreen.MACHINE_DETAIL -> MachineDetailRoute(
-                    container = container,
-                    machineId = selectedId,
-                    formToken = machineFormToken,
-                    onBack = { screen = AppScreen.MACHINES },
-                )
-
-                AppScreen.RULES -> RuleListRoute(
-                    container = container,
-                    onCreate = {
-                        selectedRuleId = 0L
-                        ruleFormToken += 1
-                        screen = AppScreen.RULE_DETAIL
-                    },
-                    onOpen = { id ->
-                        selectedRuleId = id
-                        ruleFormToken += 1
-                        screen = AppScreen.RULE_DETAIL
-                    },
-                )
-
-                AppScreen.RULE_DETAIL -> RuleDetailRoute(
-                    container = container,
-                    ruleId = selectedRuleId,
-                    formToken = ruleFormToken,
-                    onBack = { screen = AppScreen.RULES },
-                )
-
-                AppScreen.EXERCISES -> ExerciseListRoute(
-                    container = container,
-                    onExerciseClick = { id ->
-                        selectedId = id
-                        exerciseDetailReturn = AppScreen.EXERCISES
-                        pendingWorkoutId = 0L
-                        exerciseFormToken += 1
-                        screen = AppScreen.EXERCISE_DETAIL
-                    },
-                    onAddClick = {
-                        selectedId = 0L
-                        exerciseDetailReturn = AppScreen.EXERCISES
-                        pendingWorkoutId = 0L
-                        exerciseFormToken += 1
-                        screen = AppScreen.EXERCISE_DETAIL
-                    },
-                )
-
-                AppScreen.MORE -> MoreScreen(
-                    onProgress = { screen = AppScreen.PROGRESS },
-                    onCompleted = { screen = AppScreen.COMPLETED_WORKOUTS },
-                    onData = { screen = AppScreen.DATA },
-                )
-
-                AppScreen.COMPLETED_WORKOUTS -> CompletedWorkoutsRoute(
-                    container = container,
-                    onSessionClick = { id ->
-                        selectedHistorySessionId = id
-                        screen = AppScreen.HISTORY_SESSION
-                    },
-                    onBack = { screen = AppScreen.MORE },
-                )
-
-                AppScreen.DATA -> DataRoute(
-                    container = container,
-                    onBack = { screen = AppScreen.MORE },
-                )
-
-                AppScreen.PROGRESS -> ProgressRoute(
-                    container = container,
-                    onBack = { screen = AppScreen.MORE },
-                )
-
-                AppScreen.EXERCISE_DETAIL -> ExerciseDetailRoute(
-                    container = container,
-                    exerciseId = selectedId,
-                    formToken = exerciseFormToken,
-                    onBack = {
-                        pendingWorkoutId = 0L
-                        screen = exerciseDetailReturn
-                    },
-                    onOpenMachines = {
-                        pendingWorkoutId = 0L
-                        screen = AppScreen.MACHINES
-                    },
-                    onOpenRules = {
-                        pendingWorkoutId = 0L
-                        screen = AppScreen.RULES
-                    },
-                    onSaved = { exerciseId ->
-                        val workoutId = pendingWorkoutId
-                        if (workoutId != 0L) {
+            },
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .imePadding()
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
+                    .consumeWindowInsets(WindowInsets.navigationBars),
+            ) {
+                when (screen) {
+                    AppScreen.WORKOUTS -> WorkoutListRoute(
+                        container = container,
+                        onSessionOpened = { id ->
+                            selectedSessionId = id
+                            showSessionExercisePicker = false
+                            screen = AppScreen.WORKOUT_SESSION
+                        },
+                        onAddExercise = { workoutId ->
+                            selectedWorkoutId = workoutId
+                            screen = AppScreen.EXERCISE_PICKER
+                        },
+                        onEditExercise = { workoutId, exerciseId ->
+                            selectedWorkoutId = workoutId
+                            selectedId = exerciseId
+                            exerciseDetailReturn = AppScreen.WORKOUTS
                             pendingWorkoutId = 0L
-                            scope.launch {
-                                container.programRepository.addExercise(workoutId, exerciseId)
-                                screen = AppScreen.WORKOUTS
-                            }
-                        } else {
+                            exerciseFormToken += 1
+                            screen = AppScreen.EXERCISE_DETAIL
+                        },
+                    )
+
+                    AppScreen.HISTORY_SESSION -> HistorySessionRoute(
+                        container = container,
+                        sessionId = selectedHistorySessionId,
+                        onBack = { screen = AppScreen.COMPLETED_WORKOUTS },
+                    )
+
+                    AppScreen.WORKOUT_SESSION -> WorkoutSessionRoute(
+                        container = container,
+                        sessionId = selectedSessionId,
+                        showExercisePicker = showSessionExercisePicker,
+                        onExercisePickerVisibleChange = { showSessionExercisePicker = it },
+                        onExerciseClick = { exerciseId ->
+                            selectedId = exerciseId
+                            exerciseDetailReturn = AppScreen.WORKOUT_SESSION
+                            pendingWorkoutId = 0L
+                            exerciseFormToken += 1
+                            showSessionExercisePicker = true
+                            screen = AppScreen.EXERCISE_DETAIL
+                        },
+                        onFinished = {
+                            showSessionExercisePicker = false
+                            screen = AppScreen.WORKOUTS
+                        },
+                        onBack = {
+                            showSessionExercisePicker = false
+                            screen = AppScreen.WORKOUTS
+                        },
+                    )
+
+                    AppScreen.EXERCISE_PICKER -> ExercisePickerRoute(
+                        container = container,
+                        workoutId = selectedWorkoutId,
+                        onBack = { screen = AppScreen.WORKOUTS },
+                        onCreateNew = {
+                            selectedId = 0L
+                            exerciseDetailReturn = AppScreen.EXERCISE_PICKER
+                            pendingWorkoutId = selectedWorkoutId
+                            exerciseFormToken += 1
+                            screen = AppScreen.EXERCISE_DETAIL
+                        },
+                        onExerciseClick = { exerciseId ->
+                            selectedId = exerciseId
+                            exerciseDetailReturn = AppScreen.EXERCISE_PICKER
+                            pendingWorkoutId = 0L
+                            exerciseFormToken += 1
+                            screen = AppScreen.EXERCISE_DETAIL
+                        },
+                        onAdded = { screen = AppScreen.WORKOUTS },
+                    )
+
+                    AppScreen.MACHINES -> MachineListRoute(
+                        container = container,
+                        onMachineClick = { id ->
+                            selectedId = id
+                            machineFormToken += 1
+                            screen = AppScreen.MACHINE_DETAIL
+                        },
+                        onAddClick = {
+                            selectedId = 0L
+                            machineFormToken += 1
+                            screen = AppScreen.MACHINE_DETAIL
+                        },
+                    )
+
+                    AppScreen.MACHINE_DETAIL -> MachineDetailRoute(
+                        container = container,
+                        machineId = selectedId,
+                        formToken = machineFormToken,
+                        onBack = { screen = AppScreen.MACHINES },
+                    )
+
+                    AppScreen.RULES -> RuleListRoute(
+                        container = container,
+                        onCreate = {
+                            selectedRuleId = 0L
+                            ruleFormToken += 1
+                            screen = AppScreen.RULE_DETAIL
+                        },
+                        onOpen = { id ->
+                            selectedRuleId = id
+                            ruleFormToken += 1
+                            screen = AppScreen.RULE_DETAIL
+                        },
+                    )
+
+                    AppScreen.RULE_DETAIL -> RuleDetailRoute(
+                        container = container,
+                        ruleId = selectedRuleId,
+                        formToken = ruleFormToken,
+                        onBack = { screen = AppScreen.RULES },
+                    )
+
+                    AppScreen.EXERCISES -> ExerciseListRoute(
+                        container = container,
+                        onExerciseClick = { id ->
+                            selectedId = id
+                            exerciseDetailReturn = AppScreen.EXERCISES
+                            pendingWorkoutId = 0L
+                            exerciseFormToken += 1
+                            screen = AppScreen.EXERCISE_DETAIL
+                        },
+                        onAddClick = {
+                            selectedId = 0L
+                            exerciseDetailReturn = AppScreen.EXERCISES
+                            pendingWorkoutId = 0L
+                            exerciseFormToken += 1
+                            screen = AppScreen.EXERCISE_DETAIL
+                        },
+                    )
+
+                    AppScreen.MORE -> MoreScreen(
+                        onProgress = { screen = AppScreen.PROGRESS },
+                        onCompleted = { screen = AppScreen.COMPLETED_WORKOUTS },
+                        onData = { screen = AppScreen.DATA },
+                    )
+
+                    AppScreen.COMPLETED_WORKOUTS -> CompletedWorkoutsRoute(
+                        container = container,
+                        onSessionClick = { id ->
+                            selectedHistorySessionId = id
+                            screen = AppScreen.HISTORY_SESSION
+                        },
+                        onBack = { screen = AppScreen.MORE },
+                    )
+
+                    AppScreen.DATA -> DataRoute(
+                        container = container,
+                        onBack = { screen = AppScreen.MORE },
+                    )
+
+                    AppScreen.PROGRESS -> ProgressRoute(
+                        container = container,
+                        onBack = { screen = AppScreen.MORE },
+                    )
+
+                    AppScreen.EXERCISE_DETAIL -> ExerciseDetailRoute(
+                        container = container,
+                        exerciseId = selectedId,
+                        formToken = exerciseFormToken,
+                        onBack = {
+                            pendingWorkoutId = 0L
                             screen = exerciseDetailReturn
-                        }
-                    },
-                )
+                        },
+                        onOpenMachines = {
+                            pendingWorkoutId = 0L
+                            screen = AppScreen.MACHINES
+                        },
+                        onOpenRules = {
+                            pendingWorkoutId = 0L
+                            screen = AppScreen.RULES
+                        },
+                        onSaved = { exerciseId ->
+                            val workoutId = pendingWorkoutId
+                            if (workoutId != 0L) {
+                                pendingWorkoutId = 0L
+                                scope.launch {
+                                    container.programRepository.addExercise(workoutId, exerciseId)
+                                    screen = AppScreen.WORKOUTS
+                                }
+                            } else {
+                                screen = exerciseDetailReturn
+                            }
+                        },
+                    )
+                }
             }
         }
     }

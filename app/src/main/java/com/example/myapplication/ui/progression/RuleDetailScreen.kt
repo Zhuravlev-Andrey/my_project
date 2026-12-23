@@ -33,6 +33,7 @@ import com.example.myapplication.R
 import com.example.myapplication.domain.model.SetKind
 import com.example.myapplication.ui.components.AppTopBar
 import com.example.myapplication.ui.components.ConfirmDialog
+import com.example.myapplication.ui.components.ImeAwareFieldGroup
 import com.example.myapplication.ui.components.PrimaryButton
 import com.example.myapplication.ui.components.SecondaryButton
 import com.example.myapplication.ui.components.TextAction
@@ -91,24 +92,28 @@ fun RuleDetailScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AppOutlinedTextField(
-                value = form.name,
-                onValueChange = onNameChange,
-                label = { Text(stringResource(R.string.rule_name_label)) },
-                singleLine = true,
-                enabled = !form.isSaving,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            AppOutlinedTextField(
-                value = form.successes,
-                onValueChange = onSuccessesChange,
-                label = { Text(stringResource(R.string.rule_successes_label)) },
-                singleLine = true,
-                enabled = !form.isSaving,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            ImeAwareFieldGroup(modifier = Modifier.fillMaxWidth()) {
+                AppOutlinedTextField(
+                    value = form.name,
+                    onValueChange = onNameChange,
+                    label = { Text(stringResource(R.string.rule_name_label)) },
+                    singleLine = true,
+                    enabled = !form.isSaving,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            ImeAwareFieldGroup(modifier = Modifier.fillMaxWidth()) {
+                AppOutlinedTextField(
+                    value = form.successes,
+                    onValueChange = onSuccessesChange,
+                    label = { Text(stringResource(R.string.rule_successes_label)) },
+                    singleLine = true,
+                    enabled = !form.isSaving,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Text(stringResource(R.string.rule_sets_title), style = MaterialTheme.typography.titleSmall)
             Text(
                 stringResource(R.string.rule_calc_hint_text),
@@ -183,31 +188,33 @@ private fun RuleRowEditor(
                 Text(stringResource(R.string.rule_set_title, index + 1), style = MaterialTheme.typography.titleSmall)
                 TextAction(onClick = onRemove, enabled = enabled) { Text(stringResource(R.string.action_remove)) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppOutlinedTextField(
-                    value = row.percent,
-                    onValueChange = { onChange(row.copy(percent = it)) },
-                    label = { Text(stringResource(R.string.rule_percent_label)) },
-                    supportingText = {
-                        Text(stringResource(R.string.rule_percent_max_hint))
-                    },
-                    singleLine = true,
-                    enabled = enabled,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.weight(1f),
-                )
-                AppOutlinedTextField(
-                    value = row.reps,
-                    onValueChange = { onChange(row.copy(reps = it)) },
-                    label = { Text(stringResource(R.string.label_reps)) },
-                    supportingText = {
-                        Text(stringResource(R.string.rule_reps_hint))
-                    },
-                    singleLine = true,
-                    enabled = enabled,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
-                )
+            ImeAwareFieldGroup(modifier = Modifier.fillMaxWidth()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppOutlinedTextField(
+                        value = row.percent,
+                        onValueChange = { onChange(row.copy(percent = it)) },
+                        label = { Text(stringResource(R.string.rule_percent_label)) },
+                        supportingText = {
+                            Text(stringResource(R.string.rule_percent_max_hint))
+                        },
+                        singleLine = true,
+                        enabled = enabled,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f),
+                    )
+                    AppOutlinedTextField(
+                        value = row.reps,
+                        onValueChange = { onChange(row.copy(reps = it)) },
+                        label = { Text(stringResource(R.string.label_reps)) },
+                        supportingText = {
+                            Text(stringResource(R.string.rule_reps_hint))
+                        },
+                        singleLine = true,
+                        enabled = enabled,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(

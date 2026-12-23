@@ -298,6 +298,101 @@ E2E-тесты используют `AppNavHost`, реальные репози�
 - `python3 scripts/check_docs.py`, `python3 scripts/check_ui_strings.py`,
   `openspec validate 35-fix-machine-keyboard-and-save-navigation --strict --no-interactive` — успех.
 
+## Hotfix change `38-unified-keyboard-visibility` (2026-12-22)
+
+- `./gradlew compileDebugKotlin`, `./gradlew test lintDebug` — успех: JVM-тестов 208, 0 падений;
+  lint без ошибок.
+- Добавлен `ImeFieldGroupTest` (2 теста): имитирует сжатие области контента при росте
+  `LocalImeHeight` и проверяет, что поле и связанная кнопка в `ImeAwareFieldGroup` видны в
+  пределах вьюпорта при открытии клавиатуры и при получении фокуса уже с открытой клавиатурой.
+- `./gradlew connectedDebugAndroidTest` на эмуляторе `Medium_Phone_API_37.0` (Android 17) —
+  успех: 226 тестов, 0 падений.
+- Клавиатура: `imeNestedScroll()` удалён из формы тренажёра; введён общий `ImeAwareFieldGroup`
+  (`BringIntoViewRequester` по фокусу и высоте IME) и передача высоты IME из `AppNavHost` до
+  потребления insets; стандарт применён к формам тренажёра (включая сетку весов), упражнения,
+  правила, тренировки, сессии и диалогам ввода. Реальные IME-insets harness не эмулирует,
+  поэтому обязательная ручная проверка на реальном устройстве (поле ступени/новой ступени с
+  кнопкой, формы и сессия) закреплена за владельцем (R-115, C-32).
+- `python3 scripts/check_docs.py`, `python3 scripts/check_ui_strings.py`,
+  `openspec validate 38-unified-keyboard-visibility --strict --no-interactive` — успех.
+- `./gradlew assembleDebug installDebug` — успех: debug-сборка обновлена на эмуляторе;
+  `app/build/outputs/apk/debug/app-debug.apk`.
+
+## Hotfix change `39-fix-ime-padding-consumption` (2026-12-22)
+
+- Причина: `consumeWindowInsets(innerPadding)` и `consumeWindowInsets(WindowInsets.navigationBars)`
+  стояли в корневом `Box` перед `imePadding()`; Compose вычитает потреблённые insets из padding,
+  поэтому IME-padding был меньше высоты клавиатуры на высоту навигационной панели, и поле
+  «Новая ступень, кг» частично уходило под клавиатуру.
+- Исправление: `imePadding()` перенесён до `padding(innerPadding)` и обоих
+  `consumeWindowInsets`; `LocalImeHeight` и `ImeAwareFieldGroup` не менялись.
+- Добавлен JVM-тест `ImePaddingOrderTest` (порядок модификаторов в `AppNavHost.kt`);
+  `./gradlew test lintDebug` — успех: 209 JVM-тестов, 0 падений.
+- Профильные инструментальные тесты на эмуляторе `Medium_Phone_API_37.0` (Android 17) —
+  успех, 0 падений: `ImeFieldGroupTest`, `MachineDetailScreenTest`, `AppNavHostTest`,
+  `WorkoutSessionScreenTest`, `RuleDetailScreenTest`, `ExerciseDetailScreenTest`,
+  `WorkoutListScreenTest`, `WorkoutDetailScreenTest`. Полный прогон 226 тестов на change `38`
+  проходил; в change `39` полный прогон под высокой нагрузкой эмулятора прерывался
+  таймаутами на фоновых тестах, затронутые классы прогнаны отдельно и проходят.
+- `./gradlew assembleDebug installDebug` — успех; debug-сборка обновлена на эмуляторе
+  (`app/build/outputs/apk/debug/app-debug.apk`).
+- Ручная проверка на реальном устройстве владельца (форма редактирования тренажёра → «Новая
+  ступень, кг»; поле и кнопка «Добавить» не перекрываются клавиатурой) остаётся за владельцем
+  (R-116, C-33).
+- `python3 scripts/check_docs.py`, `python3 scripts/check_ui_strings.py`,
+  `openspec validate 39-fix-ime-padding-consumption --strict --no-interactive` — успех.
+
+## Hotfix change `40-ime-clearance-and-release` (2026-12-22)
+
+- Причина: release-сборка не пересобиралась с change `34`, а `ImeAwareFieldGroup` ставил поле
+  вплотную к границе вьюпорта; на устройствах с заниженными IME-insets поле оставалось частично
+  под клавиатурой.
+- Изменения: `ImeAwareFieldGroup` прокручивает группу с запасом 64 dp (`Rect` в
+  `bringIntoView`), `ImeScrollBottomSpacer()` добавляет 80 dp запаса прокрутки внизу
+  прокручиваемых форм при открытой клавиатуре, версия повышена до `versionCode 8` /
+  `versionName "1.1.4"`.
+- `./gradlew test lintDebug compileDebugAndroidTestKotlin` — успех; JVM-тестов 209, 0 падений.
+- `ImeFieldGroupTest` — успех (2 теста, добавлена проверка зазора не менее 60 dp между группой и
+  низом вьюпорта); профильные UI-тесты форм и `AppNavHostTest` — успех; в объединённом прогоне
+  105 тестов зафиксирован единичный таймаут `AppNavHostTest` при высокой нагрузке хоста
+  (повторный одиночный прогон — успех).
+- Проверка на эмуляторе `Medium_Phone_API_37.0` (Android 17) с реальной Gboard: поле «Новая
+  ступень, кг» `[42,1076][723,1244]`, окно IME начинается с `1517` — поле целиком видно над
+  клавиатурой с зазором 273 px (~104 dp).
+- `./gradlew assembleDebug assembleRelease` — успех: `app/build/outputs/apk/debug/app-debug.apk`
+  и подписанный `app/build/outputs/apk/release/app-release.apk` (`versionCode 8`,
+  `versionName "1.1.4"`, SHA-256
+  `65d1c097c1e77c9d2e9feefb3f4fecc6a19f92e6303ce386336ee57b88c8c152`); release APK установлен и
+  запущен на эмуляторе API 37 без падений.
+- Ручная проверка на реальном устройстве владельца (установить `app-release.apk` версии `1.1.4`,
+  форма редактирования тренажёра → «Новая ступень, кг») остаётся за владельцем (R-117, C-34).
+- `python3 scripts/check_docs.py`, `python3 scripts/check_ui_strings.py`,
+  `openspec validate 40-ime-clearance-and-release --strict --no-interactive` — успех.
+
+## Hotfix change `41-ime-compact-clearance` (2026-12-22)
+
+- Причина: запас 64 dp в `ImeAwareFieldGroup` и `ImeScrollBottomSpacer()` (80 dp) из change `40`
+  создавали слишком большое пустое пространство между полем и клавиатурой.
+- Изменения: запас и спейсер удалены, `ImeAwareFieldGroup` использует штатный `bringIntoView()`;
+  стандарт R-115/R-116 сохранён; версия `versionCode 9` / `versionName "1.1.5"`.
+- `./gradlew test lintDebug` — успех: JVM-тестов 209, 0 падений; lint без ошибок.
+- Профильные инструментальные тесты на эмуляторе API 37 (`ImeFieldGroupTest`,
+  `MachineDetailScreenTest`, `ExerciseDetailScreenTest`, `RuleDetailScreenTest`,
+  `WorkoutSessionScreenTest`, `WorkoutListScreenTest`, `WorkoutDetailScreenTest`) — успех:
+  91 тест, 0 падений.
+- Проверка на эмуляторе API 37 с реальной Gboard: поле «Новая ступень, кг»
+  `[42,1307][723,1475]`, окно IME начинается с `1517` — зазор 42 px (~16 dp), поле и кнопка
+  «Добавить» целиком видны.
+- `./gradlew assembleDebug assembleRelease` — успех: debug и подписанный release APK
+  (`versionCode 9`, `versionName "1.1.5"`, SHA-256
+  `8dd9f7483029ad4c8a830a3a727c00634f4b8d030032ff0c7ff9b425e91e58b1`) обновлены; release APK
+  установлен и запущен на эмуляторе API 37 без падений.
+- Ручная проверка на реальном устройстве владельца (установить `app-release.apk` `1.1.5`,
+  форма редактирования тренажёра → «Новая ступень, кг»: поле видно и расположено компактно у
+  клавиатуры) остаётся за владельцем (R-118, C-35).
+- `python3 scripts/check_docs.py`, `python3 scripts/check_ui_strings.py`,
+  `openspec validate 41-ime-compact-clearance --strict --no-interactive` — успех.
+
 ## Матрица ручной проверки
 
 | Проверка | Условия | Результат |
